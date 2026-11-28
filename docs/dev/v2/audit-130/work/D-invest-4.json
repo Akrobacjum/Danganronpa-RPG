@@ -1,0 +1,5 @@
+{"chunk":"D-invest-4","status":"partial - w toku","files":[
+{"path":"scripts/action-analyze.mjs","lines":576,"readFully":true,"findings":0,"note":"miejsce scalania sprawdzone"},
+{"path":"scripts/analyze.mjs","lines":371,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/action-search.mjs","lines":723,"readFully":true,"findings":0,"note":""}],
+"strengths":[],"findings":[]}

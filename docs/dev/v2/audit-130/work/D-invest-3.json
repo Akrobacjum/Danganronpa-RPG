@@ -1,0 +1,11 @@
+{
+ "chunk": "D-invest-3",
+ "status": "partial - frisk, traps, case-map read; rest in progress",
+ "files": [
+  {"path":"scripts/frisk.mjs","lines":1419,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/traps.mjs","lines":1201,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/case-map.mjs","lines":739,"readFully":true,"findings":0,"note":""}
+ ],
+ "strengths": [],
+ "findings": []
+}

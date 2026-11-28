@@ -1,0 +1,4 @@
+{"chunk":"A-bridge-2","files":[
+{"path":"scripts/gm-bridge.mjs","lines":480,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/bridge-runs-records.mjs","lines":1169,"readFully":true,"findings":0,"note":"w toku"}
+],"strengths":[],"findings":[]}

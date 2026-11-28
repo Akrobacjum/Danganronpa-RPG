@@ -1,0 +1,4 @@
+{"chunk":"A-bridge-1","files":[
+{"path":"scripts/bridge-guards.mjs","lines":2351,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/bridge-table.mjs","lines":1759,"readFully":true,"findings":0,"note":"w toku"}],
+"strengths":[],"findings":[]}

@@ -1,0 +1,4 @@
+{"chunk":"A-bridge-3","files":[
+ {"path":"scripts/card-takeover.mjs","lines":206,"readFully":true,"findings":1,"note":""},
+ {"path":"scripts/ask-withdraw.mjs","lines":245,"readFully":true,"findings":0,"note":""}
+],"strengths":[],"findings":[],"partial":true}

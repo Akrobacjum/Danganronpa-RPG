@@ -1,0 +1,7 @@
+{"chunk":"D-invest-2","files":[
+{"path":"scripts/look.mjs","lines":70,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/search-tokens.mjs","lines":1110,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/observe.mjs","lines":1877,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/truth-bullets.mjs","lines":2254,"readFully":false,"findings":0,"note":"nie zaczete"},
+{"path":"scripts/cleanup.mjs","lines":3207,"readFully":false,"findings":0,"note":"nie zaczete"}],
+"strengths":[],"findings":[]}
