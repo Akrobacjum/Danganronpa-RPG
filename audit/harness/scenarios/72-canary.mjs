@@ -776,8 +776,16 @@ export async function run({ gm, p1, p2, p3, check, phase, settle, canary, dump, 
         await canvas.scene.tokens.get("TOKDAICHI0000000").update({ x: 650, y: 1500 }); return true;`, { timeout: 60000 });
     /* The two witnesses leave the discovery waiting for the GM's word (1.2.113): the prompt the walk opened was passed
        over by the promotion's answer above ("Not yet"), so the GM is asked again and answers "Announce", ahead of it. */
+    /* 2.0 line T1 (MURDER-05): the walk's window writes its "Not yet" on the row (`answeredBy`) before its prompt ends, and
+       an ask made while that prompt runs is handed its promise, the row already asked by it - so "announce" waited for a
+       window that never came (CI #689, #707, 28.11.2026). The answer is waited for on the row and the prompt let end
+       before the GM asks again, as a GM asks after the first window has gone. */
     await gm.eval(`const C = await import("${repoUrl}/scripts/chapter.mjs");
+        const { pendingBodyStore } = await import("${repoUrl}/scripts/gm-stores.mjs");
         const end = Date.now() + 8000; while (!C.pendingBodyDiscoveries().length && Date.now() < end) await new Promise(r => setTimeout(r, 100));
+        const answered = () => Object.values(pendingBodyStore.entries() ?? {}).some(row => row?.answeredBy);
+        const by = Date.now() + 8000; while (!answered() && Date.now() < by) await new Promise(r => setTimeout(r, 100));
+        await new Promise(r => setTimeout(r, 500));
         globalThis.__dialogAnswers.unshift("announce"); await C.askPendingBodies(); return true;`, { timeout: 60000 });
     /* The promotion is asked after the card and the hold since E11 C4 (body.mjs `runDiscovery`), so the
        hold alone no longer says the dialog was answered: both are waited for. */

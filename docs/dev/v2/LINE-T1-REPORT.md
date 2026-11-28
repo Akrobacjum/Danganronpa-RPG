@@ -330,7 +330,13 @@ W cudzych przestrzeniach (dopisane na końcu):
   o ten sam wiersz (CI #704: scenariusz 10 F3/F4, `asked` x2). Druga (body.mjs `askPendingBodies`): pełne pytanie
   przestawia trwające pytanie na pełne, które pyta o każdy wiersz najwyżej raz, a doczepia się tylko, gdy tamto już
   przeczytało ostatni wiersz. Test tier 2 "T1 MURDER-05 - a whole ask ..." czerwony na 940e93b; po drugiej poprawce
-  scenariusz 10 45/45, 72 trzy razy z rzędu bez czerwonych, 57, 97, 62 zielone. Uwaga o 72 w punkcie o niestabilnych niżej dotyczy przez to najpewniej tego błędu,
+  scenariusz 10 45/45, 72 trzy razy z rzędu bez czerwonych, 57, 97, 62 zielone.
+  CI #707 (850908e) dalej miało 72 czerwone w "find Botan". Drugi wyścig, który widzę w kodzie: od MURDER-05 okno z
+  przejścia zapisuje "Nie teraz" na wierszu przed końcem swojego pytania, a pytanie scenariusza w tym czasie dostaje
+  obietnicę tamtego (wiersz już przez nie zapytany), więc "announce" nie pada. Kodu nie zmieniam (każdy wiersz raz na
+  pytanie trzyma scenariusz 10 F3/F4); scenariusz 72 czeka teraz na odpowiedź na wierszu i koniec pytania, zanim GM
+  zapyta ponownie (7505c84). Lokalnie 3 z 3 zielone, ale lokalnie tego błędu nie umiem wywołać na
+  żądanie, więc to, czy to ta przyczyna, rozstrzyga dopiero CI. Uwaga o 72 w punkcie o niestabilnych niżej dotyczy przez to najpewniej tego błędu,
   nie obciążenia; o 73 nie wiem więcej.
 - `npm test` bez podziału na shardy nie mieści się tu w swoim limicie: etap suite (01-runtests) ma 108 min (6480 s), a na
   7abfac3 został ubity po 6480 s, przy ok. 100 tys. z 119 tys. linii tier 2 (log pisany do końca, więc nie zawisł), gdy
