@@ -1077,10 +1077,15 @@ async function promptPendingBodies(mode = { fresh: false, done: false }) {
             if (who) ui.notifications.info(game.i18n.format("DRPG.Body.answeredElsewhere", { gm: who, room }));
             continue;
         }
-        // The answer on the row, for the other GMs' windows (and so that a store's change does not ask it again).
+        /* The answer on the row, for the other GMs' windows (and so that a store's change does not ask it again). "Not yet"
+           is written behind the prompt, not waited for: waited for, it kept the prompt standing as long as the GMs' store
+           took to write, and an ask made meanwhile - a GM asking again just after the window, 72-canary's "announce" - was
+           handed the ending prompt's promise and asked nothing (CI #689, #707; tier 2 "T1 MURDER-05 - an ask made just
+           after the GM answered Not yet"). An announcement waits for it: the announcement drops the row. */
         if (pendingBodyStore.has(row.key)) {
-            await pendingBodyStore.patch(row.key, { answeredBy: game.user.id, answeredAt: Date.now(), answer: answer === "announce" ? "announce" : "notYet" })
+            const writing = pendingBodyStore.patch(row.key, { answeredBy: game.user.id, answeredAt: Date.now(), answer: answer === "announce" ? "announce" : "notYet" })
                 .catch(err => error("Could not write a body's answer on its row", err));
+            if (answer === "announce") await writing;
         }
         if (answer !== "announce") continue;
         // Announced meanwhile by another road (the discovery window's own), the row dropped: said, not silent (REFR-39).

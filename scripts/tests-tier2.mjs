@@ -119175,6 +119175,54 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         equal(stableJson({ asks, told, answer }), stableJson({ asks: 0, told: 1, answer: null }),
             "{asks: invitations sent while another GM throws; told: the owner's lines naming that GM; answer: what the ask answered}");
     }],
+    ["T1 MURDER-05 - an ask made just after the GM answered Not yet opens the window again, however slowly the answer is written (2.0 line T1; scripts/body.mjs `promptPendingBodies`)", async () => {
+        /*
+         * 2.0 line T1, 28.11.2026; the coordinator's report of 72-canary red in CI ("find Botan in Dorm B": the promotion's
+         * "announce" never asked). Since MURDER-05 the prompt writes the answer on the row, and until this test it waited
+         * for that write before it ended - so an ask made meanwhile, as 72's GM asks again just after the first window,
+         * was handed the ending prompt's promise and asked nothing. One browser: a death the GMs keep and its discovery,
+         * the window answered Not yet while the GMs' store takes half a second to write (`pendingBodyStore.patch` held),
+         * and a tenth of a second later the GM asks again. Read: whether that ask drew the window, and the row's answer
+         * once written. Red at b984b15: no window.
+         */
+        needs(env.primaryGm(), "the prompt's row is the primary's walk's");
+        needs(env.dialogs(), "the window is drawn here");
+        const B = await import("./body.mjs");
+        const { deathStore, pendingBodyStore } = await import("./gm-stores.mjs");
+        const [victim, witness] = cast(2);
+        must(!deathStore.has(victim.id), "the fixture student is already dead in the GMs' store");
+        const title = game.i18n.localize("DRPG.Chapter.pendingTitle");
+        const drawn = () => [...foundry.applications.instances.values()].find(a => a?.rendered && a.element?.isConnected && a.options?.window?.title === title) ?? null;
+        const clock = getClock();
+        const key = `T1M05S:${victim.id}`;
+        const own = Object.getOwnPropertyDescriptor(pendingBodyStore, "patch"), patch = pendingBodyStore.patch;
+        const read = {};
+        try {
+            await deathStore.patch(victim.id, { chapter: clock.chapter, day: 1, timeOfDay: "night", at: Date.now(), keepBullets: true, known: [] });
+            await pendingBodyStore.patch(key, { room: `T1 MURDER-05 slow answer ${victim.id}`, sceneId: null, victimId: victim.id, deathId: null,
+                witnessIds: [witness.id], chapter: clock.chapter, epoch: seasonEpoch(), at: 1 });
+            await settle();
+            const first = B.askPendingBodies();
+            must(await until(() => Boolean(drawn()), 6000), "the window was not drawn - this would measure nothing");
+            pendingBodyStore.patch = async function (...args) { await wait(500); return patch.apply(this, args); };
+            drawn()?.element?.querySelector('[data-action="close"]')?.click();
+            await wait(100);
+            const again = B.askPendingBodies();
+            read.asked = await until(() => Boolean(drawn()), 3000);
+            drawn()?.element?.querySelector('[data-action="close"]')?.click();
+            await Promise.race([Promise.all([first, again]), wait(4000)]);
+            await wait(600);
+            read.answer = pendingBodyStore.get(key)?.answer ?? null;
+        } finally {
+            if (own) Object.defineProperty(pendingBodyStore, "patch", own); else delete pendingBodyStore.patch;
+            await drawn()?.close().catch(() => {});
+            if (pendingBodyStore.has(key)) await pendingBodyStore.drop(key);
+            if (deathStore.has(victim.id)) await deathStore.drop(victim.id);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ asked: true, answer: "notYet" }),
+            "{asked: the ask made a tenth of a second after Not yet drew the window again; answer: the row's answer once written}");
+    }],
     ["T1 MURDER-05 - a whole ask made while a store change's ask runs still asks the row answered Not yet (2.0 line T1; scripts/body.mjs `askPendingBodies`)", async () => {
         /*
          * 2.0 line T1, 28.11.2026. A change of the discoveries' rows asks only what nobody has answered (`fresh`, MURDER-05),
