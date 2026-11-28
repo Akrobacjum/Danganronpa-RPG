@@ -1,1 +1,116 @@
-{"chunk":"T1-7","files":[{"path":"scripts/tests-tier1.mjs","lines":"47596-55237","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T1-7",
+ "files": [
+  {
+   "path": "scripts/tests-tier1.mjs",
+   "lines": "47596-55237",
+   "readFully": true,
+   "findings": 5,
+   "note": "Porcja 47736-55207 rozszerzona do granic testow: od poczatku R121 (47596) do konca R3577 (55237); 155 testow przeczytanych w calosci. Zakres helperow tests-kit (bodyOf, must, styleCascade) sprawdzony punktowo."
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Czytniki z kontrola na podlozonym bledzie",
+   "detail": "Kilka testow najpierw pokazuje czytnikowi blad i wymaga, by go nazwal, zanim uzna 'nic nie znaleziono' za wynik: R1410 podklada nieskonczona animacje i transition i wyjmuje je po odczycie; R3461 podklada animacje w @media w kopii motion.css; R3121 sprawdza, ze ten sam czytnik znajduje przyciski poza panelem tacki; R3984 zada, by kaskada przeczytala top/height #pause, zanim 'none' cos znaczy.",
+   "evidence": "scripts/tests-tier1.mjs:49704-49716, 49775-49780, 50409, 48416"
+  },
+  {
+   "title": "R1489 - straznik dowiedziony plantami, kroki nie gina w catch",
+   "detail": "Test celowo lapie wyjatki krokow renderChatMessageHTML; sonda T1-7 policzyla je: 15 krokow x 4 miejsca = 60 przebiegow, 0 rzuconych, wiec 'word: false' dla innego gracza i Obserwatora jest pomiarem, nie skutkiem cichych wyjatkow.",
+   "evidence": "scripts/tests-tier1.mjs:53186-53203; docs/dev/v2/audit-130/probes/T1-7/README.txt"
+  },
+  {
+   "title": "Oczekiwania zalezne od stanu wyjasnione pomiarem",
+   "detail": "Tam, gdzie oczekiwanie bierze sie z odczytu (R1430 cards, R3465 gmWant), komentarz podaje odczyt z CI (shard 1 na 326caf11, 15f44581), ktory wymusil zmiane, a must() pilnuje, by liczba nie byla zerem.",
+   "evidence": "scripts/tests-tier1.mjs:48798-48802, 48877-48886"
+  }
+ ],
+ "findings": [
+  {
+   "id": "T1-7-01",
+   "title": "R3576 i R3577 tna blok 'E105 FT, BATCH 3' do konca pliku, a za nim stoi juz sekcja THE TOKEN HUD",
+   "severity": "minor",
+   "area": "testy / ciecie zrodla (regula 3 kontraktu)",
+   "where": "scripts/tests-tier1.mjs:55148, 55196; styles/danganronpa.css:18454, 19060",
+   "evidence": "bodyOf(raw, \"E105 FT, BATCH 3\") bez until/length czyta do konca pliku (tests-kit.mjs bodyOf: end = text.length). Opis R3576 mowi 'one block at the file's end', ale od 1.2.120 (linia H) za blokiem jest sekcja 'THE TOKEN HUD' (danganronpa.css:19060 do 19256, 33 reguly). Asercja `clean` (brak !important i literalow kolorow) obejmuje wiec przypadkiem takze HUD tokena; dzis przechodzi (jedyne '!important' i '#e4ded8' sa w komentarzach). R3577 `mine` takze zawiera reguly HUD. Odczyt: --only R3576 --only R3577 zielone na oryginale.",
+   "repro": "1) Dopisac w sekcji THE TOKEN HUD regule z !important (np. w ramach budzetu css) albo literal koloru. 2) node run-tests.mjs --tier 1 --only R3576 -> czerwony z komunikatem o bloku batch 3, choc blok batch 3 sie nie zmienil.",
+   "impact": "Falszywie przypisana czerwien (lub ukryte zalozenie, ze HUD tokena tez nie ma literalow); opis testu niezgodny ze stanem pliku.",
+   "recommendation": "bodyOf(raw, \"E105 FT, BATCH 3\", { until: \"THE TOKEN HUD (1.2.120\" }) w obu testach i poprawka 'at the file's end' w tytule R3576.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem bodyOf w tests-kit.mjs (koniec = text.length bez until), polozenie naglowka w danganronpa.css i ze reszta pliku po bloku to inna sekcja; sprawdzilem, ze dzis 'clean' przechodzi tylko dlatego, ze trafienia sa w komentarzach."
+  },
+  {
+   "id": "T1-7-02",
+   "title": "R1494 konczy sie FAIL, a nie skipem, gdy testy uruchamia GM niebedacy glownym",
+   "severity": "minor",
+   "area": "testy / kontrakt (skip jako fakt srodowiska)",
+   "where": "scripts/tests-tier1.mjs:50852 (takze poza porcja: 18328, 74603)",
+   "evidence": "must(isPrimaryGm() && typeof SA.flagsHeldNow === \"function\", \"this GM is not the primary ...\"). must() dopisuje porazke i rzuca Precondition (tests-kit.mjs:133-137). To fakt srodowiska, dla ktorego kit ma probe env.primaryGm (tests-kit.mjs:744), uzywany przez 16 testow tier 1, np. R1496 w tej porcji (52617). runTests sprawdza tylko game.user.isGM (tests.mjs:127), wiec drugi GM przy stole moze uruchomic tiers 0-1. W harnessie (GM glowny) test przechodzi (--only R1494: ok).",
+   "repro": "Stol z dwoma GM-ami; drugi (nie glowny) wpisuje game.drpg.runTests() -> R1494 FAIL 'this GM is not the primary'.",
+   "impact": "Czerwien niezwiazana z kodem przy uruchomieniu przez drugiego GM-a; tez sklejenie dwoch warunkow (srodowisko i eksport) w jednym must.",
+   "recommendation": "needs(env.primaryGm(), ...) na poczatku, a must() tylko dla eksportu flagsHeldNow; to samo w 18328 i 74603.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy runTests nie ogranicza sie do glownego GM-a (nie: tylko isGM) i czy must nie jest skipem (nie: Failure/Precondition liczone jako porazka)."
+  },
+  {
+   "id": "T1-7-03",
+   "title": "Tytul R1406 twierdzi, ze Monokuma Legacy zostawia tosty Foundry bez zmian, a od E105 batch 3 Legacy je ubiera",
+   "severity": "minor",
+   "area": "testy / opis niezgodny z kodem",
+   "where": "scripts/tests-tier1.mjs:49152; styles/danganronpa.css:18478-18493",
+   "evidence": "Tytul R1406: 'Monokuma Legacy leaves Foundry's toasts as they are'. danganronpa.css:18478 i 18490-18493 daje body.drpg-theme-monokuma-legacy #notifications .notification tlo i lewy brzeg wg poziomu; R3576 (FT-33 toasts, Legacy) wlasnie to sprawdza. R1406 czyta pod Legacy tylko polozenie listy (position/after), wiec przechodzi, ale jego zdanie jest falszywe.",
+   "repro": "Przeczytac tytul R1406 i regule danganronpa.css:18478.",
+   "impact": "Komentarz/tytul testu klamie o zachowaniu; czytelnik moze uznac zmiane tostow pod Legacy za regresje.",
+   "recommendation": "Zmienic tytul na 'under Monokuma Legacy the list keeps Foundry's placement (its toasts' dress is R3576's FT-33)'.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy reguly Legacy dla #notifications sa tylko w komentarzach lub w @media - nie, to reguly najwyzszego poziomu bloku batch 3."
+  },
+  {
+   "id": "T1-7-04",
+   "title": "Drobne tautologie i niezgodne komunikaty asercji",
+   "severity": "nit",
+   "area": "testy / jakosc asercji",
+   "where": "scripts/tests-tier1.mjs:54598/54615-54616 (R3487), 53348-53357 (R1492), 48641 (R7401), 54886 (R3520)",
+   "evidence": "R3487: pole `free` arkusza po obu stronach liczone tym samym E.movesLeft(who, ...) z tym samym wejsciem (54598 vs 54615), a dla Eclipse oczekiwanie bierze sheetIn = got.sheet[1].free - to pole nic nie mierzy (stopy obok tak). R1492: komunikat wymienia flex-direction, align-items i max-width, a test czyta labelled, flex-wrap, width, flex i order. R7401: ostatnia linia E.fitEvents(build(), ...) nie ma asercji ani efektu. R3520: straz sprawdza typeof E.incidentTurnText, a wola E.incidentLines i E.actingActor.",
+   "repro": "Przeczytac wskazane linie.",
+   "impact": "Brak realnej dziury (sasiednie asercje mierza), ale mylace przy czerwieni.",
+   "recommendation": "Usunac `free` z porownania R3487 albo porownac z liczba z reki; poprawic komunikat R1492; usunac martwa linie R7401; strazowac te funkcje, ktore sa wolane.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Dla R3487 sprawdzilem, ze stopy (feet) sa porownywane osobno i mierza; tautologia dotyczy tylko pola free."
+  },
+  {
+   "id": "T1-7-05",
+   "title": "Powielone pomocniki i jeden powielony pomiar w testach CSS i arkusza",
+   "severity": "minor",
+   "area": "testy / duplikacja",
+   "where": "scripts/tests-tier1.mjs:48005-48048 i 48151-48186 (R1373, R1580); 54301-54307, 54359-54365, 54400-54406 (R2017, R3451, R3480); 52127-52141 vs 51695-51711 (R1447 vs R1484)",
+   "evidence": "R1373 i R1580 kopiuja slowo w slowo THEMES, RED, custom, expand i reading (rozwijanie var() po kaskadzie); R1444 ma trzeci wariant resolve. R2017, R3451 i R3480 buduja identyczna atrape silnika GM store (createGmStoreEngine z tymi samymi 14 polami). Czesc Party R1447 (student, GM/wlasciciel/inny gracz: value, filled, toggles, numbers) jest podzbiorem odczytu R1484 dla studenta.",
+   "repro": "Porownac wskazane zakresy.",
+   "impact": "Poprawka w jednym czytniku kaskady (np. obsluga fallbacku var) nie trafi do drugiego; ten sam pomiar Party pod dwoma R.",
+   "recommendation": "Wyniesc rozwijanie var() i atrape silnika GM store do tests-kit.mjs; z R1447 usunac czesc Party albo odeslac do R1484.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy kit nie ma juz takiego pomocnika (eksporty tests-kit.mjs:3217-3234: jest cssThemeTokens, nie ma rozwijania var() ani atrapy silnika)."
+  }
+ ],
+ "refuted": [
+  {
+   "what": "R1489 polyka wyjatki krokow renderChatMessageHTML (catch { threw++ }), a threw nie jest asertowane - podejrzenie, ze straznik mierzy mniej, niz mowi",
+   "how": "Sonda w kopii modulu (DRPG_REPO, flock, --only R1489): ran 60, threw 0, steps 15. Odrzucone."
+  },
+  {
+   "what": "R1464/R1468/R1432/R1410 dopisuja reguly do C.rules - podejrzenie wycieku do kolejnych testow",
+   "how": "styleCascade() buduje swiezy obiekt przy kazdym wywolaniu (tests-kit.mjs:1060-1141), bez pamieci miedzy testami. Odrzucone."
+  }
+ ]
+}
