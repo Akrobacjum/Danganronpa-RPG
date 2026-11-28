@@ -1,4 +1,60 @@
-{"chunk":"H-world-5","files":[
-{"path":"scripts/inventory.mjs","lines":1447,"readFully":true,"findings":0,"note":"w toku"},
-{"path":"scripts/sheet-sidebar.mjs","lines":1264,"readFully":true,"findings":0,"note":"w toku"}
-],"strengths":[],"findings":[]}
+{
+ "chunk": "H-world-5",
+ "files": [
+  {"path":"scripts/inventory.mjs","lines":1447,"readFully":true,"findings":3,"note":"transferItem, transferRefusal, grantItem, keepGearShape, repair/mend przeczytane w calosci; brak zmian w 1.2.130"},
+  {"path":"scripts/sheet-sidebar.mjs","lines":1264,"readFully":true,"findings":1,"note":"rezerwy, przejscia, tunel krokiem tokena, biografia; brak zmian w 1.2.130"},
+  {"path":"scripts/tables-pools.mjs","lines":1209,"readFully":true,"findings":1,"note":"kroki losowania, indeks nazw, nazwy pul; 37 eksportow jak w code.md"},
+  {"path":"scripts/projects-map.mjs","lines":1032,"readFully":true,"findings":0,"note":"sync tokenow w kolejce per projekt, sweep w kolejce, tylko primary; bez znalezisk"},
+  {"path":"scripts/use-items.mjs","lines":1132,"readFully":true,"findings":1,"note":"useItem, toggleEquipped, discardBroken, ruleCreativeUse, grantItemEffect"},
+  {"path":"scripts/sheet-header.mjs","lines":1038,"readFully":true,"findings":0,"note":"pasek akcji, stopki ruchu, stos odznak, Ultimate; bez znalezisk"},
+  {"path":"scripts/sheet-inventory.mjs","lines":1138,"readFully":true,"findings":1,"note":"jedyny plik porcji zmieniony 9a92dae9..18aa599c (copyOriginChip, EXP-PL-17): klucze en/pl sa, przerysowanie przez drpgCopyOriginsChanged -> refreshSheets jest (truth-bullets.mjs:2109)"},
+  {"path":"scripts/movement-audit.mjs","lines":516,"readFully":true,"findings":1,"note":"audyt ruchu przez sciane i reguly drzwi; sentBackRefusal sprawdza nadawce = primary"}
+ ],
+ "strengths": [
+  {"title":"Przekazanie przedmiotu: oba arkusze w jednej kolejce, w ustalonej kolejnosci, z odczytem stanu GM-ow i cofnieciem kopii","detail":"transferItem lancuchuje serialWrite po posortowanych id obu aktorow (brak zakleszczenia przy przekazaniu w obie strony), czyta przedmiot i rece odbiorcy jako je trzymaja GM-owie (itemAsHeld/actorAsHeld po judgedFor), zdejmuje sztuke drugi raz po kopii (takeOne) i cofa kopie, gdy sztuka zniknela albo sie zmienila po drodze, mowiac o tym GM-om. Komentarz uczciwie nazywa okno, ktorego to nie zamyka.","evidence":"scripts/inventory.mjs:1175-1335"},
+  {"title":"Tokeny projektow: jedna droga, kolejka per projekt i kolejka sweepa, tylko primary","detail":"Kazda zmiana i kazdy canvasReady przechodza przez syncProjectToken w serialWrite(projectToken/<id>), sweep sierot ma wlasna kolejke, a przeciagniecie i usuniecie tokena dzialaja tylko na primary i tylko dla wlasnego tokena projektu (projectOwning) - grep potwierdza, ze place/remove/refresh nie maja wywolujacych poza tym plikiem.","evidence":"scripts/projects-map.mjs:593-633, 439-451, 657-693"},
+  {"title":"Odswiezenie arkusza odlozone, gdy gracz pisze","detail":"redrawRoomSheets nie renderuje arkusza z fokusem w polu tekstowym/contenteditable, tylko raz po wyjsciu fokusu (renderWhenLeft, z WeakSet przeciw dublom) - zapobiega utracie wpisywanego tekstu przy cudzym ruchu w pokoju.","evidence":"scripts/sheet-inventory.mjs:1094-1137"}
+ ],
+ "findings": [
+  {"id":"H-world-5-01","title":"Komentarz w transferRefusal mowi, ze Steal i Plant sa otwarte w sali Class Trial - kod je tam odrzuca","severity":"minor","area":"jakosc/komentarz niezgodny z kodem",
+   "where":"scripts/inventory.mjs:1107-1108",
+   "evidence":"Komentarz: 'Palm's two modes ... open in the Class Trial's hall since 1.2.128 (E129 S0-PALM, frisk.mjs personActionRefusal's palm)'. Kod: personActionRefusal(actor, other, { palm: true }) wola allowedNow(asker, 'palm', { road: 'person' }) (frisk.mjs:213), a droga person zamyka trial dla kazdego klucza spoza TRIAL_OPEN_PERSON = ['frisk'] (allowed-now.mjs:43, 77). palmHall() zwraca sale tylko w fazie classTrial (frisk.mjs:122-125), wiec w sali Steal/Plant zawsze dostaja 'that waits until the Class Trial is over'. Sam frisk.mjs:188-189 i 211-212 mowi poprawnie: w trialu Palm tylko przeszukuje (wlasciciel 23.11.2026). Z czytania kodu; brak proby.",
+   "repro":"Przeczytac inventory.mjs:1106-1111 obok allowed-now.mjs:75-80 i frisk.mjs:188-216.",
+   "impact":"Nastepny czytelnik transferRefusal uzna, ze kradziez/podrzucenie w trialu sa legalne, i np. usunie 'zbedne' odrzucenie albo napisze test oczekujacy ok. Brak wplywu na gre.",
+   "recommendation":"Poprawic na: 'Palm's two modes ...: the hall is one room for them (palm), and the trial shuts both (allowed-now.mjs person road; only frisk is open, TRIAL_OPEN_PERSON).'",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy 'open in the hall' moze znaczyc tylko geometrie sali poza trialem - palmHall() jest null poza faza classTrial, wiec nie ma stanu, w ktorym Steal/Plant w sali przechodza."},
+  {"id":"H-world-5-02","title":"Naglowek addDiscardButton twierdzi 'Only ever on a broken item' - od 1.2.119 przycisk jest na kazdym przedmiocie","severity":"minor","area":"jakosc/komentarz niezgodny z kodem",
+   "where":"scripts/sheet-inventory.mjs:577-589",
+   "evidence":"JSDoc: 'Throw the ruined thing away ... Only ever on a broken item, because it is not a general delete from inventory ... one would let a killer make the murder weapon cease to exist for free.' Kod tej samej funkcji (594-599) i use-items.mjs discardBroken (904-910): dowolny przedmiot, zepsuty czy nie, poza onlyCopied i schowanymi (wlasciciel 20.11.2026). Komentarz wewnatrz funkcji mowi juz prawde, naglowek - nie. Pokrewne drobne nieaktualnosci w porcji: ITEM_FLAGS.broken mowi, ze broken sprawdzaja isUsable i isEquippable (inventory.mjs:107-109) - obie tego nie robia (use-items.mjs:60-62, 380-382; sprawdzaja equippedIn/readiedItems/useItem/toggleEquipped); naglowek inventory.mjs:8-9 'tools ... persist until used in a crime and removed' (od BROKEN_ITEMS zostaja jako zepsute); use-items.mjs:23 i sheet-sidebar.mjs:488 mowia tylko o Crime i Cleaning Tool, a EQUIPPABLE obejmuje tez 'tool' (config.mjs:975); movement-audit.mjs:14-15 'does not import it back' przy dynamicznym import('./movement.mjs') w :497 (R161 dotyczy cykli statycznych, wiec to tylko nieprecyzyjne).",
+   "repro":"Porownac sheet-inventory.mjs:577-589 z 594-599.",
+   "impact":"Komentarz-zrodlo prawdy przeczy zachowaniu; ktos moze 'naprawic' kod do komentarza i cofnac decyzje wlasciciela z 1.2.119.",
+   "recommendation":"Przepisac naglowek addDiscardButton na regule 1.2.119 (kazdy przedmiot poza onlyCopied, ta sama cena: rzut i slad, bilet od primary); przy okazji poprawic wymienione drobne zdania.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Szukalem warunku isBroken w addDiscardButton i discardBroken - nie ma go; komentarz w use-items.mjs:904 potwierdza zmiane."},
+  {"id":"H-world-5-03","title":"Wyrzucenie usuwa caly stos (system.quantity > 1) za jeden rzut i jeden slad","severity":"minor","area":"poprawnosc/utrata danych w rzadkim scenariuszu",
+   "where":"scripts/use-items.mjs:1032-1036",
+   "evidence":"discardBroken po postawieniu sladu robi trustedDelete(item, { reason: 'discard' }) na calym dokumencie, nie czyta system.quantity. Do 1.2.119 wyrzucic mozna bylo tylko zepsuty przedmiot, a consume (use-items.mjs:816-824) psuje dopiero ostatnia sztuke, wiec zepsuty mial zwykle ilosc 1; od 1.2.119 wyrzuca sie tez cale przedmioty. Stos istnieje: transferItem dolacza sztuke do 'blizniaka' (inventory.mjs:1260-1285), a przedmiot z kompendium/edycji GM moze miec quantity > 1. Wiersz ekwipunku nie pokazuje ilosci (buildItemRow, sheet-inventory.mjs:98-136; zakladka Settings arkusza przedmiotu jest wycieta, sheet-item.mjs:35-45), wiec gracz nie wie, ze wyrzuca kilka. Pytanie mowi 'Get rid of {item}' w liczbie pojedynczej (lang/en.json:1276). Z czytania kodu; brak proby.",
+   "repro":"Aktor z przedmiotem usable quantity 3 (np. przeciagniety z kompendium albo stos po transferItem) -> Discard -> potwierdz -> rzut Shadow -> slad postawiony -> znika caly dokument z 3 sztukami.",
+   "impact":"Utrata kilku sztuk za cene jednej; rzadkie, bo grantItem zawsze tworzy ilosc 1, a blizniaki wymagaja tej samej tozsamosci.",
+   "recommendation":"Przy quantity > 1 zapisac quantity - 1 (jak consume) zamiast usuwac, albo zapytac ile; i pokazac ilosc w wierszu ekwipunku. Sprawdzic, czy bilet discard w sheet-audit.mjs itemFindings pokrywa obnizenie ilosci.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Szukalem obslugi quantity w discardBroken, sheet-inventory i sheet-item - nie ma; nie znalazlem tez reguly, ze stos nie moze trafic do wyrzucenia."},
+  {"id":"H-world-5-04","title":"keepGearShape powtarza predykat readyForShape zamiast go wolac","severity":"nit","area":"jakosc/duplikacja",
+   "where":"scripts/inventory.mjs:995-996 (kopia 954-956)",
+   "evidence":"Galaz quiet buduje ten sam find (inny niz item, nie zepsuty, nie schowany, ta sama grupa, nie equipped), ktory readyForShape robi jako 'drugi wybor'; komentarz w 994 sam to nazywa. Dwie kopie jednej reguly ksztaltu D4 moga sie rozjechac.",
+   "repro":"Porownac linie 954-956 i 995-996.",
+   "impact":"Ryzyko rozjazdu przy nastepnej zmianie reguly.",
+   "recommendation":"Wydzielic otherStowedPiece(actor, item, group) i uzyc w obu miejscach.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy roznica jest celowa (np. inny warunek broken) - predykaty sa identyczne."},
+  {"id":"H-world-5-05","title":"tierPoolOf i tierPoolForms: re-eksportowane przez fasade tables.mjs, ale nikt nie importuje ich z zewnatrz","severity":"nit","area":"jakosc/martwy eksport",
+   "where":"scripts/tables-pools.mjs:347, 463; scripts/tables.mjs:24-25",
+   "evidence":"grep -rnw po scripts, audit, tools (wraz z testami): poza tables-pools.mjs i linia re-eksportu w tables.mjs brak odczytow obu nazw. W pliku sa uzywane wewnetrznie (tierTablesFor, poolNameRefusal itd.). Fasada musi trzymac nazwy, ktore eksportowala, wiec to nie lamie regul - tylko eksport bez czytelnika.",
+   "repro":"grep -rnw 'tierPoolOf\\|tierPoolForms' scripts audit tools",
+   "impact":"Brak; powierzchnia API bez uzytkownika.",
+   "recommendation":"Zostawic (regula fasady) albo dopisac test, ktory czyta je przez fasade; nie dodawac kolejnych takich eksportow.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Grep obejmowal testy i narzedzia; nie sprawdzalem importow przez import() z dynamicznym stringiem."}
+ ]
+}

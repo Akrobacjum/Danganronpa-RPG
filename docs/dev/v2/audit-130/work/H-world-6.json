@@ -1,7 +1,57 @@
-{"chunk":"H-world-6","files":[
-{"path":"scripts/projects-secrecy.mjs","lines":737,"readFully":true,"findings":0,"note":"w toku"},
-{"path":"scripts/fog-diagnostics.mjs","lines":907,"readFully":true,"findings":0,"note":"w toku"},
-{"path":"scripts/room-tile.mjs","lines":794,"readFully":true,"findings":0,"note":"w toku"},
-{"path":"scripts/passages.mjs","lines":655,"readFully":true,"findings":0,"note":"w toku"},
-{"path":"scripts/rooms.mjs","lines":670,"readFully":true,"findings":0,"note":"w toku"}
-],"strengths":[],"findings":[]}
+{
+ "chunk": "H-world-6",
+ "files": [
+  {"path":"scripts/projects-secrecy.mjs","lines":737,"readFully":true,"findings":1,"note":"setProjectMeta, sightChange, oba lifty przeczytane z gm-store.mjs writeFields (fillOnly) dla weryfikacji"},
+  {"path":"scripts/fog-diagnostics.mjs","lines":907,"readFully":true,"findings":1,"note":"klucze i18n (w tym plural lattice.fact z PL few/many) sprawdzone proba keys.mjs"},
+  {"path":"scripts/room-tile.mjs","lines":794,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/passages.mjs","lines":655,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/rooms.mjs","lines":670,"readFully":true,"findings":0,"note":"placeScenes filtruje isPlaceScene po scenesWithRooms - podwojny ten sam test, kosmetyka, nie wpisane"},
+  {"path":"scripts/doors-gm.mjs","lines":550,"readFully":true,"findings":0,"note":"zmiana 1.2.130 (barricadeStands) sprawdzona: REASONS bridge-guards.mjs:501 i DRPG.Bridge.why.barricadeStands w en/pl"},
+  {"path":"scripts/passages-tab.mjs","lines":429,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/projects-tray.mjs","lines":546,"readFully":true,"findings":0,"note":"paintSeen eksportowany bez importera - komentarz sam to mowi (R5644 przez paintProgress)"},
+  {"path":"scripts/zone-machine.mjs","lines":437,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/own-ring.mjs","lines":482,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/sheet-repaint.mjs","lines":395,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/projects-seen.mjs","lines":406,"readFully":true,"findings":1,"note":"wyscig keepGhost/refreshSeen obalony: odczyt i zapis sekcji w jednym synchronicznym odcinku"},
+  {"path":"scripts/sheet-item.mjs","lines":434,"readFully":true,"findings":0,"note":"ITEM_CATEGORIES.label po angielsku obalone: i18n-config.mjs localizeConfig przepisuje je w miejscu"},
+  {"path":"scripts/sheet.mjs","lines":302,"readFully":true,"findings":0,"note":"zmiana 1.2.130 (injectMotives jako osobny krok) sprawdzona"},
+  {"path":"scripts/lockpick-gm.mjs","lines":245,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/watch-gm.mjs","lines":202,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/selection.mjs","lines":101,"readFully":true,"findings":0,"note":""}
+ ],
+ "strengths": [
+  {"title":"Ciecie scian dla przejsc zamyka sie bezpiecznie","detail":"clipPassages buduje wszystkie nowe krawedzie, zanim usunie stara, a wyjatek zostawia poligon caly i loguje raz na zaladowanie; tylko poligon typu move, sight/light/sound nietkniete. Sciana otwarta dla zlego tokenu jest gorsza niz chwila przy scianie - i kod jest tak zbudowany.","evidence":"scripts/passages.mjs:475-502"},
+  {"title":"Lift sekretow z danych swiata nie traci danych","detail":"liftProjectSecrets i liftSecretProjectMarks wkladaja pola do magazynu GM weak+fillOnly, usuwaja pole z projectMeta dopiero gdy magazyn odczytal je z zapisu (persisted), robia to w kroku kolejki COUNTDOWNS_KEY, a pozostale pole rzuca, wiec swiat nie dostaje stempla i nastepne zaladowanie probuje znow.","evidence":"scripts/projects-secrecy.mjs:647-686"},
+  {"title":"Kafelek pokoju nie wpuszcza tekstu GM-a jako HTML","detail":"Wylacznie createElement/textContent, tooltipy przez dataset.tooltipText, obraz dwa razy przez safeRoomImage i jeszcze cssString przy jedynym zlewie CSS; tytul ImagePopout ustawiany jako textContent po narysowaniu.","evidence":"scripts/room-tile.mjs:241-314, 474-476, 545-560"}
+ ],
+ "findings": [
+  {"id":"H-world-6-01","title":"Licznik wejsc/wyjsc warty (Keep Watch) moze zgubic krok przy dwoch rownoczesnych przejsciach","severity":"minor","area":"poprawnosc / wyscig","where":"scripts/watch-gm.mjs:160-176",
+   "evidence":"onWatchCrossing bierze migawke watches() na poczatku i w petli zapisuje { [key]: (Number(row[key]) || 0) + 1 } z wiersza tej migawki, z await na watchStore.patch i whisperToOwnerOnly (ChatMessage) w kazdym obrocie. gm-store.mjs:982-987: patch zapisuje pamiec synchronicznie, wiec drugi handler CROSSING_SETTLED widzi juz zmiany pierwszego dla wartownikow, ktorych pierwszy przerobil - ale pierwszy, wznowiony po await, zapisze dla kolejnego wartownika licznik z WLASNEJ starej migawki, nadpisujac +1 drugiego handlera. Z czytania kodu; brak proby.",
+   "repro":"Dwoch wartownikow W1 i W2 (posterunki np. Kuchnia i Korytarz), Eclipse trwa. Dwa tokeny osiadaja po przejsciach w krotkim odstepie (A: Kuchnia->Korytarz, B: do Korytarza): handler A zapisuje W1 i czeka na szepta, handler B zapisuje W2 (+1), A wznawia sie i zapisuje W2 z licznikiem sprzed B (+1 od starej wartosci). Podsumowanie na koncu Eclipse pokazuje o jedno wejscie za malo.",
+   "impact":"Bledna liczba w podsumowaniu warty (karty biezace sa wyslane poprawnie). Rzadkie: wymaga dwoch wartownikow i nakladajacych sie przejsc.",
+   "recommendation":"Czytac wiersz na nowo tuz przed zapisem (watchStore.get(actorId)) albo kolejkowac onWatchCrossing (jak tellBedroomNotes w doors-gm.mjs:412-419).",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy patch jest synchroniczny w pamieci (jest, gm-store.mjs:982-987) - to zawęża wyscig do >=2 wartownikow; dla jednego wartownika strata nie wystepuje. Nie znalazlem serializacji CROSSING_SETTLED po stronie handlera."},
+  {"id":"H-world-6-02","title":"JSDoc ownershipMap opisuje mape sprzed S17-31 (NONE dla nie-widzow), kod daje wszystkim OBSERVER","severity":"minor","area":"komentarz niezgodny z kodem","where":"scripts/projects-secrecy.mjs:371-395",
+   "evidence":"JSDoc: 'Secrecy has to be spelled out per user: an explicit NONE for every player who is not a viewer.' Cialo funkcji: map[user.id] = OBSERVER dla kazdego gracza (komentarz w srodku tlumaczy S17-31). Ten sam akapit SECRECY wyzej (355-362) zostal juz poprawiony w audycie D 173, JSDoc funkcji nie.",
+   "repro":"Przeczytac JSDoc ownershipMap i jej cialo.",
+   "impact":"Czytelnik bierze JSDoc jako regule tajnosci i moze uznac, ze mapa sama ukrywa projekt - a od S17-31 ukrywa go tylko tray (hideUndiscovered) i magazyn GM-ow. W tym repo komentarz jest zrodlem prawdy.",
+   "recommendation":"Przepisac JSDoc na stan po S17-31 (jedna wartosc dla kazdego gracza, kto widzi - viewers w magazynie GM), historie NONE zostawic jako zdanie o przeszlosci.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy wewnetrzny komentarz nie zastepuje JSDoc - zastepuje go tylko czesciowo, pierwszy akapit nadal mowi o NONE jako wymogu."},
+  {"id":"H-world-6-03","title":"registerLockpicks: JSDoc mowi 'At ready', a funkcja rejestruje sie w init (co mowi komentarz kilka linii nizej)","severity":"nit","area":"komentarz niezgodny z kodem","where":"scripts/lockpick-gm.mjs:224, 238-240",
+   "evidence":"JSDoc 'At ready: the copy's listener on every client...'; komentarz 238: 'this registers at `init` (module.mjs)'; module.mjs:289 woła safely(registerLockpicks) przed Hooks.once('setup') (386) - czyli w init.",
+   "repro":"Porownac lockpick-gm.mjs:224 z module.mjs:289/386.",
+   "impact":"Myli przy szukaniu, kiedy socket.on i hooki sa podpiete.",
+   "recommendation":"'At init' w JSDoc.",
+   "confidence":"high","needsTable":false,"verified":"read","refutationTried":"Odczyt module.mjs: brak wywolania w ready."},
+  {"id":"H-world-6-04","title":"Naglowek passages-tab: 'keepFresh on the three stores', a obserwowane sa cztery magazyny i piec hookow","severity":"nit","area":"komentarz niezgodny z kodem","where":"scripts/passages-tab.mjs:22 vs 425-427",
+   "evidence":"keepFresh watch.stores = [map, season, access, mastermind] plus hooki userConnected, drpgPassagesTold, createActor, deleteActor, updateUser i updateActor (REFR-59).",
+   "repro":"Przeczytac naglowek i wirePassagesTab.","impact":"Kosmetyczne.","recommendation":"Zaktualizowac zdanie naglowka.",
+   "confidence":"high","needsTable":false,"verified":"read","refutationTried":"-"},
+  {"id":"H-world-6-05","title":"Eksporty bez czytelnika poza plikiem","severity":"nit","area":"martwy kod","where":"scripts/zone-machine.mjs:67 (countsOf), 301 (conferCampOf); scripts/projects-seen.mjs:40 (emptySeen), 45 (placeKey), 79 (whereOfProject); scripts/fog-diagnostics.mjs:71-72",
+   "evidence":"grep -law po scripts/, audit/harness, tools (z testami, -a dla binarnego tier1): zadnego importu tych nazw poza ich plikiem; uzywane tylko wewnetrznie. conferCampOf JSDoc mowi 'the HUD and the trial's card hand in the ownership (R5915)', ale HUD i events.mjs wolaja conferLineOf. W fog-diagnostics.mjs:71 'Exported for R3434' stoi nad niewyeksportowanym LIGHT_NAMES (chodzi o nearestOutline/glowAlphaAt), a naglowek 25-30 ('No other name here is read outside it' + lista E20) pomija pozniejsze eksporty nearestOutline, glowAlphaAt, squaresText.",
+   "repro":"Probka grep w raporcie.","impact":"Szum API; brak bledu.","recommendation":"Zdjac export albo dopisac czytelnika; poprawic dwa zdania w fog-diagnostics.",
+   "confidence":"high","needsTable":false,"verified":"read","refutationTried":"Szukane takze w testach (tests-tier1 binarny, grep -a) i w audit/harness."}
+ ]
+}

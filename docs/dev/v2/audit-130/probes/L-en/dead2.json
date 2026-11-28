@@ -1,0 +1,767 @@
+{
+ "nodyn": [
+  "DAGGERHEART.CONFIG.HealingType.fear.name",
+  "DAGGERHEART.CONFIG.HealingType.fear.abbreviation",
+  "DAGGERHEART.CONFIG.HealingType.fear.inChatRoll",
+  "DAGGERHEART.CONFIG.HealingType.stress.name",
+  "DAGGERHEART.CONFIG.HealingType.stress.inChatRoll",
+  "DAGGERHEART.CONFIG.HealingType.hitPoints.name",
+  "DAGGERHEART.CONFIG.HealingType.hitPoints.abbreviation",
+  "DAGGERHEART.CONFIG.CountdownProgressType.fear",
+  "DAGGERHEART.CONFIG.Triggers.fearRoll.label",
+  "DAGGERHEART.CONFIG.RollTypes.trait.name",
+  "DAGGERHEART.GENERAL.fear",
+  "DAGGERHEART.GENERAL.HitPoints.single",
+  "DAGGERHEART.GENERAL.HitPoints.short",
+  "DAGGERHEART.GENERAL.Tabs.features",
+  "DAGGERHEART.GENERAL.Trait.single",
+  "DAGGERHEART.GENERAL.Trait.plural",
+  "DAGGERHEART.GENERAL.traitModifier",
+  "DAGGERHEART.GENERAL.Roll.trait",
+  "DAGGERHEART.ACTORS.Character.defaultFearDice",
+  "DAGGERHEART.ACTORS.Character.maxHPBonus",
+  "DAGGERHEART.EFFECTS.Types.stress.name",
+  "DAGGERHEART.EFFECTS.Types.hitPoints.name",
+  "DAGGERHEART.UI.Countdowns.noPlayerAccess",
+  "DAGGERHEART.UI.Notifications.notEnoughStress",
+  "DAGGERHEART.UI.ItemBrowser.stressMin",
+  "DAGGERHEART.UI.ItemBrowser.stressMax",
+  "DAGGERHEART.UI.ItemBrowser.hitPointsMin",
+  "DAGGERHEART.UI.ItemBrowser.hitPointsMax",
+  "DAGGERHEART.APPLICATIONS.DamageReduction.stress",
+  "DAGGERHEART.APPLICATIONS.DamageReduction.stressReduction",
+  "DAGGERHEART.APPLICATIONS.DamageReduction.unncessaryStress",
+  "DAGGERHEART.APPLICATIONS.DamageReduction.armorWithStress",
+  "DAGGERHEART.APPLICATIONS.CombatTracker.openCountdowns",
+  "DAGGERHEART.APPLICATIONS.Countdown.title",
+  "DAGGERHEART.APPLICATIONS.Countdown.addCountdown",
+  "DAGGERHEART.APPLICATIONS.Countdown.newCountdown",
+  "DAGGERHEART.APPLICATIONS.Countdown.removeCountdownTitle",
+  "DAGGERHEART.APPLICATIONS.Countdown.removeCountdownText",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.title",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.viewTitle",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.editTitle",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.newCountdown",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.removeCountdownTitle",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.removeCountdownText",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.defaultOwnershipTooltip",
+  "DAGGERHEART.APPLICATIONS.CountdownEdit.hideNewCountdowns",
+  "DAGGERHEART.APPLICATIONS.CharacterCreation.tabs.traits",
+  "DAGGERHEART.APPLICATIONS.CharacterCreation.suggestedTraits",
+  "DAGGERHEART.ACTIONS.TYPES.countdown.name",
+  "DAGGERHEART.ACTIONS.TYPES.countdown.tooltip",
+  "DAGGERHEART.ACTIONS.Config.countdown.startCountdown",
+  "DAGGERHEART.SETTINGS.Appearance.FIELDS.displayFear.label",
+  "DAGGERHEART.SETTINGS.Appearance.FIELDS.fearPosition.label",
+  "DAGGERHEART.SETTINGS.Appearance.FIELDS.displayCountdownUI.label",
+  "DAGGERHEART.SETTINGS.Automation.fear.name",
+  "DAGGERHEART.SETTINGS.Automation.FIELDS.hopeFear.label",
+  "DAGGERHEART.SETTINGS.Automation.FIELDS.countdownAutomation.label",
+  "DAGGERHEART.SETTINGS.Automation.FIELDS.countdownAutomation.hint",
+  "DAGGERHEART.SETTINGS.Homebrew.FIELDS.maxFear.label",
+  "DAGGERHEART.SETTINGS.Resources.fear.name",
+  "DAGGERHEART.SETTINGS.Resources.fear.hint",
+  "DRPG.Tests.alreadyRunning",
+  "DRPG.Tests.tier2Title",
+  "DRPG.Tests.tier2What",
+  "DRPG.Tests.tier2Where",
+  "DRPG.Tests.tier2Online.one",
+  "DRPG.Tests.tier2Online.other",
+  "DRPG.Tests.tier2Advice",
+  "DRPG.Tests.tier2Run",
+  "DRPG.Tests.cancel",
+  "DRPG.Tests.tier2Cancelled",
+  "DRPG.Tests.confirmedNotThisWorld",
+  "DRPG.Fog.checksScenes"
+ ],
+ "dyn": {
+  "DAGGERHEART.CONFIG.Traits.": {
+   "ok": 30,
+   "noLit": []
+  },
+  "DRPG.Sequence.mood.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.DhSettings.": {
+   "ok": 13,
+   "noLit": []
+  },
+  "DRPG.SettingsWindow.sections.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Hide.ended.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Price.label.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Price.nothingLeft.": {
+   "ok": 4,
+   "noLit": [
+    "DRPG.Price.nothingLeft.analyzeOneStep",
+    "DRPG.Price.nothingLeft.palmOneStep",
+    "DRPG.Price.nothingLeft.tamperSkippedAction"
+   ]
+  },
+  "DRPG.Price.paid.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.TokenHud.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Hud.trial.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Passage.why.": {
+   "ok": 38,
+   "noLit": []
+  },
+  "DRPG.Passage.tab.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Passage.pick.": {
+   "ok": 25,
+   "noLit": []
+  },
+  "DRPG.Result.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Action.duality.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Items.restore.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Monocub.": {
+   "ok": 6,
+   "noLit": [
+    "DRPG.Monocub.critHelpNothingTarget",
+    "DRPG.Monocub.critHinderNothingTarget"
+   ]
+  },
+  "DRPG.Monocub.flag.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Zones.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Zones.dive.outcome.": {
+   "ok": 7,
+   "noLit": []
+  },
+  "DRPG.Zones.panel.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Zones.picker.hint.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Floor.next.": {
+   "ok": 18,
+   "noLit": []
+  },
+  "DRPG.Floor.mode.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Events.ticker.": {
+   "ok": 10,
+   "noLit": []
+  },
+  "DRPG.Events.trialZone.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Handbooks.callout.": {
+   "ok": 4,
+   "noLit": [
+    "DRPG.Handbooks.callout.caution"
+   ]
+  },
+  "DRPG.Kit.check.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Vote.wrongSteps.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Music.state.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Cleanup.blocked.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Cleanup.band.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Unit.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Murder.band.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Murder.side.": {
+   "ok": 1,
+   "noLit": []
+  },
+  "DRPG.Murder.stage.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Murder.scoreHidden.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Murder.thresholdDefended.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Murder.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Murder.awayHint.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Chapter.step.": {
+   "ok": 10,
+   "noLit": []
+  },
+  "DRPG.TrialScene.hallRoom.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.TrialScene.zones.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.TrialScene.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.TruthBullet.copyPart.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.TruthBullet.copyOrigin.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Remnant.action.": {
+   "ok": 10,
+   "noLit": []
+  },
+  "DRPG.Infiltrate.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Infiltrate.trace.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Infiltrate.watch.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Infiltrate.tail.end.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Infiltrate.row.": {
+   "ok": 8,
+   "noLit": []
+  },
+  "DRPG.Facility.until.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Facility.limitLine.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Facility.shut.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Facility.gives.": {
+   "ok": 16,
+   "noLit": []
+  },
+  "DRPG.Facility.notLive.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Facility.editor.": {
+   "ok": 29,
+   "noLit": []
+  },
+  "DRPG.Facility.applied.": {
+   "ok": 20,
+   "noLit": []
+  },
+  "DRPG.Facility.state.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Facility.effect.": {
+   "ok": 17,
+   "noLit": []
+  },
+  "DRPG.Facility.scope.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Calls.tellGmPlaceholder.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Calls.grants.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Calls.grantsGen.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Calls.grantsNom.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Overflow.name.": {
+   "ok": 13,
+   "noLit": []
+  },
+  "DRPG.Overflow.what.": {
+   "ok": 17,
+   "noLit": []
+  },
+  "DRPG.Movement.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Project.preset.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.Project.": {
+   "ok": 3,
+   "noLit": [
+    "DRPG.Project.sealPassageSummary",
+    "DRPG.Project.closeBreachSummary",
+    "DRPG.Project.repairItemSummary",
+    "DRPG.Project.repairLockSummary"
+   ]
+  },
+  "DRPG.Project.glyph.": {
+   "ok": 20,
+   "noLit": []
+  },
+  "DRPG.RollDialog.source.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Bridge.what.": {
+   "ok": 11,
+   "noLit": []
+  },
+  "DRPG.Bridge.why.": {
+   "ok": 74,
+   "noLit": []
+  },
+  "DRPG.Panel.section.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Panel.state.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Panel.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Panel.group.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Advance.reason.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.GiveBack.part.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Anonymity.": {
+   "ok": 10,
+   "noLit": []
+  },
+  "DRPG.Requirements.": {
+   "ok": 10,
+   "noLit": []
+  },
+  "DRPG.Frisk.": {
+   "ok": 4,
+   "noLit": [
+    "DRPG.Frisk.gmKeptNow",
+    "DRPG.Frisk.gmIncidentNow"
+   ]
+  },
+  "DRPG.Reroll.infiltrate.": {
+   "ok": 24,
+   "noLit": []
+  },
+  "DRPG.Audit.field.": {
+   "ok": 20,
+   "noLit": []
+  },
+  "DRPG.Voice.held.": {
+   "ok": 14,
+   "noLit": []
+  },
+  "DRPG.Voice.hearing.": {
+   "ok": 7,
+   "noLit": []
+  },
+  "DRPG.Voice.panel.": {
+   "ok": 7,
+   "noLit": []
+  },
+  "DRPG.Voice.plan.": {
+   "ok": 33,
+   "noLit": []
+  },
+  "DRPG.States.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Motives.state.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Ready.status.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Roll.opening.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Diagnostics.cast.": {
+   "ok": 15,
+   "noLit": []
+  },
+  "DRPG.Season.step.": {
+   "ok": 27,
+   "noLit": [
+    "DRPG.Season.step.hallTokens"
+   ]
+  },
+  "DRPG.Season.hint.": {
+   "ok": 25,
+   "noLit": [
+    "DRPG.Season.hint.hallTokens"
+   ]
+  },
+  "DRPG.Season.reportCard.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Season.section.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.Season.group.": {
+   "ok": 30,
+   "noLit": []
+  },
+  "DRPG.Explain.phase.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Fog.check.": {
+   "ok": 29,
+   "noLit": []
+  },
+  "DRPG.Fog.check.piecesDiffer.field.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Fog.step.": {
+   "ok": 26,
+   "noLit": []
+  },
+  "DRPG.Fog.stand.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Popup.kind.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Trap.trigger.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Trap.why.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Contract.instead.": {
+   "ok": 0,
+   "noLit": [
+    "DRPG.Contract.instead.critical-rule",
+    "DRPG.Contract.instead.roll-dialog-context",
+    "DRPG.Contract.instead.roll-draw",
+    "DRPG.Contract.instead.roll-marks-move-context",
+    "DRPG.Contract.instead.roll-outcome-evaluated",
+    "DRPG.Contract.instead.dice-random-uniform",
+    "DRPG.Contract.instead.no-scrolling-text",
+    "DRPG.Contract.instead.window-close",
+    "DRPG.Contract.instead.window-await-transition",
+    "DRPG.Contract.instead.livekit-toasts",
+    "DRPG.Contract.instead.iso-refresh-state",
+    "DRPG.Contract.instead.chat-notify",
+    "DRPG.Contract.instead.chat-content-visible",
+    "DRPG.Contract.instead.sheet-render-guard",
+    "DRPG.Contract.instead.passages-move",
+    "DRPG.Contract.instead.selection-drag-rectangle",
+    "DRPG.Contract.instead.selection-controlled-colour",
+    "DRPG.Contract.instead.countdown-row-menu",
+    "DRPG.Contract.instead.countdown-update",
+    "DRPG.Contract.instead.door-controls",
+    "DRPG.Contract.instead.token-ruler",
+    "DRPG.Contract.instead.token-sight",
+    "DRPG.Contract.instead.actions-resource",
+    "DRPG.Contract.instead.sidebar-calls",
+    "DRPG.Contract.instead.relay-guard",
+    "DRPG.Contract.instead.region-included-in-level",
+    "DRPG.Contract.instead.hook-duality-configured",
+    "DRPG.Contract.instead.hook-roll-dialog-render",
+    "DRPG.Contract.instead.hook-character-sheet-render",
+    "DRPG.Contract.instead.hook-character-sheet-close",
+    "DRPG.Contract.instead.hook-countdowns-render",
+    "DRPG.Contract.instead.hook-dice-so-nice-ready",
+    "DRPG.Contract.instead.hook-dice-so-nice-message",
+    "DRPG.Contract.instead.hook-dice-so-nice-roll-start",
+    "DRPG.Contract.instead.hook-livekit-initialized",
+    "DRPG.Contract.instead.hook-image-popout-header",
+    "DRPG.Contract.instead.token-bars-reserve",
+    "DRPG.Contract.instead.state-icons-off-token",
+    "DRPG.Contract.instead.dead-icon-own",
+    "DRPG.Contract.instead.hook-party-sheet-render",
+    "DRPG.Contract.instead.user-permission-broadcast-audio",
+    "DRPG.Contract.instead.rtc-client-keys",
+    "DRPG.Contract.instead.push-to-talk-key",
+    "DRPG.Contract.instead.av-config-menu",
+    "DRPG.Contract.instead.chat-delete-options",
+    "DRPG.Contract.instead.notifications-lifetime",
+    "DRPG.Contract.instead.tooltip-clean-html",
+    "DRPG.Contract.instead.client-setting-sync-write",
+    "DRPG.Contract.instead.livekit-room-events",
+    "DRPG.Contract.instead.livekit-participant-user",
+    "DRPG.Contract.instead.livekit-attach-audio",
+    "DRPG.Contract.instead.voice-modes",
+    "DRPG.Contract.instead.livekit-connected-users",
+    "DRPG.Contract.instead.scene-controls-activate",
+    "DRPG.Contract.instead.chat-notifications",
+    "DRPG.Contract.instead.escape-dismiss-order",
+    "DRPG.Contract.instead.focus-chat",
+    "DRPG.Contract.instead.image-popout-options",
+    "DRPG.Contract.instead.sheet-anchors",
+    "DRPG.Contract.instead.foundry-rails",
+    "DRPG.Contract.instead.interface-theme",
+    "DRPG.Contract.instead.camera-popout-id",
+    "DRPG.Contract.instead.mic-audio-anchor",
+    "DRPG.Contract.instead.held-flag",
+    "DRPG.Contract.instead.held-permissions",
+    "DRPG.Contract.instead.held-rtc",
+    "DRPG.Contract.instead.held-setting",
+    "DRPG.Contract.instead.held-automation",
+    "DRPG.Contract.instead.held-dice-look"
+   ]
+  },
+  "DRPG.Contract.target.": {
+   "ok": 0,
+   "noLit": [
+    "DRPG.Contract.target.livekit-toasts",
+    "DRPG.Contract.target.push-to-talk-key",
+    "DRPG.Contract.target.focus-chat",
+    "DRPG.Contract.target.roll-marks-move-context",
+    "DRPG.Contract.target.roll-outcome-evaluated",
+    "DRPG.Contract.target.iso-refresh-state",
+    "DRPG.Contract.target.token-sight",
+    "DRPG.Contract.target.chat-notify",
+    "DRPG.Contract.target.sheet-render-guard",
+    "DRPG.Contract.target.actions-resource",
+    "DRPG.Contract.target.sidebar-calls",
+    "DRPG.Contract.target.relay-guard",
+    "DRPG.Contract.target.user-permission-broadcast-audio",
+    "DRPG.Contract.target.rtc-client-keys",
+    "DRPG.Contract.target.av-config-menu",
+    "DRPG.Contract.target.chat-delete-options",
+    "DRPG.Contract.target.notifications-lifetime",
+    "DRPG.Contract.target.tooltip-clean-html",
+    "DRPG.Contract.target.client-setting-sync-write",
+    "DRPG.Contract.target.livekit-room-events",
+    "DRPG.Contract.target.livekit-participant-user",
+    "DRPG.Contract.target.livekit-attach-audio",
+    "DRPG.Contract.target.voice-modes",
+    "DRPG.Contract.target.livekit-connected-users",
+    "DRPG.Contract.target.chat-notifications",
+    "DRPG.Contract.target.escape-dismiss-order",
+    "DRPG.Contract.target.image-popout-options",
+    "DRPG.Contract.target.sheet-anchors",
+    "DRPG.Contract.target.foundry-rails",
+    "DRPG.Contract.target.interface-theme",
+    "DRPG.Contract.target.camera-popout-id",
+    "DRPG.Contract.target.mic-audio-anchor",
+    "DRPG.Contract.target.state-icons-off-token",
+    "DRPG.Contract.target.dead-icon-own",
+    "DRPG.Contract.target.held-flag",
+    "DRPG.Contract.target.held-rtc"
+   ]
+  },
+  "DRPG.Contract.unread.": {
+   "ok": 4,
+   "noLit": [
+    "DRPG.Contract.unread.held-permissions",
+    "DRPG.Contract.unread.sheet-anchors",
+    "DRPG.Contract.unread.token-class",
+    "DRPG.Contract.unread.token-ruler",
+    "DRPG.Contract.unread.rtc-client-keys",
+    "DRPG.Contract.unread.push-to-talk-key",
+    "DRPG.Contract.unread.av-config-menu",
+    "DRPG.Contract.unread.livekit-room-events",
+    "DRPG.Contract.unread.livekit-participant-user",
+    "DRPG.Contract.unread.foundry-rails",
+    "DRPG.Contract.unread.interface-theme",
+    "DRPG.Contract.unread.camera-popout-id",
+    "DRPG.Contract.unread.mic-audio-anchor",
+    "DRPG.Contract.unread.dead-icon-own",
+    "DRPG.Contract.unread.relay-guard",
+    "DRPG.Contract.unread.relay-guard-catch-all",
+    "DRPG.Contract.unread.roll-draw",
+    "DRPG.Contract.unread.roll-marks-move-context",
+    "DRPG.Contract.unread.roll-outcome-evaluated"
+   ]
+  },
+  "DRPG.Contract.road.": {
+   "ok": 0,
+   "noLit": [
+    "DRPG.Contract.road.hook-duality-configured",
+    "DRPG.Contract.road.hook-roll-dialog-render",
+    "DRPG.Contract.road.hook-character-sheet-render",
+    "DRPG.Contract.road.hook-character-sheet-close",
+    "DRPG.Contract.road.hook-countdowns-render",
+    "DRPG.Contract.road.hook-dice-so-nice-ready",
+    "DRPG.Contract.road.hook-dice-so-nice-message",
+    "DRPG.Contract.road.hook-dice-so-nice-roll-start",
+    "DRPG.Contract.road.hook-livekit-initialized",
+    "DRPG.Contract.road.hook-image-popout-header",
+    "DRPG.Contract.road.hook-party-sheet-render"
+   ]
+  },
+  "DRPG.Relay.what.": {
+   "ok": 27,
+   "noLit": []
+  },
+  "DRPG.Case.refused.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Case.store.": {
+   "ok": 72,
+   "noLit": []
+  },
+  "DRPG.Case.copy.done.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Case.copy.refused.": {
+   "ok": 9,
+   "noLit": []
+  },
+  "DRPG.Case.copy.card.": {
+   "ok": 8,
+   "noLit": []
+  },
+  "DRPG.CaseMap.kind.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.CaseMap.plan.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.CaseMap.sort.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.CaseMap.newLabel.": {
+   "ok": 6,
+   "noLit": []
+  },
+  "DRPG.CaseMap.problem.": {
+   "ok": 11,
+   "noLit": []
+  },
+  "DRPG.CaseMap.needs.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.CaseMap.failed.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.CaseRealize.action.": {
+   "ok": 5,
+   "noLit": []
+  },
+  "DRPG.CaseRealize.kind.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.CaseSummary.role.": {
+   "ok": 4,
+   "noLit": []
+  },
+  "DRPG.Repair.": {
+   "ok": 36,
+   "noLit": []
+  },
+  "DRPG.Announce.to.": {
+   "ok": 3,
+   "noLit": []
+  },
+  "DRPG.Announce.reachOf.": {
+   "ok": 2,
+   "noLit": []
+  },
+  "DRPG.Announce.refused.": {
+   "ok": 5,
+   "noLit": []
+  }
+ }
+}

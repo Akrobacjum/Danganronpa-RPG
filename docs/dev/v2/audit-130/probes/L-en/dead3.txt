@@ -1,0 +1,71 @@
+noPrefix 13 prefixButNoLiteral 56
+DRPG.Rest.allowedIn
+DRPG.Tests.alreadyRunning
+DRPG.Tests.tier2Title
+DRPG.Tests.tier2What
+DRPG.Tests.tier2Where
+DRPG.Tests.tier2Online.one
+DRPG.Tests.tier2Online.other
+DRPG.Tests.tier2Advice
+DRPG.Tests.tier2Run
+DRPG.Tests.cancel
+DRPG.Tests.tier2Cancelled
+DRPG.Tests.confirmedNotThisWorld
+DRPG.Fog.checksScenes
+---soft
+DRPG.Price.nothingLeft. | analyzeOneStep
+DRPG.Price.nothingLeft. | palmOneStep
+DRPG.Price.nothingLeft. | tamperSkippedAction
+DRPG.Passage.pick. | why.notThese
+DRPG.Passage.pick. | why.noWall
+DRPG.Passage.pick. | why.door
+DRPG.Passage.pick. | why.noMove
+DRPG.Passage.pick. | why.notBetween
+DRPG.Passage.pick. | why.levels
+DRPG.Passage.pick. | why.taken
+DRPG.Passage.pick. | why.otherWall
+DRPG.Passage.pick. | why.otherRooms
+DRPG.Passage.pick. | why.short
+DRPG.Passage.pick. | why.trial
+DRPG.Passage.pick. | why.board
+DRPG.Passage.pick. | why.offRoom
+DRPG.Passage.pick. | why.oneRoom
+DRPG.Passage.pick. | why.endTaken
+DRPG.Monocub. | critHelpNothingTarget
+DRPG.Monocub. | critHinderNothingTarget
+DRPG.Handbooks.callout. | caution
+DRPG.Facility.gives. | endWounded
+DRPG.Facility.gives. | endBreakdown
+DRPG.Facility.editor. | limits.none
+DRPG.Facility.editor. | limits.timeOfDay
+DRPG.Facility.editor. | limits.day
+DRPG.Facility.editor. | life.forever
+DRPG.Facility.editor. | life.timesOfDay
+DRPG.Facility.editor. | life.days
+DRPG.Facility.effect. | traitBonus
+DRPG.Facility.effect. | endWounded
+DRPG.Facility.effect. | endBreakdown
+DRPG.Project. | sealPassageSummary
+DRPG.Project. | closeBreachSummary
+DRPG.Project. | repairItemSummary
+DRPG.Project. | repairLockSummary
+DRPG.Project.glyph. | checklist
+DRPG.Project.glyph. | broom
+DRPG.Project.glyph. | wand
+DRPG.Project.glyph. | box
+DRPG.Project.glyph. | gift
+DRPG.Project.glyph. | calendar
+DRPG.Project.glyph. | barrier
+DRPG.Project.glyph. | chain
+DRPG.Project.glyph. | brain
+DRPG.Requirements. | intro.one
+DRPG.Requirements. | intro.other
+DRPG.Requirements. | reason.dice-so-nice
+DRPG.Requirements. | reason.isometric-perspective
+DRPG.Requirements. | reason.avclient-livekit
+DRPG.Frisk. | gmKeptNow
+DRPG.Frisk. | gmIncidentNow
+DRPG.Season.step. | hallTokens
+DRPG.Season.hint. | hallTokens
+DRPG.Contract.instead. | held-automation
+DRPG.Contract.instead. | held-dice-look
