@@ -1,0 +1,472 @@
+[
+ {
+  "f": "action-analyze.mjs",
+  "line": 511,
+  "key": "DRPG.Analyze.analyseBulletHint.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "action-project.mjs",
+  "line": 153,
+  "key": "DRPG.Project.sabotageHint.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "action-project.mjs",
+  "line": 258,
+  "key": "DRPG.Project.sabotageHint.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "action-tamper.mjs",
+  "line": 60,
+  "key": "DRPG.Tamper.coverHint.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "call-effects.mjs",
+  "line": 930,
+  "key": "DRPG.Despair.hopeAlreadyFull.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "call-effects.mjs",
+  "line": 930,
+  "key": "DRPG.Despair.hopeAlreadyFull.other",
+  "problem": "unused",
+  "unused": [
+   "name"
+  ]
+ },
+ {
+  "f": "call-effects.mjs",
+  "line": 1091,
+  "key": "DRPG.Calls.overflowFed",
+  "problem": "unused",
+  "unused": [
+   "count",
+   "max"
+  ]
+ },
+ {
+  "f": "call-effects.mjs",
+  "line": 1340,
+  "key": "DRPG.Calls.motiveSet.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "chapter.mjs",
+  "line": 350,
+  "key": "DRPG.Chapter.typeless.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "cleanup.mjs",
+  "line": 2166,
+  "key": "DRPG.Cleanup.leftTrace",
+  "problem": "unused",
+  "unused": [
+   "visibility"
+  ]
+ },
+ {
+  "f": "despair.mjs",
+  "line": 953,
+  "key": "DRPG.Despair.hopeAlreadyFull.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "despair.mjs",
+  "line": 953,
+  "key": "DRPG.Despair.hopeAlreadyFull.other",
+  "problem": "unused",
+  "unused": [
+   "name"
+  ]
+ },
+ {
+  "f": "eclipse.mjs",
+  "line": 374,
+  "key": "DRPG.Eclipse.announce.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "eclipse.mjs",
+  "line": 389,
+  "key": "DRPG.Eclipse.yourMoves.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "events.mjs",
+  "line": 104,
+  "key": "DRPG.Motive.left.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "events.mjs",
+  "line": 447,
+  "key": "DRPG.Events.voteMetaGmBallots.one",
+  "problem": "unused",
+  "unused": [
+   "total"
+  ]
+ },
+ {
+  "f": "events.mjs",
+  "line": 447,
+  "key": "DRPG.Events.voteMetaGmBallots.other",
+  "problem": "unused",
+  "unused": [
+   "total"
+  ]
+ },
+ {
+  "f": "explain.mjs",
+  "line": 345,
+  "key": "DRPG.Overflow.explainHat.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "gm-stores.mjs",
+  "line": 3230,
+  "key": "DRPG.Case.row.copyFound.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "handover.mjs",
+  "line": 417,
+  "key": "DRPG.Handover.alreadyHasIt",
+  "problem": "unused",
+  "unused": [
+   "who",
+   "name"
+  ]
+ },
+ {
+  "f": "investigation.mjs",
+  "line": 985,
+  "key": "DRPG.Investigation.keyOffPlan.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "investigation.mjs",
+  "line": 2890,
+  "key": "DRPG.Investigation.savedOver.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "key-remnants.mjs",
+  "line": 808,
+  "key": "DRPG.Investigation.unfoundKeys.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "migrate.mjs",
+  "line": 1257,
+  "key": "DRPG.Motive.oldLeft.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "migrate.mjs",
+  "line": 1915,
+  "key": "DRPG.Migrate.done.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "motives-ui.mjs",
+  "line": 69,
+  "key": "DRPG.Motive.left.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "motives-ui.mjs",
+  "line": 327,
+  "key": "DRPG.Motives.waiting.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "motives-ui.mjs",
+  "line": 495,
+  "key": "DRPG.Motives.levelUpGiven.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "murder-rules.mjs",
+  "line": 2755,
+  "key": "DRPG.Murder.leftRemnants.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "overflow.mjs",
+  "line": 995,
+  "key": "DRPG.Overflow.cardLeft",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "palm.mjs",
+  "line": 150,
+  "key": "DRPG.Steal.plantHint.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "patches.mjs",
+  "line": 1524,
+  "key": "DRPG.Contract.notice.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "projects-map.mjs",
+  "line": 492,
+  "key": "DRPG.Project.duplicates.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "remnants.mjs",
+  "line": 894,
+  "key": "DRPG.Remnant.digestTitle.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "room-setup.mjs",
+  "line": 1298,
+  "key": "DRPG.Vault.stashNotEmpty.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "rules.mjs",
+  "line": 196,
+  "key": "DRPG.Motive.deadline.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "rules.mjs",
+  "line": 443,
+  "key": "DRPG.Motive.left.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "season-setup.mjs",
+  "line": 1841,
+  "key": "DRPG.Contract.checksAllOk.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "season-setup.mjs",
+  "line": 1845,
+  "key": "DRPG.Contract.checksUnknown.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "season-wipe.mjs",
+  "line": 275,
+  "key": "DRPG.GmStore.resetOfflineGms.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "season-wipe.mjs",
+  "line": 282,
+  "key": "DRPG.Season.resetRemembered.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "season-wipe.mjs",
+  "line": 284,
+  "key": "DRPG.Season.resetForgotten.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "season-wipe.mjs",
+  "line": 984,
+  "key": "DRPG.Season.resetDoneKept.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "stash-reach.mjs",
+  "line": 797,
+  "key": "DRPG.Analyze.stashFound",
+  "problem": "unused",
+  "unused": [
+   "room"
+  ]
+ },
+ {
+  "f": "trial-floor-ui.mjs",
+  "line": 2039,
+  "key": "DRPG.Vote.recipients.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "trial-floor-ui.mjs",
+  "line": 2132,
+  "key": "DRPG.Vote.resendWarning.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "use-items.mjs",
+  "line": 346,
+  "key": "DRPG.Items.stowShape",
+  "problem": "unused",
+  "unused": [
+   "item"
+  ]
+ },
+ {
+  "f": "vault-store.mjs",
+  "line": 1007,
+  "key": "DRPG.Vault.stashNotEmpty.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "verdict.mjs",
+  "line": 186,
+  "key": "DRPG.Vote.blackenedKnown.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "verdict.mjs",
+  "line": 945,
+  "key": "DRPG.Vote.blackenedRewarded.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "vote.mjs",
+  "line": 516,
+  "key": "DRPG.Vote.opened.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ },
+ {
+  "f": "vote.mjs",
+  "line": 1200,
+  "key": "DRPG.Vote.silent.one",
+  "problem": "unused",
+  "unused": [
+   "n"
+  ]
+ }
+]
