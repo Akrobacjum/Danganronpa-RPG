@@ -1,0 +1,411 @@
+{
+  "audit": "stability",
+  "version": "1.2.130",
+  "commit": "18aa599c",
+  "date": "2026-11-28",
+  "strengths": [
+    {
+      "title": "Wybór głównego GM-a liczony od gotowości świata, nie od połączenia (PRIM-03)",
+      "detail": "GM liczy się jako główny dopiero po swoim pakiecie bridge.gmReady (z limitem 90 s); każda przeglądarka liczy siebie od własnego ready. Podczas przeładowania głównego drugi GM prowadzi stół, więc znika 17-sekundowa luka zmierzona na Forge w S3. Kod sam opisuje, co zostaje: chwilowa niezgodność przeglądarek przy przekazaniu roli (zmierzona w harness: 8 z 1128 próbek, po jednej przy każdej zmianie roli).",
+      "evidence": "scripts/utils.mjs:541-605 (komentarz WHAT IT LEAVES); scenariusz 97-two-gms 68/68 tutaj (28.11.2026, 132 s); próba docs/dev/v2/audit-130/probes/primary-reload-poll.mjs: 53 odczyty co 50 ms bez stanu 'dwóch głównych' ani 'żadnego'"
+    },
+    {
+      "title": "Prośby graczy przeżywają przeładowanie głównego GM-a i nie wykonują się dwa razy przy ponownym wysłaniu",
+      "detail": "Ponowne wysłanie zachowuje identyfikator prośby (najwyżej 3 razy, przeładowanie głównego liczone raz, CALLS-06); karty prośby odnajdywane po znaczniku rid na karcie, a nie z pamięci; zakup Calla deduplikowany po nonce zapisanym w świecie; potwierdzenie kolejki wysyłane w chwili przyjęcia.",
+      "evidence": "scripts/bridge-guards.mjs:1835, 1850, 2135-2157, 2236-2242, 2280-2290; scripts/call-gm.mjs:155-171; scripts/bridge-runs-records.mjs:586-587"
+    },
+    {
+      "title": "Jeden silnik kroków z zapisem po każdym kroku dla werdyktu, końca rozdziału i resetu sezonu",
+      "detail": "runSteps zapisuje rekord po każdym kroku, krok oznaczony jako zrobiony jest pomijany przy Finish, błąd zapisu zatrzymuje resztę. Koniec rozdziału nie startuje bez zapisanego rekordu, zatrzymuje się, gdy ta przeglądarka przestaje być główna, a TRIAL-01 (koniec przerwany przeładowaniem niewidoczny dla drugiego GM-a) jest naprawiony przez znacznik halted. Wejście i wyjście z Class Trial mają dziennik kroków; budżet akcji oznaczany started przed wykonaniem, więc nie jest wydawany drugi raz.",
+      "evidence": "scripts/steps.mjs:20-30, 61-140; scripts/chapter.mjs:625-685, 1075-1141; scripts/clock.mjs:1100-1232; scripts/verdict-claim.mjs:30-48; scripts/season-wipe.mjs:840-1000"
+    },
+    {
+      "title": "Magazyn GM-ów: scalanie pole po polu z zegarem hybrydowym, nagrobkami i znakiem resetu",
+      "detail": "Zapis stemplowany powyżej tego, co klucz już ma, a stemple z przyszłości przycięte do 10 minut, więc GM z przestawionym zegarem nie skasuje cudzych zapisów. Jeden zapis do localStorage naraz, z dołączeniem tego, co zapisała inna karta. Pełny localStorage nie gubi danych w pamięci i jest zgłaszany. Kopia na serwerze nigdy nie jest nadpisywana pustą (zapis dopiero po wysłuchaniu innych GM-ów i scaleniu wszystkich kopii z folderu). Przywracanie nie przyjmuje znaku resetu z pliku i odrzuca usunięcia z innego świata.",
+      "evidence": "scripts/gm-store.mjs:33-60, 520-552, 730-776, 820-897; scripts/case-copy.mjs:20-25, 174-205; tier 1 --only R9223 R9224 R9225 R9038: 5 passed (przegląd A2)"
+    },
+    {
+      "title": "Migracje: odczyt przed usunięciem, stempel tylko po pełnym sukcesie",
+      "detail": "Żaden stempel migracji nie jest zapisywany, gdy klauzula rzuci albo gdy przeglądarka w trakcie straciła rolę głównej; dane świata usuwane dopiero po odczytaniu nowej kopii; klauzula czekająca na kopie innego GM-a rzuca i ponawia się przy następnym wczytaniu.",
+      "evidence": "scripts/migrate.mjs:1244-1246, 1300-1305, 1862-1893; scripts/truth-bullets.mjs:2142-2160"
+    },
+    {
+      "title": "Izolacja błędów przy starcie",
+      "detail": "Każda rejestracja w module.mjs jest owinięta w safely(), żadna z owiniętych funkcji nie jest asynchroniczna, a asynchroniczna praca uruchamiana w ready kończy się .catch(error). Błąd jednej funkcji nie zatrzymuje pozostałych. W harness widać to wprost: brak prawdziwego renderera rzuca w fog.mjs przy każdym przerysowaniu (100 razy w scenariuszu 61), a scenariusz idzie dalej.",
+      "evidence": "scripts/module.mjs:163-169, 178-383, 460-588; log scenariusza 61-gmstore-case tutaj ('Could not build the fog texture', złapane w fog.mjs:3432)"
+    },
+    {
+      "title": "Brak narastających hooków i pętli bez końca",
+      "detail": "Przegląd espree: 701 miejsc Hooks.on/once/off; każde poza funkcjami register* ma flagę jednorazowości albo jest zdejmowane. Pętla witrażu działa tylko przy zamontowanej kurtynie, pomija ukryte strony, ogranicza puls do 66 ms i rysuje tylko przy zmianie wypełnienia; drift mgły zdejmowany przy demontażu; interwały okien same się czyszczą po odłączeniu elementu. Magazyny w pamięci mają limity (historia powiadomień, 500 kart prywatnych, 300 wpisów konsoli, 50 pomiarów, dziennik błędów).",
+      "evidence": "scripts/glass.mjs:2128-2171, 2279-2290, 3811-3819; scripts/fog.mjs:4068-4074, 4403; scripts/notice-history.mjs:133-137, 696-711; scripts/secret.mjs:160, 944, 1843; S6 na Forge: 1,7-2,5 MB/h przez 2 h, 0 wyjątków w 266 krokach (docs/dev/v2/F3-forge-PC-2.md)"
+    },
+    {
+      "title": "Koszt jednego zdarzenia jest mierzony i trzymany przez scenariusz",
+      "detail": "86-frame-work (GM i czterech graczy, 16 żetonów, 30 Remnants, oba motywy) liczy pracę modułu w spoczynku i dla ruchu, zapisu Despair, zegara i księgi; ruch innego gracza kosztuje pozostałe przeglądarki tylko odświeżenie tego żetonu. Tutaj 105/105 kontroli, 179 s.",
+      "evidence": "audit/harness/scenarios/86-frame-work.mjs; wynik tutaj 28.11.2026; game.drpg.fps() i game.drpg.counters() do pomiaru przy stole"
+    },
+    {
+      "title": "Zgodność sprawdzana w czasie działania, a nie tylko numerem wersji",
+      "detail": "Rejestr kontraktów (patches.mjs, 63 wiersze) sprawdza każde nadpisanie przy każdym wczytaniu; rysowanie rzutów przez GM-a zakłada się tylko na buildzie Daggerheart, którego kształt rozpoznaje, a w innym wypadku rzuty idą jak w 1.2.66 i GM dostaje jedną informację na wersję; Dice So Nice wołane tylko przez publiczne, sprawdzane typeof wywołania; brak przestarzałych operatorów -=key (forcedDeletion).",
+      "evidence": "scripts/patches.mjs; scripts/roll-draw.mjs:42-48, 170-205; scripts/requirements.mjs:286-417; scripts/dice-sync.mjs:651"
+    },
+    {
+      "title": "Głos: przełączenia po kolei, potwierdzane, z ograniczonymi ponowieniami",
+      "detail": "Zmiana pokoju jedna naraz, każda potwierdzana GM-owi, ponowienia 2/6/12 s i potem bicie co 60 s; nikt nie jest przełączany w połowie przeciągania żetonu; brak avclient-livekit albo wyłączone A/V obsłużone. Na Forge (S5): jedno połączenie na przejście, 0 toastów LiveKit w trzech przebiegach i przez 2 h S6.",
+      "evidence": "scripts/voice.mjs:80-83, 241-276, 2250; scripts/voice-client.mjs:648-664; docs/dev/v2/F3-forge-PC-2.md S5, S6"
+    }
+  ],
+  "findings": [
+    {
+      "id": "ST-01",
+      "title": "Przeładowanie GM-a, gdy światła Eclipse czekają na rzut otwarcia (D2-28), daje graczowi fałszywą odmowę albo drugą próbę morderstwa",
+      "severity": "major",
+      "area": "odzysk po przeładowaniu w połowie procedury (Eclipse, morderstwo)",
+      "where": "scripts/eclipse.mjs:1088-1120 (pierwszy krok ocenia wiersz od nowa), 1192 (strażnik 'opened already by these lights' nieosiągalny), 1205-1207 (wiersz usuwany dopiero w finally drugiego kroku), 1219 (awaitOpening bez limitu czasu), 1290 (sprzątanie przy ready zostawia wiersze trwającej Eclipse)",
+      "evidence": "Po przeładowaniu wiersz deklaracji nadal ma verdict 'open', Eclipse trwa, incydent stoi na openingRoll. Kolejne End the Eclipse nie czyta zapisanego verdict, a trwający incydent liczy się jako potwierdzony (confirmed = 1), więc własna deklaracja zabójcy dostaje 'second'. Odtworzone bez przeglądarki dwiema próbami (docs/dev/v2/audit-130/probes/eclipse-lights-reload.mjs i eclipse-lights-reload-failed.mjs); wyniki prób w sekcji 'Odtworzenie ST-01' raportu MD.",
+      "repro": "node cluster.mjs ../../docs/dev/v2/audit-130/probes/eclipse-lights-reload.mjs w audit/harness: GM zaczyna Eclipse, gracz deklaruje Direct Murder (zatwierdzony), End the Eclipse czeka na rzut otwarcia, GM przeładowuje stronę, potem drugie End the Eclipse. Wariant: otwarcie kończy się porażką w trakcie przeładowania (eclipse-lights-reload-failed.mjs).",
+      "impact": "Wariant 1: gracz zabójcy słyszy 'The attempt is refused. Your action comes back.', GM-owie dostają informację o drugiej deklaracji, Eclipse kończy się od razu przy incydencie na openingRoll (zegar rusza przed wynikiem otwarcia - dokładnie to, czemu D2-28 miało zapobiec), akcja jest zwracana, a potem porażka otwarcia mówi 'The action stays spent'. Wariant 2: otwiera się drugi incydent z tej samej deklaracji, drugi rzut otwarcia, a jego porażka znowu mówi ofierze 'Someone tried to kill you, and failed.' (czy ofiara dostała to też z pierwszej porażki w trakcie przeładowania, odczyt próby nie pokazuje). F5 GM-a w czasie długiego czekania na rzut gracza jest realne.",
+      "recommendation": "W pierwszym kroku użyć wiersza, który ma już verdict i lightsMark (albo go pominąć), i nie liczyć do confirmed incydentu otwartego przez tego zabójcę przy tych światłach; przy ready głównego GM-a wznowić awaitOpening dla takiego wiersza; dodać test tier 2 i część scenariusza z przeładowaniem.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-02",
+      "title": "Na Forge sprawa (magazyny GM-ów) nadal żyje tylko w przeglądarkach GM-ów - FORGE-01 złagodzony, nie naprawiony",
+      "severity": "major",
+      "area": "utrata danych (magazyny GM-ów, kopia sprawy)",
+      "where": "scripts/case-copy.mjs:33-44, 263-296 (refusedByHost), 345-377; scripts/gm-store.mjs:1757-1760 (magazyn to ustawienie klienta, localStorage)",
+      "evidence": "Każdy magazyn GM-ów to ustawienie klienta w localStorage przeglądarki GM-a; GM-owie wymieniają się tylko, gdy są online razem. Jedyna kopia na serwerze to plik wgrywany przez FilePicker, a Forge go odrzuca ('Access Unauthorized', S3, S5, S8 i każdy poziom S8). 1.2.130 mówi o tym raz na sesję, przestaje próbować i proponuje zapis pliku - tylko głównemu GM-owi, tylko przy zmianie sesji. Nic nowego nie trafia w trwałe miejsce. Forge S8: świeża przeglądarka sondy miała remnantData = null dla 198 z 198 śladów.",
+      "repro": "Na Forge: GM1 gra sesję sam (wgrywanie odrzucone), potem czyści dane strony albo zmienia komputer. Planer, rejestr zabójcy, zachowane śmierci i ślady znikają do powrotu GM2; jeśli GM2 ich nie miał - na stałe.",
+      "impact": "Utrata tajnego stanu sprawy przez zwykłe czyszczenie przeglądarki, tryb prywatny, zmianę urządzenia albo przeglądarki (stół używa Chrome, Firefox i Opera).",
+      "recommendation": "Najpierw zmierzyć, czy przeglądarka właściciela zalogowana do Forge może wgrywać (odmowa w S0 mówiła 'sign in to The Forge'). Zmierzyć, czy ustawienie v14 o zasięgu 'user' jest niewidoczne dla graczy - byłoby trwałym miejscem po stronie serwera bez wgrywania. Do tego czasu proponować zapis pliku okresowo albo przy końcu rozdziału, na każdym GM-ie.",
+      "confidence": "high",
+      "needsTable": true
+    },
+    {
+      "id": "ST-03",
+      "title": "Głos zależy od prywatnych pól avclient-livekit, a ich brak jest cichy",
+      "severity": "minor",
+      "area": "głos (LiveKit), zgodność",
+      "where": "scripts/voice-client.mjs:444-446 (_liveKitClient), 461-465 (usingLiveKit), 476-479 (initState), 689-692 (breakoutRoom), 962-970 (followHold tylko dla 0.6.x, komunikat debug); scripts/voice.mjs:2443 ('unavailable' rozliczone jak ustawione); module.json: relacja avclient-livekit bez compatibility",
+      "evidence": "Brak _liveKitClient (np. zmiana nazwy w nowym avclient) daje 'unavailable', które plan GM-a uznaje za rozstrzygnięte; na wersji innej niż 0.6.x blokady mikrofonu (blokada GM-a, zmarli na procesie, zamaskowany zabójca) nie są stosowane, a jedyny ślad to debug widoczny tylko z włączonym debugowaniem. warnIfMisconfigured sprawdza tylko 'moduł aktywny' i 'A/V wyłączone'.",
+      "repro": "W shimie harness zmienić nazwę _liveKitClient albo wersję na 0.7.0, odczytać voicePlan() i powiadomienia.",
+      "impact": "Po aktualizacji avclient-livekit gracze mogą zostać w głównym pokoju (słyszeć pokój morderstwa i rozmowy Eclipse), a GM widzi wszystkich jako ustawionych. Dziś (0.6.8) nie występuje.",
+      "recommendation": "Wiersze rejestru kontraktów dla tych pól; obie ciche ścieżki zamienić na jedno powiadomienie głównego GM-a; compatibility {minimum 0.6.0, verified 0.6.8} w relacji.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-04",
+      "title": "Przy oddaniu roli głównego obaj GM-owie wykonują prośby przez około jeden obieg sieci",
+      "severity": "minor",
+      "area": "dwóch GM-ów, przejęcie roli, podwójne zapisy",
+      "where": "scripts/bridge-table.mjs:1731 (onSocket: każdy GM, który uważa się za głównego, wykonuje); scripts/utils.mjs:571-580",
+      "evidence": "Wracający GM1 jest główny dla siebie od własnego ready; GM2 oddaje rolę dopiero po pakiecie gmReady GM1. Prośba gracza trafiająca w tę chwilę wykonuje się na obu. Większość akcji nie ma deduplikacji po stronie wykonującego (korekta Despair, postęp projektu, głos w głosowaniu, odpowiedzi Observe i Search). Kod sam mówi, że czas trwania tego okna przy prawdziwym stole nie jest zmierzony.",
+      "repro": "W harness: przeładowanie GM1 przy GM2 online, gracz wysyła korektę Despair w chwili, gdy GM1 kończy ready; policzyć zapisy na obu.",
+      "impact": "Rzadkie podwojenie +1 albo utracona zmiana, najwyżej raz na przeładowanie głównego.",
+      "recommendation": "Uzgodnienie przy oddaniu roli: GM1 nie wykonuje pakietów, dopóki nie usłyszy, że GM2 oddał rolę (albo przez krótki okres po ready); wybrać per akcja, czy lepiej zgubić, czy podwoić.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-05",
+      "title": "Gracz wczytujący się, gdy główny GM się wczytuje, bierze go za głównego i odrzuca pakiety GM-a, który faktycznie prowadzi stół",
+      "severity": "minor",
+      "area": "rozłączenia i przeładowania, głos",
+      "where": "scripts/utils.mjs:571-573 (opisane w komentarzu); filtry tylko-od-głównego po stronie gracza: scripts/voice-client.mjs:378, scripts/fog.mjs:1443, scripts/bridge-guards.mjs:2252, scripts/passages-gm.mjs:393",
+      "evidence": "Gracz, który nie widział połączenia GM1, liczy go jako gotowego; jego prośby askForX(primaryGmId()) idą do wczytującego się GM1 i giną do jego gmReady, a plan głosu GM2 jest ignorowany.",
+      "repro": "GM1 (główny) i P1 naciskają F5 razem przy GM2 online; obserwować pokój głosu i mgłę P1 do gmReady GM1. Harness nie zbuduje tego stanu początkowego.",
+      "impact": "Na Forge wczytanie GM-a trwa 22-50 s, gracza 19-33 s: P1 może tyle siedzieć bez pokoju głosu albo z nieaktualną mgłą.",
+      "recommendation": "Przyjmować te pakiety od GM-a, który jest głównym po stronie GM-ów, gdy GM liczony przez gracza nie wysłał gmReady od wczytania gracza; albo pytać 'kto jest głównym' raz przy ready gracza.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-06",
+      "title": "Zdjęcie maski nie jest odporne na przerwanie: wiersz usuwany przed przywróceniem wyglądu, a następna maska zapamiętuje '?' jako wygląd",
+      "severity": "minor",
+      "area": "utrata danych, odzysk po błędzie",
+      "where": "scripts/mask-gm.mjs:365-376 (endMask: maskStore.drop przed token.update i portraitBack; błąd zapisu tylko logowany), 267-272 (maskKiller bez wiersza zapisuje lookOf(token) i portraitOf(killer) bez sprawdzenia isMaskedToken)",
+      "evidence": "Oryginalna nazwa, obraz i portret zabójcy są tylko w wierszu magazynu. Przeładowanie albo nieudany token.update między drop a przywróceniem zostawia żeton '?' z flagą masked i bez wiersza; nic w module nie szuka takich żetonów (brak naprawy w repair-window.mjs). Przy następnej masce tego aktora maskKiller zapisze '?' jako 'oryginalny' wygląd, więc kolejne endMask przywróci '?'. maskKiller robi odwrotnie i poprawnie (wiersz przed zapisem żetonów).",
+      "repro": "W harness: zamaskować zabójcę, podmienić token.update tak, by odrzucał, wywołać endMask; potem drugi incydent z maską i jego koniec. Odczytane z kodu, nie uruchomione.",
+      "impact": "Rzadkie (przeładowanie dokładnie przy zmianie pory dnia albo odmowa zapisu żetonu), ale skutek trwały: żeton i portret zostają '?', co przy stole może zdradzać zabójcę, a GM musi poprawiać ręcznie bez wiedzy, jaki był wygląd.",
+      "recommendation": "W endMask najpierw przywrócić żetony i portret, dopiero potem drop (albo oznaczyć wiersz 'ending' i dokończyć przy ready); w maskKiller nie zapisywać wyglądu żetonu, który już nosi maskę; naprawa w oknie Repairs dla żetonów z flagą masked bez wiersza.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-07",
+      "title": "Nieudany zapis rekordu procesu jest połykany, więc werdykt może iść bez rekordu",
+      "severity": "minor",
+      "area": "odzysk w połowie procedury (werdykt)",
+      "where": "scripts/trial-progress.mjs:731-735 (writeTrialProgressInStep łapie błąd, loguje i zwraca next); scripts/verdict.mjs:509-512, 650-655",
+      "evidence": "Ponieważ błąd jest ukryty, gałąź 'zapis się nie udał' w runSteps nie odpala dla werdyktu; applyVerdict idzie dalej bez blokady i bez rekordu applying. Przeładowanie zostawia wtedy nic do Finish, a drugi werdykt jest możliwy. Koniec rozdziału w tej samej sytuacji odmawia (chapter.mjs:1075).",
+      "repro": "W harness: podmienić zapis ustawienia rekordu procesu na odrzucający i uruchomić werdykt.",
+      "impact": "Wymaga odrzuconego zapisu ustawienia świata (np. chwilowy problem serwera), wtedy możliwy podwójny werdykt albo werdykt bez możliwości dokończenia.",
+      "recommendation": "Przy nieudanym zapisie rzucić albo zwrócić null i zatrzymać werdykt jak koniec rozdziału.",
+      "confidence": "high",
+      "needsTable": true
+    },
+    {
+      "id": "ST-08",
+      "title": "Pierwsze naciśnięcie Verdict nie jest rezerwowane na głównym GM-ie",
+      "severity": "minor",
+      "area": "dwóch GM-ów, podwójne zapisy (werdykt)",
+      "where": "scripts/verdict.mjs:463-468, 499-512; scripts/trial-progress.mjs:588-591",
+      "evidence": "verdictRefusal czyta lokalną kopię verdictApplied; blokada nie-głównego GM-a idzie do głównego jako zwykła łatka bez sprawdzenia. Tylko Finish dostał rezerwację (TRIAL-03, verdict-claim.mjs).",
+      "repro": "W harness: gm i gm2 zatwierdzają werdykt w jednym obiegu; policzyć karty werdyktu i Level Upy.",
+      "impact": "Dwóch GM-ów zatwierdzających w ciągu jednego obiegu: dwie karty werdyktu i dwie paczki Level Upów. Mało prawdopodobne, bo zwykle jeden GM prowadzi werdykt.",
+      "recommendation": "Krok rezerwacji jak claimVerdict, wykonywany na głównym przed pierwszym zapisem.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-09",
+      "title": "Zegar zapisywany całym obiektem z dwóch GM-ów: wyścig między przeglądarkami może cofnąć pole",
+      "severity": "minor",
+      "area": "dwóch GM-ów, podwójne zapisy",
+      "where": "scripts/clock.mjs:179-181 ({...before, ...patch} wewnątrz serialWrite); scripts/utils.mjs:412-418 (serialWrite kolejkuje tylko w jednej przeglądarce); wołający nie kierowani do głównego: scripts/gm-campaign.mjs:511, scripts/chapter.mjs:809, scripts/clock.mjs:469, 878; ten sam wzór settings.mjs:4355, facilities-gm.mjs:83",
+      "evidence": "E17-T1 zmierzył i naprawił wyścig w jednej przeglądarce; dwa zapisy z dwóch przeglądarek w jednym obiegu dalej nadpisują swoje pola. Znak resetu sezonu też żyje w zegarze (season-wipe.mjs:860).",
+      "repro": "W harness: gm i gm2 wywołują setClock z różnymi polami w jednym obiegu sieci.",
+      "impact": "Cofnięte pole (np. pora dnia), w najgorszym razie zgubiony znak resetu. Okno to jeden obieg; wiele akcji i tak idzie przez głównego.",
+      "recommendation": "Zapisy zegara przez głównego GM-a albo gorące pola w osobnych kluczach.",
+      "confidence": "medium",
+      "needsTable": false
+    },
+    {
+      "id": "ST-10",
+      "title": "Chwilowy zanik sieci GM-a: drugi GM zwalnia jego rezerwacje kart, choć jego okno orzeczenia jest dalej otwarte",
+      "severity": "minor",
+      "area": "rozłączenia, dwóch GM-ów",
+      "where": "scripts/gm-bridge.mjs:305 (releaseClaimsOf przy każdym odejściu GM-a); scripts/call-gm.mjs:1099-1111, 1197-1207",
+      "evidence": "GM1 bez przeładowania trzyma rezerwację w pamięci; GM2 widzi kartę wolną i ją bierze; GM1 po powrocie jako główny ma dalej swoją rezerwację i jego 'done' jest przyjmowane. Orzeczenia wykonywane w przeglądarce orzekającego (wybór cechy, Hope Cuba, efekt przedmiotu, odpowiedzi Search/Observe) sprawdzają tylko claimLostHere.",
+      "repro": "Wymaga zerwania gniazda bez przeładowania (harness tego nie umie, LIVE-E132-21).",
+      "impact": "Możliwe podwójne orzeczenie jednej karty. Okno wąskie: Forge przeładowuje stronę po ok. 6,5 s offline (FORGE-04).",
+      "recommendation": "W gmSocketBack sprawdzić własne rezerwacje z magazynem i anulować te, których magazyn już nie pokazuje.",
+      "confidence": "low",
+      "needsTable": true
+    },
+    {
+      "id": "ST-11",
+      "title": "Tak GM-a na Hope Call ginie, gdy rola głównego zmieni się między tak a uzbrojeniem",
+      "severity": "minor",
+      "area": "dwóch GM-ów, przejęcie roli",
+      "where": "scripts/bridge-guards.mjs:1114, 1150-1160 (tak trzymane tylko w pamięci głównego); scripts/call-gm.mjs:603-611, 729-737 (bez sprawdzenia roli)",
+      "evidence": "GM2, prowadząc stół podczas przeładowania GM1, mówi tak; gmReady GM1 dociera przed call.arm gracza; GM1 odmawia ('no GM's yes stands'), a timer GM2 pisze na karcie 'Nobody answered in time'.",
+      "repro": "W harness: tak od gm2 w czasie przeładowania gm, potem call.arm po ready gm.",
+      "impact": "Nic nie jest pobierane, ale gracz musi prosić ponownie i dostaje mylącą informację.",
+      "recommendation": "Zapisać tak w magazynie GM-ów albo przekazać je przy drpgPrimaryChanged.",
+      "confidence": "medium",
+      "needsTable": false
+    },
+    {
+      "id": "ST-12",
+      "title": "Wygaśnięcie rezerwacji i kart porównuje stemple z zegarów różnych komputerów",
+      "severity": "minor",
+      "area": "dwóch GM-ów, zgodność z Forge",
+      "where": "scripts/config.mjs:584 (serverNow); scripts/call-gm.mjs:180-184, 1229 (claimRanOut)",
+      "evidence": "Na Forge serverTime był czasem działania serwera, więc serverNow wraca do zegara każdego komputera (E90). Po zmianie roli nowy główny porównuje row.at i data-expires starego głównego ze swoim zegarem.",
+      "repro": "Dwa GM-y z zegarami przesuniętymi o ponad 2 minuty, przeładowanie głównego przy trzymanej rezerwacji.",
+      "impact": "Zegar nowego głównego do przodu o ponad 2 min: każda rezerwacja od razu wygasła (ochrona przed przejęciem znika); do tyłu: karty dłużej otwarte. Przy synchronizacji NTP zwykle bez skutku.",
+      "recommendation": "Stemplować zegarem hybrydowym magazynu GM-ów albo zapisywać czas trwania i chwilę odbioru.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-13",
+      "title": "Reset sezonu nie proponuje kopii zapasowej",
+      "severity": "minor",
+      "area": "utrata danych (reset sezonu)",
+      "where": "scripts/season-wipe.mjs:197-215 (resetSeason); porównaj scripts/chapter.mjs:295, 529 (backupReminder i Back up w oknie końca rozdziału)",
+      "evidence": "Okno resetu samo mówi, że nie da się go cofnąć żadną drogą modułu; usuwa przedmioty, czat i schowki; cofnięcie części z magazynów wymaga pliku kopii sprzed resetu. backupReminder jest wołany tylko w chapter.mjs.",
+      "repro": "Otworzyć Reset season: brak przypomnienia i przycisku Back up.",
+      "impact": "Pomyłkowo zaznaczony reset jest nie do odzyskania (poza kopią świata Forge, jeśli istnieje).",
+      "recommendation": "backupReminder() i przycisk Back up w oknie resetu oraz wskazówka o kopii świata na Forge.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-14",
+      "title": "Wejście i wyjście z Class Trial: krok, który rzucił, trafia tylko do logu; zanik gniazda GM-a uruchamia dokończenie dwa razy",
+      "severity": "minor",
+      "area": "odzysk w połowie procedury (Class Trial)",
+      "where": "scripts/clock.mjs:1170-1179 (krok oznaczony failed, log i lista błędów panelu, bez szeptu do GM-ów; phaseStepsLeft pomija go na stałe), 1229-1231",
+      "evidence": "Dokończenie przy odejściu GM-a odpala też przy chwilowym rozłączeniu bez przeładowania; główny wykonuje pozostałe kroki, gdy strona piszącego jeszcze je wykonuje. Krok budżetu jest bezpieczny; szept 'deaths' i podążanie sceny powtarzają się.",
+      "repro": "Wymaga zerwania gniazda bez przeładowania podczas wejścia do procesu.",
+      "impact": "GM może nie wiedzieć, że krok wejścia się nie wykonał; podwójne powiadomienia przy zaniku sieci.",
+      "recommendation": "Szept do GM-ów o nieudanym kroku; przed dokończeniem cudzego wiersza sprawdzić bridge.gmReady piszącego.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-15",
+      "title": "Widoczność: pełny przebieg po każdym createToken i deleteToken bez łączenia, więc masowe usuwanie jest O(n^2) na każdym kliencie",
+      "severity": "minor",
+      "area": "wydajność przy rosnącym świecie",
+      "where": "scripts/visibility.mjs:68-69 (applyAll na create/delete), 234-260 (przegląd co sekundę w ruchu), 1171-1196 (sightPass po wszystkich żetonach); masowe usuwanie: scripts/remnants.mjs:1272 (reset sezonu), scripts/chapter.mjs:287 (koniec rozdziału)",
+      "evidence": "Gracze mają już łączenie (wholePassSoon), GM nie. Druga krzywa fps S8 (spadek przy 240 śladach) jest niewyjaśniona; nic w module nie rośnie z liczbą śladów w spoczynku, więc to raczej koszt zdarzeń niż klatki.",
+      "repro": "W harness: usunąć 200 śladów naraz i policzyć visibility.applyToToken w game.drpg.counters() na GM-ie i graczu.",
+      "impact": "Chwilowe przycięcie przy końcu rozdziału i resecie z dużą liczbą śladów; skala nieznana bez stołu.",
+      "recommendation": "Łączyć przebiegi create/delete w jednej mikrotask, także na GM-ie; zapisywać różnice counters() na każdym poziomie S8.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-16",
+      "title": "Wynik S6 (2 MB/h przez dwie godziny) pochodzi w większości ze stron w tle",
+      "severity": "minor",
+      "area": "pamięć i wydajność w długiej sesji (dowód)",
+      "where": "docs/dev/v2/F3-forge-PC-2.md S6; scripts/fog.mjs:3970-3971, 4039; scripts/glass.mjs:3813",
+      "evidence": "P4 przez 7337 s: fog.driftTick 17 667 (ok. 2,4/s, a widoczna strona robi ok. 60/s, bo to callback tickera PIXI), glass.pulseFrame 4293 (ok. 0,6/s, a pętla nic nie robi przy document.hidden). Okna były więc przez większość czasu w tle albo zakryte; fps() mierzono tylko w kilku chwilach.",
+      "repro": "Powtórzyć S6 z każdym oknem na wierzchu (jedno na ekran) albo zapisywać document.visibilityState przy każdej próbce.",
+      "impact": "Wzrost pamięci i liczniki zaniżają sesję graną na pierwszym planie. Samo 2 MB/h nie jest przez to błędne, ale nie dowodzi tego, co mówi.",
+      "recommendation": "Jak w repro; do tego czasu nie traktować S6 jako dowodu na długą sesję na pierwszym planie.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-17",
+      "title": "Blokada mikrofonu gracza egzekwowana w przeglądarce tego gracza",
+      "severity": "minor",
+      "area": "głos (mute)",
+      "where": "scripts/voice-tile.mjs:1139, 1779, 2194; scripts/voice-client.mjs:915-924",
+      "evidence": "Blokada zapisuje BROADCAST_AUDIO, ale według odczytu modułu avclient 0.6.8 nie przenosi zmiany uprawnień na żywą ścieżkę, więc strona gracza sama wycisza ścieżkę (przy przerysowaniu i co 10 s). Czy serwer LiveKit odmawia publikacji, nie sprawdzone. Podręcznik mówi 'holds as far as Foundry's block does' (gm-handbook.en.md:884).",
+      "repro": "Przy stole: zablokować mikrofon gracza i w jego konsoli odblokować ścieżkę.",
+      "impact": "Gracz z konsolą prawdopodobnie może się odciszyć (np. zamaskowany zabójca albo zmarły na procesie). Do 10 s opóźnienia blokady.",
+      "recommendation": "Sprawdzić przy stole uprawnienia tokenu avclient-livekit (canPublish).",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "ST-18",
+      "title": "Werdykt przerwany przeładowaniem własnego GM-a może dokończyć tylko ten GM, póki jest połączony",
+      "severity": "minor",
+      "area": "odzysk w połowie procedury (werdykt), zgodność z notą wydania",
+      "where": "scripts/verdict.mjs:1070",
+      "evidence": "Gdy 'by' jest połączony i jest innym GM-em, werdykt nie liczy się jako zatrzymany; inni GM-owie czytają 'finishTaken'. Brak odpowiednika halted, którym TRIAL-01 naprawił koniec rozdziału. Właściciel zatwierdził to jako TRIAL-11 (LINE-T3-REPORT P3), ale nota wydania mówi 'Any full GM can finish a stopped verdict' bez zastrzeżenia.",
+      "repro": "GM2 zaczyna werdykt, przeładowuje się w połowie; GM1 próbuje Finish.",
+      "impact": "Drugi GM czeka, aż pierwszy dokończy albo wyjdzie; mylące przy stole, bez utraty danych.",
+      "recommendation": "Zapisywać halted przy ready tego GM-a (jak markHaltedEnd) albo zawęzić zdanie w nocie wydania.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-19",
+      "title": "Ok. 4,6 MB JavaScriptu (gzip) do pobrania i parsowania przy każdym wczytaniu",
+      "severity": "minor",
+      "area": "wydajność (czas wczytania)",
+      "where": "scripts/module.mjs (258 plików importowanych statycznie, 13,97 MB surowo, 4,58 MB gzip, w większości komentarze); scripts/diagnostics.mjs:684 (linia 'Module files fetched')",
+      "evidence": "Zmierzone skryptem na grafie importów (przegląd A4). Pliki testów (ok. 20 MB) nie są ładowane przy starcie. Wpływ na 19-50 s wczytania na Forge nie jest zmierzony.",
+      "repro": "Odczytać 'Module files fetched' w diagnostyce na Forge.",
+      "impact": "Nieznany; może być częścią długiego wczytania po F5, które przy FORGE-04 wyrzuca ludzi ze stołu na 30-48 s.",
+      "recommendation": "Najpierw zmierzyć na Forge; jeśli koszt jest realny, usuwać komentarze tylko w buildzie wydania.",
+      "confidence": "low",
+      "needsTable": true
+    },
+    {
+      "id": "ST-20",
+      "title": "Otwarta oś czasu GM-a rośnie bez limitu, a każdy wpis filtruje całe okno",
+      "severity": "nit",
+      "area": "pamięć w długiej sesji",
+      "where": "scripts/messenger-gm.mjs:739-757 (insertByTime, settleConsole); limit CONSOLE_STREAM_LIMIT (300) tylko przy budowie okna",
+      "evidence": "Każdy wpis na żywo dodaje węzeł; settleConsole filtruje całe okno przy każdym wpisie.",
+      "repro": "Zostawić okno GM-a otwarte przez sesję i policzyć węzły listy.",
+      "impact": "Spowolnienie okna po wielu godzinach otwarcia; bez wpływu na dane.",
+      "recommendation": "Przycinać do CONSOLE_STREAM_LIMIT po każdym wpisie.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-21",
+      "title": "Migracja oldMotiveGone czyści klucz przed powiadomieniem GM-ów",
+      "severity": "nit",
+      "area": "migracje",
+      "where": "scripts/migrate.mjs:1243-1254",
+      "evidence": "Jeśli whisperToGms rzuci po wyczyszczeniu, następne wczytanie widzi {} i zapisuje stempel; treść starego motywu przepada bez śladu w logu. Przy dwóch GM-ach wczytujących się razem możliwy podwójny szept (klauzule są idempotentne, stempel bezpieczny; migrate.mjs:1840-1893).",
+      "repro": "W harness: whisperToGms rzucające podczas klauzuli.",
+      "impact": "Utrata tekstu starego motywu w mało prawdopodobnym przypadku.",
+      "recommendation": "Szept (albo log z tekstem) przed czyszczeniem.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-22",
+      "title": "Po zainstalowaniu starszej wersji magazyny GM-ów cicho przestają się zapisywać",
+      "severity": "nit",
+      "area": "migracje, utrata danych",
+      "where": "scripts/gm-store.mjs:842-846",
+      "evidence": "Gdy nowszy build zapisze format magazynu w wersji > 1, starszy trzyma zmiany tylko w pamięci i traci je przy przeładowaniu; mówi o tym jedno ostrzeżenie w konsoli. Czy 1.9.x podnosi format, nie wiadomo; brama D2-13 zakłada, że buildy testowe trafiają omyłkowo do świata kampanii.",
+      "repro": "Ręcznie podnieść wersję formatu w localStorage i wczytać świat.",
+      "impact": "Warunkowa utrata wszystkiego, co GM zrobił w sesji po cofnięciu wersji.",
+      "recommendation": "Stałe powiadomienie w interfejsie zamiast ostrzeżenia w konsoli.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-23",
+      "title": "Brama D2-13 dla buildów testowych dopasowuje 'qa' jako fragment",
+      "severity": "nit",
+      "area": "migracje",
+      "where": "scripts/migrate.mjs:2015 (/qa/i); poza bramą: migrate.mjs:2006-2008, gm-stores.mjs:2161-2163",
+      "evidence": "Świat o tytule 'Aquarium' albo 'Squad' przechodzi bramę; podnoszenie szkicu poranka przy hydratacji, roszczenia starych kluczy i kompaktowanie działają poza bramą (kod to mówi).",
+      "repro": "Build 1.9.x w świecie o tytule z 'qa' w środku słowa.",
+      "impact": "Build testowy może zmigrować dane świata kampanii.",
+      "recommendation": "Granica słowa albo jawna flaga świata.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-24",
+      "title": "module.json: verified 14.365 przy stole na 14.370, wymagane moduły bez zakresu wersji",
+      "severity": "nit",
+      "area": "zgodność z v14",
+      "where": "module.json (compatibility, relationships.requires)",
+      "evidence": "Foundry verified 14.365, a Forge i kalibracja sandboxa (docs/dev/e39/CALIBRATION.md) to 14.370. Daggerheart verified 2.12.9 przy stole 2.12.8 - w porządku (niższa, powyżej minimum 2.6.5). Dice So Nice, isometric-perspective i avclient-livekit bez compatibility.",
+      "repro": "-",
+      "impact": "Foundry pokazuje ostrzeżenie zgodności; brak sygnału przy niezgodnej wersji modułu głosu (zob. ST-03).",
+      "recommendation": "verified 14.370 po końcowym sprawdzeniu; zakresy dla wymaganych modułów.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-25",
+      "title": "Dwa kroki werdyktu powtarzają się przy wznowieniu",
+      "severity": "nit",
+      "area": "odzysk w połowie procedury (werdykt)",
+      "where": "scripts/verdict.mjs:977-985 (rule pyta ponownie o zasadę Blackened), 1008-1023 (remind szepcze Monocubom ponownie)",
+      "evidence": "Tylko gdy strona zamknie się między pracą kroku a zapisem rekordu.",
+      "repro": "Przerwać werdykt dokładnie po kroku rule i dokończyć.",
+      "impact": "Drugie pytanie albo drugi szept; GM może anulować.",
+      "recommendation": "Zapisywać wynik kroku przed efektem ubocznym albo sprawdzać, czy już był.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "ST-26",
+      "title": "Zmiana roli bez połączenia ani odejścia (zmiana roli użytkownika, limit 90 s) nie sprząta kart i nie prosi graczy o ponowne wysłanie",
+      "severity": "nit",
+      "area": "dwóch GM-ów",
+      "where": "scripts/gm-bridge.mjs:308-320, 331-333",
+      "evidence": "Gdy rola trafia do GM-a przez updateUser albo limit 90 s, nie ma sweepAskCards ani ponownego wysłania; karty kończą się dopiero po naciśnięciu albo po timerze twórcy.",
+      "repro": "Odebrać rolę GM pierwszemu GM-owi w trakcie otwartej karty.",
+      "impact": "Karta wisi do swojego czasu.",
+      "recommendation": "Sprzątać karty i wysyłać gmReady przy każdej zmianie roli, nie tylko przy połączeniu.",
+      "confidence": "medium",
+      "needsTable": false
+    },
+    {
+      "id": "ST-27",
+      "title": "Niestabilne testy z noty 1.2.130: większość to okno pomiaru testu, dwa warto zbadać jako możliwy wyścig w module",
+      "severity": "nit",
+      "area": "niestabilne testy",
+      "where": "scripts/tests-tier2.mjs:43036 (E40-T5), 81101 (S16-02); audit/harness/scenarios/65-season.mjs:997 (LC5), 93-spectator.mjs:77-108; .github/release-notes/v1.2.130.md (## Checked)",
+      "evidence": "Szczegóły w sekcji 'Niestabilne testy' raportu MD. W skrócie: E40-T5 liczy każde game.socket.emit i każdy odczyt magazynu w oknie, a bicie zegara głównego (hud-elapsed.mjs:154-158, co 60 s) pisze do magazynu - to test, nie moduł. LC5 i 93 chat zależą od czasu (liczba rysunków HUD, chwila usunięcia wiadomości widza przez GM-a, ten drugi to znany wyciek 'foundry-spectator-chat'). S16-02 czeka 3 s na hook userConnected - możliwy realny, ale kosmetyczny wyścig (pierwszy rzut spóźnionego gracza w jego własnym wyglądzie kości). Maska zostawiona na żetonie dla następnego testu w shardzie 2 pasuje do klasy błędu ST-06 (stan maski przeżywający swój koniec), ale tego nie potwierdziłem.",
+      "repro": "node run-tests.mjs --tier 2 --only E40-T5 kilka razy (wynik w MD); shard 2: DRPG_SUITE_SHARD=2/8 node run-all.mjs suite.",
+      "impact": "Testy, które czasem czerwienieją bez zmiany kodu, uczą ignorowania czerwieni - właśnie tego CLAUDE.md każe unikać.",
+      "recommendation": "E40-T5: wyłączyć bicie zegara na czas okna albo odfiltrować klucz clockBeat. Maskę z sharda 2: odnaleźć test i sprawdzić razem z ST-06. S16-02: sprawdzić, czy moduł wysyła wygląd kości także przy ready gracza, nie tylko przy userConnected na GM-ie.",
+      "confidence": "medium",
+      "needsTable": false
+    }
+  ]
+}
