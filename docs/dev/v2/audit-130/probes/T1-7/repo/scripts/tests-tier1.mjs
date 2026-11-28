@@ -53188,7 +53188,7 @@ const INVARIANTS = [
                 if (user !== realUser) Object.defineProperty(game.user, "isGM", { value: false });
                 const el = drawn();
                 for (const step of steps) {
-                    try { await step(message, el, {}); ran++; } catch { threw++; }
+                    try { await step(message, el, {}); ran++; } catch (e) { threw++; console.log(`R1489PROBE threw ${who}: ${step.name || "(anon)"}: ${e?.message}`); }
                 }
                 const html = el.outerHTML;
                 const attrs = [...el.querySelectorAll("*"), el].flatMap(node => [...node.attributes].map(a => `${a.name}=${a.value}`));
@@ -53201,6 +53201,7 @@ const INVARIANTS = [
             put(game, "user", ownUser);
         }
         must(ran > 0, `no renderChatMessageHTML step ran on the stand-in card (${threw} threw) - nothing was read`);
+        console.log(`R1489PROBE ran ${ran} threw ${threw} steps ${steps.length}`);
         equal(stableJson({ advantage: [low.advantage, high.advantage], diceRows: diceRows.length > 0, named }), stableJson({ advantage: [0, -1], diceRows: true, named: [] }),
             "{advantage: [a calm student's, a student in Breakdown's] as the module expects it; diceRows: the legal list has a row read off the reserve; named: the rows read off the reserve that scoredOf or modifierLabel names as a modifier}");
         equal(stableJson({ word: [seen.player?.word, seen.observer?.word], present: Object.entries(seen).map(([who, s]) => [who, s.total, s.die]) }),

@@ -1,1 +1,56 @@
-{"chunk":"T1-6","files":[{"path":"scripts/tests-tier1.mjs","lines":"40082-47744","readFully":false,"findings":0,"note":"w toku, przeczytane do 45995"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T1-6",
+ "files": [
+  {"path": "scripts/tests-tier1.mjs", "lines": "40082-47744", "readFully": true, "findings": 4,
+   "note": "Porcja 40107-47735 rozszerzona do granic testow: od poczatku R1112 (40082) do konca R121 (47744). Ok. 200 testow (R1112 ... R121), przeczytane w calosci. Zdecydowana wiekszosc to testy czyste lub czytajace zrodlo przez kit (fnSource/bodyOf/topLevelFunction), z must() na 'this would measure nothing' i ze stand-inami odkladanymi w finally; nie znalazlem testu tier 1, ktory pisze do swiata, ani ok(true)/|| true."}
+ ],
+ "strengths": [
+  {"title": "Testy sprawdzaja wlasna czulosc na podlozonym mutancie",
+   "detail": "R1253 buduje 'wzgledna' (blêdna) wersje endMoves i asertuje, ze przypadki ja lapia (ok(wrong(relative).includes(2))), zanim sprawdzi kod modulu; R1310 i R6100 podaja cssSelfCheck detektory zaslepione (count 0) i wymagaja, by self-check je zobaczyl - test, ktory przechodzi zawsze, sam by sie wydal.",
+   "evidence": "scripts/tests-tier1.mjs:42933, scripts/tests-tier1.mjs:43920-43922, scripts/tests-tier1.mjs:43939-43940"},
+  {"title": "Szpieg, ktory sam mowi, ze nic nie zmierzyl",
+   "detail": "R1317 liczy klucze ustawien czytane przez kazdy region i na koncu ok(readAny > 0, 'the spy measured nothing'); R1323/R1325/R1331/R1333 wymagaja must(checked > N) na liczbie odczytow kaskady - dokladnie lekcja stackShapes z CLAUDE.md (pusta kolekcja nie przechodzi po cichu).",
+   "evidence": "scripts/tests-tier1.mjs:44782, scripts/tests-tier1.mjs:45172, scripts/tests-tier1.mjs:45278, scripts/tests-tier1.mjs:45944"},
+  {"title": "Oczekiwanie idzie za stanem swiata zamiast skipu",
+   "detail": "R1360 (01-runtests A1 uruchamia tiery 0-1 z otwartym incydentem) nie odmawia juz pracy w incydencie, tylko liczy oczekiwanie z odczytanego stanu (ofiara, pokoj z locateActor) i asertuje obie galezie; R1240 podobnie dla Class Trial. Komentarz zapisuje odczyt z CI, ktory to wymusil.",
+   "evidence": "scripts/tests-tier1.mjs:46903-46962, scripts/tests-tier1.mjs:42736-42743"}
+ ],
+ "findings": [
+  {"id": "T1-6-01", "title": "R6405 i R6914 mierza to samo (cleanup.mjs report/free i destroyTools/listOf) pod dwoma numerami",
+   "severity": "minor", "area": "testy - duplikacja",
+   "where": "scripts/tests-tier1.mjs:41869-41885 (R6914), scripts/tests-tier1.mjs:41940-41966 (R6405)",
+   "evidence": "Oba czytaja fnSource(cleanup, 'report'), 'resolveCleanup', 'resolveTransformRoad', 'destroyTools' i asertuja: report przyjmuje free=false i rozgalezia sie na nim, obaj wolajacy przekazuja free, destroyTools nie laczy recznie ', ' i wola listOf (te same regexy /destroyed\\.join\\(\", \"\\)/ i /items: foundry\\.utils\\.escapeHTML\\(destroyed\\.join/). R6914 dodaje tylko Loot.itemQuoted, R6405 tylko liczbe wywolan (2) i roadTakesFree. Z czytania kodu; brak proby.",
+   "repro": "Zmiana report() lub destroyTools zawsze czerwieni oba testy naraz.",
+   "impact": "Dwa R-numery na jeden pomiar: przy zmianie trzeba poprawic dwa testy, a rejestr sugeruje dwa niezalezne pomiary. Nic nie jest niezmierzone.",
+   "recommendation": "Scalic: zostawic R6405 (mocniejszy na report) z dopisana asercja itemQuoted z R6914, R6914 oznaczyc w rejestrze jako wchloniety (numer nie wraca do puli).",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Porownalem asercje linia po linii; jedyne roznice to itemQuoted (R6914) i liczba wywolan/roadTakesFree (R6405). Oba z tej samej linii needsCode/E71 (NEEDSCODE.md #28, #29 vs B05), wiec to nie celowy podzial na warstwy."},
+  {"id": "T1-6-02", "title": "R1332: oczekiwana wartosc foundryTools liczona z odczytu - brak launchera ('missing') przechodzi",
+   "severity": "minor", "area": "testy - tautologia w galezi",
+   "where": "scripts/tests-tier1.mjs:45587-45588, 45621, 45629",
+   "evidence": "drawn.foundryTools = ftools ? [by(ftools), classed(ftools)] : (getSetting(foundryToolWindows) === false ? 'off' : 'missing'); oczekiwanie: foundryTools: ftools ? ['launcher', []] : drawn.foundryTools. Gdy launchera nie ma, obie strony to ta sama wartosc - takze 'missing', ktora oznacza blad (ustawienie wlaczone, a launcher nie zbudowany). Wtedy tez frames: drawn.frames.map(() => 'frame') przy pustej liscie i must(drawn.frames.length === 2 || !ftools) nie sprawdzaja ramek. foundry-windows.mjs:155-163 buduje launcher na GM przy wlaczonym ustawieniu, wiec w zwyklym przebiegu galaz z ftools jest ta mierzona. Z czytania; brak proby.",
+   "repro": "Mutacja: registerFoundryWindows przestaje wolac buildLauncher() przy wlaczonym ustawieniu -> R1332 nadal zielony (foundryTools 'missing' === 'missing', frames [] === []).",
+   "impact": "Czesc testu (launcher Foundry tools i ramki na kicie) nie mierzy nic dokladnie w przypadku, ktory ma wykryc. Lagodzi to inny test: tests-tier1.mjs:16923-16939 czyta istnienie #drpg-foundry-tools.",
+   "recommendation": "Oczekiwac 'off' tylko gdy getSetting(...) === false, a w przeciwnym razie zawsze ['launcher', []] (wtedy 'missing' czerwieni); ramki: must(drawn.frames.length === 2) gdy ustawienie wlaczone.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy launcher moze legalnie nie istniec na GM przy wlaczonym ustawieniu (foundry-windows.mjs: tylko gracz lub ustawienie off wracaja przed buildLauncher) - nie moze, wiec 'missing' to zawsze blad. Sprawdzilem pokrycie gdzie indziej (Grep #drpg-foundry-tools w testach) - istnienie launchera czyta R z linii 16923, dlatego minor, nie major."},
+  {"id": "T1-6-03", "title": "R6900: wiersz handover.mjs quotedList zalicza 'calls listOf' na samej deklaracji funkcji",
+   "severity": "nit", "area": "testy - regex trafia trywialnie",
+   "where": "scripts/tests-tier1.mjs:41566, 41572-41573",
+   "evidence": "Kolumna 'calls listOf' to /\\b(?:listOf|quotedList)\\(/.test(body), a dla wiersza ['handover.mjs', 'quotedList', ...] body = fnSource(..., 'quotedList') zaczyna sie od 'function quotedList(names) {' (tests-kit.mjs:1302-1310 tnie od deklaracji) - regex trafia w nazwe funkcji, nie w wywolanie. Dzis kod jest poprawny (handover.mjs:732-734 wola listOf), ale ta kolumna dla tego wiersza nie mierzy nic.",
+   "repro": "Mutacja: quotedList zwraca names.map(...).join(', ') -> kolumna nadal true; spadlby tylko licznik joinow (0 -> 1), ktory regex /\\.join\\(\\s*[\"'][,;] [\"']\\s*\\)/ by zlapal - wiec test jako calosc by czerwienial.",
+   "impact": "Brak realnej dziury (licznik recznych joinow lapie regresje), tylko jedna kolumna jest pusta.",
+   "recommendation": "Dla wiersza quotedList czytac /\\blistOf\\(/ zamiast alternatywy z quotedList, albo odciac naglowek funkcji przed testem.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, ze inne wiersze nie sa samoodwolaniem (zadna z pozostalych funkcji nie nazywa sie listOf ani quotedList) i ze licznik joinow by zlapal regresje - dlatego nit."},
+  {"id": "T1-6-04", "title": "R1232 i R1317 oddaja game.settings.get przypisaniem, zostawiajac wlasna wlasciwosc na obiekcie",
+   "severity": "nit", "area": "testy - sprzatanie stand-inow",
+   "where": "scripts/tests-tier1.mjs:42569-42581 (R1232), scripts/tests-tier1.mjs:44763-44770 (R1317)",
+   "evidence": "Oba podstawiaja game.settings.get i oddaja przez 'game.settings.get = real' / 'game.settings.get = get'. W ClientSettings get jest metoda prototypu, wiec po tescie zostaje wlasna wlasciwosc 'get' (ta sama funkcja). Pozostale testy porcji robia to wzorcowo: Object.getOwnPropertyDescriptor + defineProperty albo delete (R1118:40232, R1193:42137, R1129:40491). Skutek dzis zerowy (wartosc to oryginal), ale kolejne testy, ktore pytaja Object.hasOwn(settings, 'get'), widza inny stan niz na swiezej stronie - zaleznosc od kolejnosci.",
+   "repro": "Po R1232 w konsoli: Object.hasOwn(game.settings, 'get') === true (przed: false).",
+   "impact": "Kosmetyka stanu strony; zadnej zmiany zachowania.",
+   "recommendation": "Uzyc tego samego wzorca co R1118 (deskryptor, w razie braku delete).",
+   "confidence": "medium", "needsTable": false, "verified": "read",
+   "refutationTried": "Nie sprawdzilem w harnessie, czy jego shim ClientSettings trzyma get na prototypie czy jako wlasna wlasciwosc; jesli jako wlasna, roznicy nie ma wcale - stad confidence medium i waga nit."}
+ ]
+}
