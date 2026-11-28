@@ -1,4 +1,59 @@
-{"chunk":"G-voice-3","files":[
-{"path":"scripts/arrival-notices.mjs","lines":51,"readFully":true,"findings":0,"note":""},
-{"path":"scripts/secret.mjs","lines":1929,"readFully":true,"findings":0,"note":"w toku"}
-],"strengths":[],"findings":[],"status":"partial"}
+{
+ "chunk": "G-voice-3",
+ "files": [
+  {"path":"scripts/secret.mjs","lines":1929,"readFully":true,"findings":2,"note":"1929 linii - ponad 1750, ale to nie plik fal 2-3, wiec check lengths go nie liczy (0 problemow); nie zgłaszam jako znaleziska"},
+  {"path":"scripts/call-gm.mjs","lines":1495,"readFully":true,"findings":2,"note":""},
+  {"path":"scripts/notice-history.mjs","lines":1325,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/dice-sync.mjs","lines":1179,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/roll-dialog.mjs","lines":1362,"readFully":true,"findings":1,"note":"literaly UI przez i18n - nie znalazlem angielskich literalow w DOM"},
+  {"path":"scripts/music-play.mjs","lines":1339,"readFully":true,"findings":0,"note":"liczba eksportow (9, 7 reeksportowanych) zgodna z wierszem code.md"},
+  {"path":"scripts/arrival-notices.mjs","lines":51,"readFully":true,"findings":0,"note":""}
+ ],
+ "strengths": [
+  {"title":"Maskowanie imion czyta tekst zdekodowany, nie markup","detail":"maskNames parsuje slowa do <template> i podmienia imie w wezlach tekstowych i atrybutach po dekodowaniu encji, wiec imie z '&' albo apostrofem (escapowane w karcie) nie przecieka; slowa bez trafienia wracaja bajt w bajt.","evidence":"scripts/secret.mjs:574-593"},
+  {"title":"Historia powiadomien: wlasna allowlista niezalezna od cleanHTML, w zapisie i w rysowaniu","detail":"inertCopy parsuje DOMParserem (bez kontekstu przegladania), przepuszcza tylko SNAPSHOT_TAGS, href http(s), obrazy z tego originu/Forge/data png-webp-jpeg, klasy z zamknietej listy; noticeSnapshot czysci zapisany string drugi raz i wstawia przez importNode, nigdy innerHTML. Wartosc wpisana do ustawienia z konsoli idzie ta sama droga.","evidence":"scripts/notice-history.mjs:203-421"},
+  {"title":"Claim karty bez wyscigu po ostatnim await","detail":"claimOnPrimary czeka tylko na hydratacje store'u, a odczyt karty, wiersza, posiadacza i held.set robi synchronicznie, wiec z dwoch rownoczesnych 'take' dokladnie jeden znajduje karte wolna; claim ma limit czasu (claimRanOut) i przejecie z powiadomieniem poprzedniego GM-a.","evidence":"scripts/call-gm.mjs:1185-1225"}
+ ],
+ "findings": [
+  {"id":"G-voice-3-01","title":"Drugi GM, ktory dostal slowa karty po powrocie, podaje powracajacemu graczowi gorsze slowa niz GM-autor: bez 'lines' (linia 'ty' zamieniona na 'on') i bez czytelnikow karty zawoalowanej bez watku","severity":"minor","area":"secret.mjs - slowa po powrocie (E18 C4, e1-G6)",
+   "where":"scripts/secret.mjs:1153-1159 (answerWordsRequest), 1701-1704 (onSecretPacket, galaz GM)",
+   "evidence":"Odpowiedz answerWordsRequest do GM-a niesie html pociety wordsFor(sender.id) i hid, ale nie niesie 'lines' (nieprzycietych slow z markerami youOrThem), choc sendWords dokleja 'lines' kazdemu GM-owi (635, 651). GM2 zapamietuje wiec tylko linie 'them' bez markerow (remember: uncut tylko gdy payload.lines). Dodatkowo w galezi GM onSecretPacket czytelnicy to readersOf(arrived) - dla karty zawoalowanej bez watku readersOf daje [] (1568-1573), a pakiet nie niesie czytelnikow, wiec GM2 nie poda takiej karty nikomu (answerWordsRequest 1145-1146). Test tier 2 'a returning reader is given the line written for them' sprawdza tylko jeden skok (GM-autor -> gracz). Z czytania kodu, bez proby.",
+   "repro":"1) GM1 (primary) i gracze; GM2 offline. 2) GM1 postuje karte youOrThem([p1]) do p1, p2 i GM-ow (np. trafienie w zdrowie) - p1 tez offline. 3) GM2 wraca, askForWords -> GM1 odpowiada, GM2 zapisuje linie 'them'. 4) GM1 wychodzi. 5) p1 wraca i pyta GM2 -> dostaje 'Kaito traci 1 Zdrowie' zamiast 'Tracisz 1 Zdrowie'. Analogicznie dla karty incydentu zawoalowanej bez watku (whisperToOwner veiled): GM2 trzymal slowa, ale p1 nie dostanie nic.",
+   "impact":"Rzadki ciag zdarzen (dwoch GM-ow, dwa powroty, autor nieobecny), ale dokladnie ta luka, ktora e1-G6 i 'THE SECOND GM' (hid) mialy zamknac; komentarz w naglowku 'WORDS AFTER A RETURN' mowi, ze odpowiada kazdy obecny GM.",
+   "recommendation":"W answerWordsRequest do nadawcy-GM-a dolaczac 'lines' (entry.lines) i czytelnikow (entry.readers), a w galezi GM onSecretPacket przyjmowac payload.readers od GM-a (jak hid, ograniczone heldReadersAfter); test tier 2 z dwoma skokami.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Szukalem innej drogi 'lines' do GM2 (sendWords przy poscie/rewrite - tylko dla GM-ow obecnych wtedy) i czytelnikow w pakiecie (brak); sprawdzilem, ze readersOf dla zawoalowanej z watkiem daje [thread, ...gmIds] (dziala), a bez watku [] - luka tylko tam. Test e1-G6 nie pokrywa drugiego skoku."},
+  {"id":"G-voice-3-02","title":"Okno rzutu nie zdejmuje narzuconej przewagi/niekorzysci, gdy suma zrodel spada do zera w trakcie otwarcia okna (odwrotny kierunek REFR-18)","severity":"minor","area":"roll-dialog.mjs - forceConfig",
+   "where":"scripts/roll-dialog.mjs:271-272 (forceConfig), 1252-1286 (forceAdvantage), 136-146 (redrawRollWindows)",
+   "evidence":"forceConfig wola forceAdvantage tylko gdy sign !== 0; nic nie przywraca config.roll.advantage = 0 ani advantageNumber, gdy zrodla sie znosza lub znikaja. Od 1.2.122 okno rysuje sie ponownie na zmiane system.resources (REFR-18), wiec Breakdown pojawiajacy sie w trakcie jest dorysowany - ale Breakdown zdjety w trakcie (GM leczy Sanity) zostawia niekorzysc w configu okna; przy lock on lockAdvantage w galezi else tylko blokuje oba chipy. GM rzuca wlasna liste (roll-draw.mjs onGmTerms/expectedFor), wiec roznica claimu zostaje odnotowana jako rozbieznosc uczciwego rzutu. Test 'REFR-18' w tier 2 (tests-tier2.mjs:24825) mierzy tylko kierunek pojawienia sie. Z czytania, bez proby.",
+   "repro":"Gracz w Breakdown (cala Sanity zaznaczona) otwiera okno akcji -> narzucona niekorzysc. GM w tym czasie odznacza 1 Sanity (trustedWrite). Okno sie przerysowuje, sign=0, config dalej ma advantage -1; gracz rzuca: okno pokazuje niekorzysc, GM rzuca bez niej, rzut oznaczony jako rozny od listy i szept do GM-ow/karta do rzucajacego.",
+   "impact":"Uczciwy rzut flagowany i okno pokazujace kosc, ktorej nie ma; rzadkie (zmiana zasobow lub sytuacji przy otwartym oknie).",
+   "recommendation":"Zapamietac w forceAdvantage, ze przewaga byla narzucona przez modul (WeakMap 'forced' juz istnieje) i przy sign 0 przywrocic advantage 0 / advantageNumber 1, jesli wciaz jest ta narzucona; dodac test odwrotny do REFR-18.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy Daggerheart sam przelicza advantage z configu przy renderze (nie - stan okna zmienia tylko jego handler chipow), czy windowCalls sa zamrozone (tak, Calls nie zmienia sie, ale stateGrant i situationalAdvantage czytane sa na kazdym renderze), i czy test pilnuje kierunku zdjecia (nie)."},
+  {"id":"G-voice-3-03","title":"callGm w galezi bez watku odpowiada true, gdy karta nie zostala utworzona","severity":"nit","area":"call-gm.mjs - callGm",
+   "where":"scripts/call-gm.mjs:1022-1034",
+   "evidence":"whisperToGms -> privately -> postSecret moze dac null (brak czytelnikow, odmowa mostu na przegladarce gracza w incydencie, ChatMessage.create null); wtedy onPosted nie jest wolane, a funkcja i tak zwraca true. Galaz watku zwraca Boolean(posted). projects.mjs offerRepick ma fallback 'if (!sent) whisperToGms(text)', ktory przy takim null sie nie wykona; askHopeCallByCard itd. trzymaja ask bez messageId zamiast odmowic ('the ruling card could not be posted').",
+   "repro":"Trudno osiagalne: na GM-ie null tylko przy odmowie create przez hook; na przegladarce gracza droga gmOnly praktycznie nie wystepuje.",
+   "impact":"Niespojnosc kontraktu (false = nie wyslano); w praktyce prawie nieosiagalne.",
+   "recommendation":"return Boolean(whispered) zamiast true.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Przejrzalem wywolujacych gmOnly (eclipse.mjs:756 ignoruje wynik, projects.mjs:1494 ma fallback); privately zwraca null tylko w rzadkich przypadkach - stad nit."},
+  {"id":"G-voice-3-04","title":"Liczba eksportow call-gm.mjs w naglowku i w wierszu code.md nieaktualna","severity":"nit","area":"komentarz vs kod",
+   "where":"scripts/call-gm.mjs:19-27; .claude/rules/code.md (wiersz call-gm.mjs: '23 names exported, 10 of them re-exported')",
+   "evidence":"grep '^export (async )?(function|const|let)' daje 30 nazw. Naglowek doliczyl do 27 (+heldAskMaps bez liczby), nie wymienia askCardExpiry (CALLS-03) ani heldAskOf (EXP-PL-12); code.md nadal mowi 23. gm-bridge.mjs reeksportuje pozostale.",
+   "repro":"grep -cE '^export (async )?(function|const|let)' scripts/call-gm.mjs -> 30",
+   "impact":"Drobny dryf komentarza, ktory w tym repo jest zrodlem prawdy o pomiarach.",
+   "recommendation":"Zaktualizowac liczbe w naglowku i w wierszu code.md (30 nazw).",
+   "confidence":"high","needsTable":false,"verified":"red",
+   "refutationTried":"Policzylem eksporty grepem; kazdy eksport jest czytany gdzies poza plikiem (sprawdzone dla wszystkich 7 plikow - brak martwych eksportow)."},
+  {"id":"G-voice-3-05","title":"Osierocony JSDoc '@param [trusted]' przed komentarzem HID_ROWS_MAX zamiast przy remember","severity":"nit","area":"komentarz",
+   "where":"scripts/secret.mjs:886-893",
+   "evidence":"Blok '/** @param {boolean} [trusted] Written by a GM... */' stoi przed komentarzem i stala heldMaskOf, a nie przed funkcja remember (905), do ktorej sie odnosi - po wstawieniu heldMaskOf (1.2.121) opis odkleil sie od funkcji.",
+   "repro":"Przeczytac linie 886-905.",
+   "impact":"Kosmetyka; IDE przypisze opis zlej deklaracji.",
+   "recommendation":"Przeniesc blok bezposrednio nad remember.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, ze heldMaskOf nie ma parametru trusted."}
+ ]
+}
