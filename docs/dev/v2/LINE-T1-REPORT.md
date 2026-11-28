@@ -129,7 +129,7 @@ Mutanty (każdy cofnięty po przebiegu, 27.11.2026):
 | oferta nie wraca | bez `refuseParkedBetrayal` | KILLED - "a second declaration in the same Eclipse and a betrayal" |
 | D2-33: flaga z powrotem (28.11.2026) | `writeDrawnMessage` stempluje `incidentFree` | KILLED - 72 (kontrola wiadomości i "world [incident]" z reguły world-secrets) |
 | D2-33: pominięcie zostaje | `neutralRollOf` bez zdjęcia `skips.resources` | KILLED - 72 (te same dwie kontrole) |
-| pełne pytanie połknięte | `askPendingBodies` bez czekania na pytanie `fresh` | KILLED - "T1 MURDER-05 - a whole ask ..." (kontrola bez mutanta: zielona) |
+| pełne pytanie połknięte | `askPendingBodies` bez czekania na pytanie `fresh` (95aeb07), potem bez przestawienia go na pełne | KILLED oba razy - "T1 MURDER-05 - a whole ask ..." (kontrola bez mutanta: zielona) |
 
 **Pełny bieg: zielone CI na 2bc9bd9** - workflow CI, run #666 (id 46114943935), push 28.11.2026 06:04-06:53 UTC,
 conclusion success (8 shardów, scenariusze, verdict; za pełny bieg koordynator uznaje zielone CI na ostatnim pushu). Po
@@ -326,8 +326,19 @@ W cudzych przestrzeniach (dopisane na końcu):
   wnioskuję z mechanizmu, nie z logu tamtych przebiegów: zmiana
   wierszy odkryć pyta tylko o nieodpowiedziane (`fresh`), a zapis odpowiedzi wraca też do przeglądarki, która go
   zrobiła, więc pełne pytanie (przeładowanie, wyjście GM-a, "Zapytaj ponownie") w tej chwili dostawało obietnicę tamtego
-  i nic nie pytało. Teraz czeka na nie i pyta o wszystko (body.mjs `askPendingBodies`); test tier 2 "T1 MURDER-05 - a
-  whole ask ..." czerwony na 940e93b. Uwaga o 72 w punkcie o niestabilnych niżej dotyczy przez to najpewniej tego błędu,
+  i nic nie pytało. Pierwsza poprawka (95aeb07) doczepiała pełne pytanie za tamtym i główny GM pytał wtedy dwa razy
+  o ten sam wiersz (CI #704: scenariusz 10 F3/F4, `asked` x2). Druga (body.mjs `askPendingBodies`): pełne pytanie
+  przestawia trwające pytanie na pełne, które pyta o każdy wiersz najwyżej raz, a doczepia się tylko, gdy tamto już
+  przeczytało ostatni wiersz. Test tier 2 "T1 MURDER-05 - a whole ask ..." czerwony na 940e93b; po drugiej poprawce
+  scenariusz 10 45/45, 72 trzy razy z rzędu bez czerwonych, 57, 97, 62 zielone.
+  CI #707 (850908e) dalej miało 72 czerwone w "find Botan", a koordynator zgłosił 10-murder F3/F4 (okno dwa razy) na
+  eeac1c7 i w CI wydania - to drugie to pierwsza poprawka (95aeb07), naprawiona w 850908e. Przyczyna 72: od MURDER-05
+  pytanie po "Nie teraz" czekało na zapis odpowiedzi w magazynie GM-ów, zanim się skończyło, a pytanie zadane w tym
+  czasie (GM pyta ponownie zaraz po oknie) dostawało jego obietnicę i nic nie pytało. b984b15 obchodziło to w scenariuszu
+  (czekanie); cofnięte - w module "Nie teraz" zapisuje się teraz w tle, a "Ogłoś" dalej czeka na zapis przed
+  ogłoszeniem. Test tier 2 "T1 MURDER-05 - an ask made just after the GM answered Not yet ..." (zapis magazynu
+  wstrzymany na 0,5 s) czerwony na b984b15. Po poprawce: 10-murder 45/45, 72 trzy razy z rzędu bez czerwonych, 57, 97
+  zielone; 58-case-two-gms nie istnieje na tej gałęzi. Uwaga o 72 w punkcie o niestabilnych niżej dotyczy przez to najpewniej tego błędu,
   nie obciążenia; o 73 nie wiem więcej.
 - `npm test` bez podziału na shardy nie mieści się tu w swoim limicie: etap suite (01-runtests) ma 108 min (6480 s), a na
   7abfac3 został ubity po 6480 s, przy ok. 100 tys. z 119 tys. linii tier 2 (log pisany do końca, więc nie zawisł), gdy

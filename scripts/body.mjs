@@ -980,8 +980,9 @@ export function bodyPromptAnsweredElsewhere(row, { openedAt = 0, userId = null }
 }
 
 let askingPending = null;
-/** Whether the prompt running (`askingPending`) is a store change's, asking only what nobody has answered (MURDER-05). */
-let askingFresh = false;
+/** What the prompt running (`askingPending`) asks: `fresh` while it asks only what nobody has answered (MURDER-05), `done`
+    once it has read its last row. */
+let askingMode = null;
 
 /**
  * THE PROMPT (1.2.113; the owner's decision A). On the primary GM, when it is a full Gamemaster (`answersBodyPrompt`): each
@@ -994,17 +995,24 @@ let askingFresh = false;
  * A WHOLE ASK IS NEVER SWALLOWED BY A STORE CHANGE'S (2.0 line T1; found by 72-canary, red 2 runs in 6 on 28.11.2026): a
  * change of the rows asks only what nobody has answered (`fresh`, MURDER-05), and that write's own change reaches this
  * browser too - so a whole ask made while it ran (a load, a GM leaving, the discovery window's Ask again) was handed its
- * promise and asked nothing of a row answered "Not yet". It waits for that prompt now, and then asks every row.
+ * promise and asked nothing of a row answered "Not yet". It turns that prompt into a whole one now - each row still
+ * asked once by it, so a walk's ask and its store change's open one window (10-murder F3) - or, once that prompt has
+ * read its last row, asks again after it.
  */
 export function askPendingBodies({ leaving = null, fresh = false } = {}) {
     if (!game.user?.isGM || !answersBodyPrompt(game.user, { primaryId: primaryGmId({ leaving }) })) return Promise.resolve(0);
-    if (askingPending && askingFresh && !fresh) return askingPending.then(() => askPendingBodies({ leaving }));
+    if (askingPending && askingMode?.fresh && !fresh) {
+        if (askingMode.done) return askingPending.then(() => askPendingBodies({ leaving }));
+        askingMode.fresh = false;
+        return askingPending;
+    }
     if (!askingPending) {
-        askingFresh = fresh === true;
-        askingPending = promptPendingBodies({ fresh }).catch(err => {
+        const mode = { fresh: fresh === true, done: false };
+        askingMode = mode;
+        askingPending = promptPendingBodies(mode).catch(err => {
             error("Could not ask the GM about a body found", err);
             return 0;
-        }).finally(() => { askingPending = null; askingFresh = false; });
+        }).finally(() => { askingPending = null; askingMode = null; });
     }
     return askingPending;
 }
@@ -1017,7 +1025,7 @@ export function askPendingBodies({ leaving = null, fresh = false } = {}) {
  * row written meanwhile is asked in the same prompt; a row answered "Not yet" is not asked twice by one prompt. Red at
  * 21bf5d18 (tier 2 "1.2.122 CTRL-34"): one window for two discoveries.
  */
-async function promptPendingBodies({ fresh = false } = {}) {
+async function promptPendingBodies(mode = { fresh: false, done: false }) {
     const { flagsHeldNow } = await import("./sheet-audit.mjs");
     const asked = new Set();
     const nextRow = async () => {
@@ -1027,10 +1035,13 @@ async function promptPendingBodies({ fresh = false } = {}) {
         const stale = Object.keys(pendingBodyStore.entries() ?? {}).filter(key => !live.has(key));
         if (stale.length && isPrimaryGm()) await pendingBodyStore.dropMany(stale);
         // A store's change asks only what nobody has answered yet (2.0 line T1 MURDER-05); a load, a GM leaving, asks all.
-        return rows.find(r => !asked.has(r.key) && !(fresh && pendingBodyStore.get(r.key)?.answeredBy)) ?? null;
+        return rows.find(r => !asked.has(r.key) && !(mode.fresh && pendingBodyStore.get(r.key)?.answeredBy)) ?? null;
     };
     let announced = 0;
-    for (let row = await nextRow(); row; row = await nextRow()) {
+    /* Read until no row is left - and once more where a whole ask turned this prompt whole while the last read ran
+       (`askPendingBodies`), so the row it skipped as answered is asked. */
+    const next = async () => { const was = mode.fresh; const row = await nextRow(); return row ?? (was && !mode.fresh ? nextRow() : null); };
+    for (let row = await next(); row; row = await next()) {
         asked.add(row.key);
         // Every full GM asks (MURDER-05); the announcement is carried to the primary by `discoverBody` on another GM.
         if (!pendingBodyStore.has(row.key)) continue;
@@ -1075,10 +1086,15 @@ async function promptPendingBodies({ fresh = false } = {}) {
             if (who) ui.notifications.info(game.i18n.format("DRPG.Body.answeredElsewhere", { gm: who, room }));
             continue;
         }
-        // The answer on the row, for the other GMs' windows (and so that a store's change does not ask it again).
+        /* The answer on the row, for the other GMs' windows (and so that a store's change does not ask it again). "Not yet"
+           is written behind the prompt, not waited for: waited for, it kept the prompt standing as long as the GMs' store
+           took to write, and an ask made meanwhile - a GM asking again just after the window, 72-canary's "announce" - was
+           handed the ending prompt's promise and asked nothing (CI #689, #707; tier 2 "T1 MURDER-05 - an ask made just
+           after the GM answered Not yet"). An announcement waits for it: the announcement drops the row. */
         if (pendingBodyStore.has(row.key)) {
-            await pendingBodyStore.patch(row.key, { answeredBy: game.user.id, answeredAt: Date.now(), answer: answer === "announce" ? "announce" : "notYet" })
+            const writing = pendingBodyStore.patch(row.key, { answeredBy: game.user.id, answeredAt: Date.now(), answer: answer === "announce" ? "announce" : "notYet" })
                 .catch(err => error("Could not write a body's answer on its row", err));
+            if (answer === "announce") await writing;
         }
         if (answer !== "announce") continue;
         // Announced meanwhile by another road (the discovery window's own), the row dropped: said, not silent (REFR-39).
@@ -1090,6 +1106,8 @@ async function promptPendingBodies({ fresh = false } = {}) {
         const done = await discoverBody({ room, victim: body ?? null, scene, by: "witnesses" });
         if (done) announced++;
     }
+    // Read its last row: a whole ask from here on asks after it (`askPendingBodies`).
+    mode.done = true;
     return announced;
 }
 
