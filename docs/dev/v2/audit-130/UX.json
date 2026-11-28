@@ -1,0 +1,204 @@
+{
+  "audit": "ux",
+  "version": "1.2.130",
+  "commit": "18aa599c",
+  "date": "2026-11-28",
+  "method": "Metoda pomiaru (dalej: 'render'): okna z bieżącego kodu 18aa599c przechwycone sondą audit/harness/probes/08-capture-windows.mjs (DRPG_CAPTURE_OUT do katalogu tymczasowego, EN i DRPG_CAPTURE_LANG=pl; 112 z 113 okien, action-palm bez przechwycenia) oraz kopią tej sondy z sześcioma nowymi oknami 1.2.130 (Ogłoszenie, Naprawy, Cele - przegląd i ucznia, komunikator GM-a i gracza); kopia usunięta, niecommitowana. Każde okno w audit/style-harness.html?w=<id>&fit=1 (arkusze z module.json) w Chromium 1243, viewport 1920x1080 (--drpg-sg-scale 0.85, --drpg-ui-scale 0.75, jak styles/stained-glass.css:203 podaje dla 1080p) i 2560x1440 (1 i 1), oba motywy: 448 zrzutów EN, 32 nowych okien, 120 PL. Bez arkusza Foundry i bez Font Awesome.",
+  "strengths": [
+    {
+      "title": "Witraż (Stained Glass) składa się poprawnie w obu docelowych rozdzielczościach",
+      "detail": "Krzywa kawałków tnie ekran bez nakładania się, dziur i wyjść poza kraj; pięć przycisków w rogu na swoich miejscach, stos powiadomień, zegar i kafelek pokoju mieszczą się. Kontrolki planted (przesunięty, usunięty, ukryty przycisk) są wykrywane, więc pomiar coś mierzy.",
+      "evidence": "node audit/glass-sweep.mjs (28.11.2026): 'stained gm 1920x1080 desk | ... ov 0 nc 0 bf 0 eg 0 ff 0 | ok found 5/5 hidden 0 outside 0 | notices ok | hud ok | room ok' i to samo dla 2560x1440; zrzuty glass-harness ?still=1 w obu rozmiarach, rola GM i gracz"
+    },
+    {
+      "title": "Wszystkie przechwycone okna mieszczą się na ekranie 1920x1080 i 2560x1440",
+      "detail": "Żadne z 112 okien (EN) ani z 30 kluczowych okien PL nie wychodzi poza prawą ani dolną krawędź ekranu w żadnym motywie; długie treści przewijają się w ciele okna, a stopka zostaje na miejscu.",
+      "evidence": "render: offRight/offBottom = 0 z 448 pomiarów EN i 0 ze 120 PL; np. season-reset (Legacy) przewija listę 'What goes' przy stałej stopce"
+    },
+    {
+      "title": "Jeden zestaw ramek i ról przycisków w całym module",
+      "detail": "Okna rysuje ui-kit.mjs: przycisk zamykający po lewej, główny po prawej i domyślny dla Enter, niszczący na czerwono (Body found, A character dies, Reset the season). Dzięki temu gracz i GM uczą się układu raz.",
+      "evidence": "scripts/ui-kit.mjs:1321 (drpgWindow, BUTTON_ROLES); zrzuty action-observe, students, investigation, season-reset w obu motywach"
+    },
+    {
+      "title": "Linia 'Dalej' w panelu GM-a mówi, co zrobić teraz, i ma przycisk do tego kroku",
+      "detail": "Jedna instrukcja z jedenastu priorytetów (incydent, Eclipse, koniec rozdziału, rozprawa, ciało, lista sezonu...), przycisk nazywa krok. To dobra odpowiedź na pytanie 'co teraz' w trakcie sesji.",
+      "evidence": "scripts/gm-panel.mjs nextStep / nextLineHtml; docs/handbooks/gm-handbook.en.md:247-262; zrzut gm-panel ('NEXT To set up: Name the campaign. | OPEN THE SEASON CHECKLIST')"
+    },
+    {
+      "title": "Okna akcji gracza są czytelne i uczciwie mówią, gdzie decyduje GM",
+      "detail": "Wybór wariantu jako lista z opisem pod każdą opcją, ikoną i znacznikiem 'GM' przy opcjach, które rozstrzyga GM; po lewej krótki opis i 'Rolls: Eye'; szczegóły zwinięte.",
+      "evidence": "zrzut action-observe-glass-1920 (Sweep the room / Look past the obvious / Follow My Traces / Focus your gaze [GM] / Examine point of interest [GM])"
+    },
+    {
+      "title": "1.2.130 zamyka kilka wcześniejszych problemów widoczności",
+      "detail": "Panel GM-a mówi, kto jest głównym GM-em ('Primary GM: GM (you)', PRIM-01); Uczniowie mają Room, Waiting i Connection (EXP-GM-17); podgląd wątku Timeline w komunikatorze GM-a zawija się zamiast ucinać (FORGE-07); gracz ma 'My notes' tylko dla siebie (EXP-PL-09); jest Monokuma's announcement (EXP-GM-08) i okno Repairs (PANEL-01).",
+      "evidence": "zrzuty gm-panel, students, messenger-gm ('TIMELINE / WHAT WAITS FOR YOU, AND WHAT HAPPENS' w całości), messenger-player--mine, announce; scripts/gm-panel.mjs:1255-1256"
+    },
+    {
+      "title": "Kontrast i ruch są mierzone narzędziem, nie na oko",
+      "detail": "66 par kolorów w dwóch motywach: 63 spełnia AA, 0 znanych poniżej, 3 niemierzalne w Node; 45 par barw pory dnia rozróżnialnych (najbliższa CIEDE2000 15,95). prefers-reduced-motion zeruje czasy animacji; 79 wystąpień :focus-visible w arkuszach.",
+      "evidence": "node tools/check.mjs contrast (28.11.2026); styles/motion.css:117; grep focus-visible w styles/*.css: 2+15+41+21"
+    },
+    {
+      "title": "Podpowiedzi przy kontrolkach są pilnowane",
+      "detail": "721 miejsc z kontrolką, 68 bez podpowiedzi i każde z zapisanym powodem (etykieta wystarcza, hint, warunek, pomoc w kodzie); 394 klucze podpowiedzi, żaden pusty.",
+      "evidence": "node tools/check.mjs tooltips (28.11.2026)"
+    },
+    {
+      "title": "Zegar i jego strzałki są wystarczająco duże do klikania",
+      "detail": "Przyciski Rewind / Advance na HUD mają 27x27 px (1080p) i 29x29 px (1440p) w Stained Glass, 26x26 px w Legacy - powyżej 24 px z WCAG 2.5.8. Sam rysunek strzałki ma ok. 12 px, co sweep raportuje osobno.",
+      "evidence": "pomiar w glass-harness: #drpg-hud button 'Rewind 27x27', 'Advance 27x27' (1920), '29x29' (2560)"
+    },
+    {
+      "title": "Polska wersja prawie wszędzie mieści się tak samo jak angielska",
+      "detail": "Z 30 kluczowych okien w PL (panel, Uczniowie, Investigation, Class Trial, głosowanie, okna akcji, ustawienia gracza) tekst ucina się tylko w historii powiadomień (UX-04); reszta różnic to te same okna co w EN.",
+      "evidence": "render PL (shots-pl): cut/wide tylko w notices-player i w już znanych students/investigation"
+    }
+  ],
+  "findings": [
+    {
+      "id": "UX-01",
+      "title": "Okno Repairs (nowe w 1.2.130) nie pokazuje żadnego przycisku naprawy",
+      "severity": "major",
+      "area": "panel GM-a / Diagnostics / Repairs",
+      "where": "scripts/repair-window.mjs:150-176 (repairsHtml: kolumny bez cls 'notes'), :231-252 (openRepairs bez fit); styles/danganronpa.css:5000-5003 (th, td nowrap w każdym oknie panelu), :5012-5015 (wyjątek tylko dla .notes i pól tekstowych); styles/components.css:303-309 (kit-body overflow-x: clip)",
+      "evidence": "render: tabela ma 2702 px (Glass 1920), 3166 px (Glass 2560) i 4739 px (Legacy) przy oknie 544-578 px; widoczna jest tylko kolumna When, kolumny 'What the button does' i 'Repair' leżą w całości za prawą krawędzią (HIDDEN), widocznych przycisków 0 z 11, bez paska przewijania. Nawet przy szerokości, którą dałby fitKitWidth (1400 px, limit --drpg-window-max, styles/danganronpa.css:403), przycisków widocznych jest 0, bo komórki nie zawijają się. Zrzut repairs-glass-1920.png.",
+      "repro": "GM: panel GM-a -> Diagnostics -> Repairs. Albo bez Foundry: przechwycić okno sondą 08 z wierszem { id: 'repairs', module: 'repair-window.mjs', call: 'm.openRepairs()' } i otworzyć /audit/style-harness.html?w=repairs&fit=1 w 1920x1080.",
+      "impact": "GM: narzędzie, które miało zastąpić konsolę przy zawieszonym stanie (PANEL-01), jest bezużyteczne - widać opisy objawów, ale nie ma czego nacisnąć; zostaje konsola. Gracz: bez wpływu.",
+      "recommendation": "Dać kolumnom symptom i does cls 'notes' (albo regułę white-space: normal dla .drpg-window-repairs td), rozważyć fit: true; potem zmierzyć w style-harness, że 11 przycisków jest w oknie w obu motywach i obu językach.",
+      "confidence": "high",
+      "needsTable": true
+    },
+    {
+      "id": "UX-02",
+      "title": "Okno Uczniowie ucina ostatnie kolumny: Microphone i Motives są niedostępne, Connection ucięte",
+      "severity": "major",
+      "area": "okno Uczniowie (Students)",
+      "where": "scripts/gm-students.mjs:247-256 i :319-321 (14 kolumn, w tym trzy kolumny Monocuba zawsze obecne), :375 (Microphone), :50-52 (Motives dopisane na końcu); scripts/windows.mjs:68 i styles/danganronpa.css:403 (limit 1400 px); styles/components.css:303-309 (overflow-x: clip)",
+      "evidence": "render: tabela 1747 px (Glass 1920), 1933 px (Glass 2560), 2112 px (Legacy), w PL 1692-2011 px, przy 1366 px miejsca; Glass 1920: Microphone CUT (1395-1501), Motives HIDDEN (1501-1764); Glass 2560 i Legacy: Connection CUT, Microphone i Motives HIDDEN; 7 z 30 przycisków poza oknem; brak przewijania w bok. Na zrzucie students-glass-1920 'PlayerThree, connectec' urywa się na krawędzi.",
+      "repro": "GM z włączonym LiveKit i celami (domyślnie włączone): panel -> Students, ekran 1920x1080 lub 2560x1440 (16:9, więc limit 1400 px). Bez Foundry: /audit/style-harness.html?w=students&fit=1.",
+      "impact": "GM: nie zablokuje ani nie odblokuje mikrofonu ucznia z tego okna (kolumna Microphone), nie otworzy celów ucznia z kolumny Motives (zostaje kafelek Motives w panelu) i nie przeczyta całej kolumny Connection. Kolumny dodane w 1.2.130 (Room, Waiting, Connection, Motives) wypchnęły tabelę poza okno.",
+      "recommendation": "Dla tego okna podnieść --drpg-window-max (jak menedżer projektów) albo pozwolić ciału przewijać się w bok; ukrywać trzy kolumny Monocuba, gdy nikt nie jest Monocubem (zajmują ok. 210 px z '-'); zawijać Connection. Sprawdzić renderem w obu motywach i językach.",
+      "confidence": "high",
+      "needsTable": true
+    },
+    {
+      "id": "UX-03",
+      "title": "Przy pełnej klasie panel GM-a otwiera się bez zegara, linii 'Dalej' i kafelków na ekranie",
+      "severity": "minor",
+      "area": "panel GM-a - hierarchia informacji",
+      "where": "scripts/gm-panel.mjs:1253-1269 (kolejność: case line, Primary GM, Players, tabela akcji, dopiero potem nazwa kampanii, zegar, Skip the Eclipse, Dalej, kafelki); :1367 (PANEL_ROSTER = true)",
+      "evidence": "render z powieleniem wierszy do 16 uczniów i 15 graczy (model, nie prawdziwy świat): Glass 1920x1080 - widoczne ciało 897 px, zegar od y=1000, Dalej od y=1146, kafelki od y=1265; Glass 2560x1440 - widoczne 1245 px, Dalej od y=1322; Legacy 1920 - Dalej na y=776 z 932 px, kafelki na 872. Przy 4 uczniach Glass 1920: Dalej na y=506, ale kafelki 'The case' już pod krawędzią (scroll 1075 z 897).",
+      "repro": "GM, 16 uczniów, Stained Glass, 1920x1080: otworzyć panel GM-a i nie przewijać.",
+      "impact": "GM: przy każdym otwarciu panelu musi przewinąć, żeby zobaczyć porę dnia, linię 'Dalej' i kafelki. Lista Players (nowa w 1.2.130) powtarza to, co jest w tabeli akcji i w kolumnie Connection okna Uczniowie. Tabelę na górze zamówił właściciel (komentarz przy PANEL_ROSTER), więc to raczej kwestia kolejności niż usunięcia.",
+      "recommendation": "Zostawić zegar i Dalej nad tabelą albo zwinąć listę Players (np. 'Players 15/16 connected' z rozwinięciem), a 'connected' dopisać jako kolumnę tabeli akcji. Do decyzji właściciela.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "UX-04",
+      "title": "Historia powiadomień po polsku: przycisk 'Oznacz wszystkie jako przeczytane' wychodzi poza kartę",
+      "severity": "minor",
+      "area": "historia powiadomień (gracz i GM)",
+      "where": "lang/pl.json:9581 (markRead); okno notice-history-app.mjs, szerokość 420 px",
+      "evidence": "render PL: window-content 436/420 px (Glass), 596/420 px (Legacy) w 1920 i 2560; na zrzucie Legacy widać 'Oznacz wszystkie j' ucięte na krawędzi, w Glass 'OZNACZ WSZYSTKIE JAKO PRZECZYTANE' wystaje poza ramkę, a '1 nieprzeczytane powiadomienie' łamie się w trzy linie. W EN to samo okno mieści się.",
+      "repro": "Język modułu polski, mieć jedno nieprzeczytane powiadomienie, otworzyć historię powiadomień.",
+      "impact": "Gracz i GM grający po polsku: przycisk częściowo poza oknem i ściśnięty licznik; da się kliknąć, ale wygląda na zepsute.",
+      "recommendation": "Pozwolić przyciskowi przejść pod licznik (flex-wrap) albo skrócić napis (np. 'Oznacz jako przeczytane'); sprawdzić w obu motywach.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "UX-05",
+      "title": "Cele (zakładka Personal): przycisk mówi 'Refuse / Odmów', a stan i powiadomienia 'rejected / odrzucony'",
+      "severity": "minor",
+      "area": "słownictwo UI - cele graczy (nowe w 1.2.130)",
+      "where": "lang/en.json:6612 ('rejected'), :6631 ('reject': 'Refuse'), :6640-6646; lang/pl.json:7072 ('odrzucony'), :7091 ('Odmów'), :7102, :7104-7110; docs/glossary.json:993-1000 (refuse: PL 'Odmów', 'Odrzuć' zakazane w UI)",
+      "evidence": "GM naciska 'Refuse/Odmów', a gracz czyta 'Your report ... was rejected' / 'Twoje zgłoszenie odrzucono', stan 'rejected/odrzucony'. Dodatkowo PL '{gm} zaliczył cel' i '{gm} odrzucił zgłoszenie' używają męskiej formy przeszłej przy imieniu GM-a, a przewodnik stylu w takim miejscu przechodzi na czas teraźniejszy (docs/text-style.md PL17 i para N28 'GM odrzuca').",
+      "repro": "GM: Students -> Edit motives -> Refuse na zgłoszonym celu; gracz czyta powiadomienie i stan na zakładce Personal.",
+      "impact": "Gracz i GM: dwa słowa na jedną decyzję; w PL forma 'odrzucił' przy GM-ce. Drobne, ale to nowa funkcja i jeszcze tania do ujednolicenia.",
+      "recommendation": "Ujednolicić do glosariusza: 'refused / odmowa' w stanie i powiadomieniach; PL w czasie teraźniejszym ('{gm} zalicza...', 'GM odmawia...'). Do potwierdzenia z audytem tekstów.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "UX-06",
+      "title": "Kilka kafelków panelu GM-a nie ma rysunku w stylu motywu",
+      "severity": "nit",
+      "area": "spójność ikon",
+      "where": "scripts/gm-panel.mjs:526 (Motives, fa-bullseye), :326 (Settings, fa-sliders), :392 (Everybody in one voice room, fa-people-group); styles/pixel-icons.css (brak reguł dla tych trzech pod Stained Glass)",
+      "evidence": "grep w styles/pixel-icons.css: 0 reguł '[class*=\"drpg-\"] i.fa-bullseye|fa-sliders|fa-people-group' przy 3 dla każdego z pozostałych 16 ikon kafelków; render Legacy: kafelki Sound, Announcement i Motives bez ikony, gdy Students, Projects, Murder, Investigation, Class Trial mają swoje. Na stole w ich miejscu stanie wektorowy glif Font Awesome obok pikselowych.",
+      "repro": "Panel GM-a w Stained Glass: Right now -> Motives; Between sessions -> Settings; Diagnostics. W Legacy: Right now.",
+      "impact": "GM: drobna niespójność wizualna w najczęściej otwieranym oknie.",
+      "recommendation": "Dorysować trzy glify Glass (tools/glyphs.json) i sprawdzić, czy Legacy ma rysunki volume-high, bullhorn i bullseye.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "UX-07",
+      "title": "Wstęp okna Repairs mówi językiem konsoli",
+      "severity": "nit",
+      "area": "teksty UI",
+      "where": "lang/en.json:8249 (DRPG.Repair.intro)",
+      "evidence": "'Each button runs the console's own repair (game.drpg), asks first, and says what it did; the console stays the second road.' - nazwa obiektu API i metafora 'second road' w oknie dla GM-a.",
+      "repro": "Otworzyć Repairs.",
+      "impact": "GM bez programistycznego tła: niepotrzebny szum w oknie, którego używa w stresie.",
+      "recommendation": "Np. 'Each button fixes one stuck thing. It asks first and says what it did.'",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "UX-08",
+      "title": "Lista Players w panelu czyta się jak jedno zdanie bez przerwy",
+      "severity": "nit",
+      "area": "panel GM-a - czytelność",
+      "where": "scripts/gm-panel.mjs:1309-1312 (trzy spany oddzielone samą spacją)",
+      "evidence": "render: 'PlayerOne plays Aiko Hoshino connected' tym samym kolorem i krojem; stan nie jest oddzielony ani wyróżniony, gdy gracz jest połączony.",
+      "repro": "Otworzyć panel GM-a z połączonymi graczami.",
+      "impact": "GM: wolniejsze czytanie listy, szczególnie przy 16 graczach.",
+      "recommendation": "Oddzielić stan (np. ' - connected' albo kropka/kolumna) albo przenieść do tabeli akcji (UX-03).",
+      "confidence": "high",
+      "needsTable": true
+    },
+    {
+      "id": "UX-09",
+      "title": "Nagłówek 'Reinforced' w tabeli Investigation łamie się w środku słowa",
+      "severity": "nit",
+      "area": "okno Investigation",
+      "where": "lang/en.json:4018 (reinforcedColumn); tabela Remnants w investigation.mjs",
+      "evidence": "zrzut investigation-glass-1920: 'REINFORC / ED'; w PL Legacy detektor ucięć wskazuje też 'Reinforced' i 'Powiązany ze zbrodnią'.",
+      "repro": "Investigation -> Table -> Remnants, 1920x1080, Stained Glass.",
+      "impact": "GM: kosmetyka.",
+      "recommendation": "Dla tej kolumny min-width na długość słowa albo hyphens: manual.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "UX-10",
+      "title": "Zakładki komunikatora gracza 'Note' i 'My notes' brzmią prawie tak samo",
+      "severity": "nit",
+      "area": "komunikator gracza",
+      "where": "okno GM Chat gracza (messenger-app.mjs), zakładki Chat / Note / My notes",
+      "evidence": "render messenger-player: 'Note' to notatka dla GM-ów czytana przed sesją, 'My notes' to prywatne notatki tylko w tej przeglądarce; różnicę mówią dopiero podpowiedzi i tekst wewnątrz.",
+      "repro": "Gracz: otworzyć komunikator.",
+      "impact": "Gracz: łatwo wpisać prywatną myśl w notatkę, którą czytają GM-owie (albo odwrotnie). Treść zakładek ostrzega, więc ryzyko niewielkie.",
+      "recommendation": "Np. 'Note for the GMs' / 'Notatka dla GM-ów' i 'Only mine' / 'Tylko moje'.",
+      "confidence": "low",
+      "needsTable": false
+    },
+    {
+      "id": "UX-11",
+      "title": "W Legacy przyciski mają 17-19 px wysokości, a pola wyboru w Glass 22 px",
+      "severity": "nit",
+      "area": "dostępność - wielkość celów",
+      "where": "styles/danganronpa.css (Legacy, czcionka pikselowa), styles/stained-glass.css (checkboxy)",
+      "evidence": "render: w Legacy np. Map 54x17, Table 81x17, +/- 27x17, 'Add deduction' 159x19; w Glass pola wyboru 22x22 w 142 miejscach. WCAG 2.5.8 wymaga 24 px albo odstępu - odstępów nie mierzyłem. Bez arkusza Foundry, który może zmieniać wysokość przycisków.",
+      "repro": "Dowolne okno z przyciskami w Monokuma Legacy, 1920x1080.",
+      "impact": "GM i gracz z gorszą precyzją myszy, głównie w drugim motywie.",
+      "recommendation": "Sprawdzić przy stole; jeśli się potwierdzi, min-height 24px dla przycisków Legacy.",
+      "confidence": "low",
+      "needsTable": true
+    }
+  ]
+}
