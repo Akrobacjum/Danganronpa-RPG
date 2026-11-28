@@ -1,14 +1,185 @@
 {
  "chunk": "C-murder-2",
  "files": [
-  {"path":"scripts/eclipse.mjs","lines":1831,"readFully":true,"findings":3,"note":"miejsce scalania endEclipseNow sprawdzone (git diff 9a92dae9 18aa599c)"},
-  {"path":"scripts/body.mjs","lines":1423,"readFully":true,"findings":1,"note":"miejsce scalania discoverOnPrimary sprawdzone"},
-  {"path":"scripts/despair.mjs","lines":1436,"readFully":true,"findings":0,"note":""}
+  {
+   "path": "scripts/eclipse.mjs",
+   "lines": 1831,
+   "readFully": true,
+   "findings": 4,
+   "note": "miejsce scalania endEclipseNow: git diff 9a92dae9 18aa599c przeczytany; intencje T1 (EXP-PL-02 swiatla przed zegarem, D2-28 czekanie na otwarcie, DAY-04 wiersz do osadu, EXP-PL-07 zwrot akcji), T2/T1 DAY-03 (pokoj przez glownego, eclipse.judge) i T2b DAY-01 (giveBackMorningLine w galezi bez przesuwania) sa w kodzie; T4 tej funkcji nie zmieniala (LINE-T4-REPORT bez wzmianki). Konflikt intencji T1 (dlugie okno przed zegarem) x drugi GM / F5: C-murder-2-01 (czerwone). Plik urosl 1619 -> 1831 linii (C-murder-2-07)."
+  },
+  {
+   "path": "scripts/body.mjs",
+   "lines": 1423,
+   "readFully": true,
+   "findings": 1,
+   "note": "miejsce scalania discoverOnPrimary: E128 (drugi pelny GM przez glownego), T3 MURDER-07 (relayed refusal, say w runDiscovery), T1 MURDER-08/INV-06 (pytania u ogloszajacego, askedHere, announcer od nadawcy Foundry) - zachowane; zgubione tylko `by` (C-murder-2-03). MURDER-05 (okno u kazdego pelnego GM-a, pierwsza odpowiedz zamyka) przeczytane bez znaleziska."
+  },
+  {
+   "path": "scripts/despair.mjs",
+   "lines": 1436,
+   "readFully": true,
+   "findings": 0,
+   "note": ""
+  },
+  {
+   "path": "scripts/murder-ui.mjs",
+   "lines": 1083,
+   "readFully": true,
+   "findings": 2,
+   "note": ""
+  },
+  {
+   "path": "scripts/mastermind.mjs",
+   "lines": 893,
+   "readFully": true,
+   "findings": 0,
+   "note": "nit w komentarzu setFinalTrial wliczony do C-murder-2-06"
+  },
+  {
+   "path": "scripts/body-tile.mjs",
+   "lines": 546,
+   "readFully": true,
+   "findings": 0,
+   "note": ""
+  },
+  {
+   "path": "scripts/motives.mjs",
+   "lines": 603,
+   "readFully": true,
+   "findings": 0,
+   "note": "nit w komentarzu tooLong wliczony do C-murder-2-06; i18n kluczy z plural() sprawdzony (one/other, pl one/few/many/other), check parity zielony"
+  },
+  {
+   "path": "scripts/monokuma.mjs",
+   "lines": 435,
+   "readFully": true,
+   "findings": 0,
+   "note": ""
+  }
  ],
- "strengths": [],
+ "strengths": [
+  {
+   "title": "Pokwitowanie zaplaty deklaracji nigdy nie jedzie w pakiecie gracza",
+   "detail": "EXP-PL-07 dodal `receipt` do deklaracji Direct Murder, ale requestParkMurder przekazuje go tylko do lokalnej drogi GM-a, a sanitize akcji murder.park nie zna tego pola; writeParkedMurder normalizuje je do { grant: bool }. Zwrot akcji gracza idzie od GM-a (refundAction bez grant), wiec gracz nie moze sfalszowac zwrotu Burst.",
+   "evidence": "scripts/bridge-asks.mjs:1192-1197; scripts/bridge-table.mjs:576; scripts/eclipse.mjs:666-667, 1256-1265"
+  },
+  {
+   "title": "Pule Despair: jeden pisarz i rozliczenie dlugu jako czysta funkcja",
+   "detail": "Kazdy zapis trzech ustawien pul idzie przez serialWrite(DESPAIR_KEY) z ponownym pytaniem o glownego w kroku (HANDED), cena Call bierze sie w calosci albo wcale (spendableDespair w kroku), a rozliczenie dlugu (settlementOf) jest czyste, z marka pory dnia, ktora chroni przed podwojna zaplata po powrocie GM-a.",
+   "evidence": "scripts/despair.mjs:360-365, 788-803, 828-841"
+  },
+  {
+   "title": "Kopia motywow gracza wycinana czysta funkcja, bez autora i bez cudzych wierszy",
+   "detail": "copyRowsFor/copyRow wysylaja graczowi tylko wiersze jego postaci, bez pola `by`, bez ukrytych slow Monokuma Motive i bez Relationship Motive innego ucznia; odbior przyjmuje tylko od GM-a, adresowany (replyForMe) i dla wlasnych aktorow.",
+   "evidence": "scripts/motives.mjs:126-150, 514-549"
+  }
+ ],
  "findings": [
-  {"id":"C-murder-2-01","title":"Drugie 'Zakoncz Eclipse' w czasie, gdy swiatla czekaja na rzut otwarcia (D2-28): zegar idzie dwa razy (pora dnia przeskoczona), Eclipse konczy sie przy otwarciu wciaz w openingRoll, GM-owie dostaja 'druga deklaracja' dla otwartego morderstwa","severity":"major","area":"scalenie T1 (EXP-PL-02, D2-28, DAY-04) x T2 (dwoch GM-ow) - eclipse.mjs endEclipseNow / judgePendingMurders","where":"scripts/eclipse.mjs:421-607 (endEclipseNow bez straży 'konczy sie juz'), 1089-1106 (pierwszy krok liczy trwajacy incydent jako potwierdzony), 1192-1195 (galaz 'Opened already ... before a GM's reload'), 1218-1228 (awaitOpening)","evidence":"Czerwony odczyt: docs/dev/v2/audit-130/probes/C-murder-2/second-end.mjs (cluster.mjs, jeden GM naciska dwa razy; wynik w second-end.out.txt). Start: Eclipse przed 'noon', deklaracja Aiko (approved, trait body), Aiko i Botan sami w Dorm A, rzut p1 wstrzymany. Po pierwszym endEclipse: stage openingRoll, zegar morning+eclipse. Drugi endEclipse() zwraca true: zegar noon, eclipse false, incydent dalej openingRoll, GM-owie dostali 1 karte DRPG.Action.murderSecondDeclaration, wiersz deklaracji usuniety. Po zamknieciu incydentu pierwszy endEclipse konczy swoje i przesuwa zegar drugi raz: afternoon (noon przeskoczone). Linia zabojcy (murderRefused) i zwrot akcji nie zostaly zmierzone (wordsOf na p1 nie odczytal zawoalowanej karty: 0; akcje 2/2, zwrot nie ma gdzie wejsc) - wynikaja z czytania linii 1173-1183. Przyczyna z kodu: pierwszy krok liczy `confirmed = standing?.active ? 1 : 0` (l. 1090), wiec wiersz otwartego juz morderstwa (present===1) dostaje 'second' (l. 1106); galaz z l. 1193-1195, ktora mialaby czekac na otwarcie zamiast otwierac drugi raz, jest osiagalna tylko przy verdict 'open', czyli przy braku trwajacego incydentu - po przeladowaniu albo drugim nacisnieciu nigdy. LINE-T1-REPORT.md l. 292-298 pisze: 'Otwarcie sprzed przeladowania GM-a ... nie otwiera sie drugi raz, tylko jest czekane' i 'Nie zmierzone: przeladowanie GM-a w trakcie czekania i ponowne Zakoncz Eclipse (kod to obsluguje, test tego nie przechodzi)' - odczyt mowi, ze kod tego nie obsluguje.","repro":"1) Eclipse, deklaracja Direct Murder zabojcy z jedna osoba w pokoju, GM pozwala. 2) GM A: Zakoncz Eclipse; otwarcie przy swietle czeka na rzut gracza (awaitOpening, moze trwac minuty). 3) GM B (albo GM A po F5, albo drugi klik w chevron HUD - HUD dalej pokazuje 'End the Eclipse', a askReadiness zwraca round null przy incydencie przed Etapem 6) naciska Zakoncz Eclipse. 4) Drugi koniec: wiersz -> 'second', zabojca dostaje 'odmowa' i zwrot akcji, GM-owie 'druga deklaracja', zegar przesuwa sie z otwarciem w toku (wbrew D2-28). 5) Gdy rzut wyladuje, pierwszy koniec wola advance() i zegar idzie drugi raz.","impact":"Przeskoczona pora dnia (podwojny advanceTimeOfDay z kartami i dzwiekiem), zabojca z otwartym morderstwem slyszy 'GM nie pozwolil' i dostaje akcje z powrotem, GM-owie dostaja falszywa 'druga deklaracje'; po F5 GM-a w czasie czekania (realne - czekanie trwa do rzutu gracza) to samo przy kolejnym Zakoncz. Lamie D2-28 ('swiatla czekaja na rzut') i DAY-04.","recommendation":"W pierwszym kroku traktowac trwajacy incydent tego zabojcy z atLights===true (a takze wiersz z zapisanym verdict 'open' i lightsMark) jako 'open' zamiast 'second' - wtedy galaz z l. 1193 zadziala. Dodatkowo straz 'konczenie Eclipse w toku' (stan w settings/clock widoczny dla wszystkich GM-ow albo odmowa na glownym), zeby drugi endEclipseNow nie startowal, i moveTheClock odporny na isEclipse()===false (nie przesuwac zegara, gdy Eclipse juz zakonczony). Test tier 2: przeladowanie/drugi koniec w trakcie awaitOpening.","confidence":"high","needsTable":false,"verified":"red","refutationTried":"Szukalem strazy: endEclipse/endEclipseNow sprawdzaja tylko isEclipse(); boundary.mjs toggleEclipse -> askReadiness: przy incydencie przed Etapem 6 runda jest null i close() zwraca true (boundary.mjs 362-376, 527); advanceTimeOfDay nie sprawdza Eclipse (clock.mjs 383-423). Tier 2 'T1 DAY-04 ... reload at the lights' question' mierzy przeladowanie w pierwszym kroku, nie w awaitOpening. Probe zrobil to na jednym GM-ie; z dwoma GM-ami droga ta sama (judgePendingMurders czyta murderState i magazyn na kazdym GM-ie)."},
-  {"id":"C-murder-2-02","title":"Wiersze deklaracji innego Eclipse i wiersze zgubione przy ready nie zamykaja swoich kart GM-a (REFR-64 cofniete dla tych drog)","severity":"minor","area":"eclipse.mjs judgePendingMurders / sweepLostDeclarations","where":"scripts/eclipse.mjs:1081-1083, 1209, 1273-1285, 1294-1314","evidence":"Z czytania i diffu 9a92dae9..18aa599c: przed scaleniem `settleDeclarationCards(held)` zamykalo karty wszystkich wierszy, takze innego Eclipse ('held'). Teraz loseDeclaration dla 'others' nie zamyka karty, a koncowe settleDeclarationCards(Object.keys(all)) obejmuje tylko wiersze tego Eclipse; sweepLostDeclarations (l. 1294) tez nie zamyka kart. Brak proby.","repro":"Deklaracja w Eclipse X, Eclipse X konczy sie na GM-ie bez wiersza (albo reset sezonu), karta 'Allow/Refuse' zostaje w logu GM-ow; nastepne swiatla (albo ready glownego) gubia wiersz, karta zostaje z przyciskami; klik daje murderNotParked.","impact":"Martwa karta z przyciskami do konca sesji (to, co REFR-64 naprawial).","recommendation":"Wolac settleDeclarationCards dla kluczy zgubionych w loseDeclaration (albo raz na koncu dla [...others, ...ids]) i w sweepLostDeclarations.","confidence":"medium","needsTable":false,"verified":"read","refutationTried":"Sprawdzilem, czy loseDeclaration albo jego wywolujacy zamyka karte - nie; settleDeclarationCards ma jedno wywolanie w pliku (l. 1209)."},
-  {"id":"C-murder-2-03","title":"Ogloszenie ciala z okna 'Uczniowie znalezli cialo' na drugim pelnym GM-ie gubi `by: \"witnesses\"` - stempel odkrycia zapisuje 'gm'","severity":"minor","area":"scalenie T1 MURDER-05 x E128/T3 - body.mjs discoverOnPrimary","where":"scripts/body.mjs:179-182, 1106; scripts/bridge-runs-records.mjs:815-816; scripts/bridge-table.mjs:1208-1209","evidence":"Z czytania: od MURDER-05 okno odpowiada kazdy pelny GM (answersBodyPrompt bez primaryId, l. 968); 'Announce' na drugim GM-ie wola discoverBody({..., by: 'witnesses'}) -> sentToPrimary -> discoverOnPrimary, ktory wysyla tylko { room, victimId, sceneId } (sanitize w bridge-table.mjs tez tylko te pola), a handleBodyDiscover nie podaje `by`, wiec runDiscovery na glownym bierze domyslne 'gm' (l. 248) i tak zapisuje stempel (settings.mjs:835 opisuje pole 'witnesses' / 'gm') i payload haka drpgBodyAnnounced (l. 611). Lokalna droga `local` (l. 182) tez gubi by i say, ale biegnie tylko na glownym (bridge-guards.mjs:2008). Brak proby.","repro":"Dwa pelne GM-y, dwoch uczniow wchodzi na cialo, okno u obu; GM drugi klika Ogloszenie. Stempel bodiesFound: by 'gm'.","impact":"Niezgodny zapis w swiecie (kto wywolal odkrycie); dzis czytany tylko przez log i payload haka - brak skutku w regulach, ktory znalazlem.","recommendation":"Przeniesc `by` (as.oneOf('gm','witnesses')) w pakiecie body.discover i przekazac w handleBodyDiscover, albo zapisac w komentarzu settings.mjs, ze drugi GM zawsze daje 'gm'.","confidence":"high","needsTable":false,"verified":"read","refutationTried":"Grep po '\"witnesses\"' i czytelnikach `.by` stempla: tylko log (body.mjs:547) i payload (611); zaden test nie czyta by przy drodze drugiego GM-a (nie szukalem w calym tier 2)."}
+  {
+   "id": "C-murder-2-01",
+   "title": "Drugie 'Zakoncz Eclipse' w czasie, gdy swiatla czekaja na rzut otwarcia (D2-28): zegar idzie dwa razy (pora dnia przeskoczona), Eclipse konczy sie przy otwarciu wciaz w openingRoll, GM-owie dostaja 'druga deklaracja' dla otwartego morderstwa",
+   "severity": "major",
+   "area": "scalenie T1 (EXP-PL-02, D2-28, DAY-04) x T2 (dwoch GM-ow) - eclipse.mjs endEclipseNow / judgePendingMurders",
+   "where": "scripts/eclipse.mjs:421-607 (endEclipseNow bez straży 'konczy sie juz'), 1089-1106 (pierwszy krok liczy trwajacy incydent jako potwierdzony), 1192-1195 (galaz 'Opened already ... before a GM's reload'), 1218-1228 (awaitOpening)",
+   "evidence": "Czerwony odczyt: docs/dev/v2/audit-130/probes/C-murder-2/second-end.mjs (cluster.mjs, jeden GM naciska dwa razy; wynik w second-end.out.txt). Start: Eclipse przed 'noon', deklaracja Aiko (approved, trait body), Aiko i Botan sami w Dorm A, rzut p1 wstrzymany. Po pierwszym endEclipse: stage openingRoll, zegar morning+eclipse. Drugi endEclipse() zwraca true: zegar noon, eclipse false, incydent dalej openingRoll, GM-owie dostali 1 karte DRPG.Action.murderSecondDeclaration, wiersz deklaracji usuniety. Po zamknieciu incydentu pierwszy endEclipse konczy swoje i przesuwa zegar drugi raz: afternoon (noon przeskoczone). Linia zabojcy (murderRefused) i zwrot akcji nie zostaly zmierzone (wordsOf na p1 nie odczytal zawoalowanej karty: 0; akcje 2/2, zwrot nie ma gdzie wejsc) - wynikaja z czytania linii 1173-1183. Przyczyna z kodu: pierwszy krok liczy `confirmed = standing?.active ? 1 : 0` (l. 1090), wiec wiersz otwartego juz morderstwa (present===1) dostaje 'second' (l. 1106); galaz z l. 1193-1195, ktora mialaby czekac na otwarcie zamiast otwierac drugi raz, jest osiagalna tylko przy verdict 'open', czyli przy braku trwajacego incydentu - po przeladowaniu albo drugim nacisnieciu nigdy. LINE-T1-REPORT.md l. 292-298 pisze: 'Otwarcie sprzed przeladowania GM-a ... nie otwiera sie drugi raz, tylko jest czekane' i 'Nie zmierzone: przeladowanie GM-a w trakcie czekania i ponowne Zakoncz Eclipse (kod to obsluguje, test tego nie przechodzi)' - odczyt mowi, ze kod tego nie obsluguje.",
+   "repro": "1) Eclipse, deklaracja Direct Murder zabojcy z jedna osoba w pokoju, GM pozwala. 2) GM A: Zakoncz Eclipse; otwarcie przy swietle czeka na rzut gracza (awaitOpening, moze trwac minuty). 3) GM B (albo GM A po F5, albo drugi klik w chevron HUD - HUD dalej pokazuje 'End the Eclipse', a askReadiness zwraca round null przy incydencie przed Etapem 6) naciska Zakoncz Eclipse. 4) Drugi koniec: wiersz -> 'second', zabojca dostaje 'odmowa' i zwrot akcji, GM-owie 'druga deklaracja', zegar przesuwa sie z otwarciem w toku (wbrew D2-28). 5) Gdy rzut wyladuje, pierwszy koniec wola advance() i zegar idzie drugi raz.",
+   "impact": "Przeskoczona pora dnia (podwojny advanceTimeOfDay z kartami i dzwiekiem), zabojca z otwartym morderstwem slyszy 'GM nie pozwolil' i dostaje akcje z powrotem, GM-owie dostaja falszywa 'druga deklaracje'; po F5 GM-a w czasie czekania (realne - czekanie trwa do rzutu gracza) to samo przy kolejnym Zakoncz. Lamie D2-28 ('swiatla czekaja na rzut') i DAY-04.",
+   "recommendation": "W pierwszym kroku traktowac trwajacy incydent tego zabojcy z atLights===true (a takze wiersz z zapisanym verdict 'open' i lightsMark) jako 'open' zamiast 'second' - wtedy galaz z l. 1193 zadziala. Dodatkowo straz 'konczenie Eclipse w toku' (stan w settings/clock widoczny dla wszystkich GM-ow albo odmowa na glownym), zeby drugi endEclipseNow nie startowal, i moveTheClock odporny na isEclipse()===false (nie przesuwac zegara, gdy Eclipse juz zakonczony). Test tier 2: przeladowanie/drugi koniec w trakcie awaitOpening.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "red",
+   "refutationTried": "Szukalem strazy: endEclipse/endEclipseNow sprawdzaja tylko isEclipse(); boundary.mjs toggleEclipse -> askReadiness: przy incydencie przed Etapem 6 runda jest null i close() zwraca true (boundary.mjs 362-376, 527); advanceTimeOfDay nie sprawdza Eclipse (clock.mjs 383-423). Tier 2 'T1 DAY-04 ... reload at the lights' question' mierzy przeladowanie w pierwszym kroku, nie w awaitOpening. Probe zrobil to na jednym GM-ie; z dwoma GM-ami droga ta sama (judgePendingMurders czyta murderState i magazyn na kazdym GM-ie)."
+  },
+  {
+   "id": "C-murder-2-02",
+   "title": "Wiersze deklaracji innego Eclipse i wiersze zgubione przy ready nie zamykaja swoich kart GM-a (REFR-64 cofniete dla tych drog)",
+   "severity": "minor",
+   "area": "eclipse.mjs judgePendingMurders / sweepLostDeclarations",
+   "where": "scripts/eclipse.mjs:1081-1083, 1209, 1273-1285, 1294-1314",
+   "evidence": "Z czytania i diffu 9a92dae9..18aa599c: przed scaleniem `settleDeclarationCards(held)` zamykalo karty wszystkich wierszy, takze innego Eclipse ('held'). Teraz loseDeclaration dla 'others' nie zamyka karty, a koncowe settleDeclarationCards(Object.keys(all)) obejmuje tylko wiersze tego Eclipse; sweepLostDeclarations (l. 1294) tez nie zamyka kart. Brak proby.",
+   "repro": "Deklaracja w Eclipse X, Eclipse X konczy sie na GM-ie bez wiersza (albo reset sezonu), karta 'Allow/Refuse' zostaje w logu GM-ow; nastepne swiatla (albo ready glownego) gubia wiersz, karta zostaje z przyciskami; klik daje murderNotParked.",
+   "impact": "Martwa karta z przyciskami do konca sesji (to, co REFR-64 naprawial).",
+   "recommendation": "Wolac settleDeclarationCards dla kluczy zgubionych w loseDeclaration (albo raz na koncu dla [...others, ...ids]) i w sweepLostDeclarations.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy loseDeclaration albo jego wywolujacy zamyka karte - nie; settleDeclarationCards ma jedno wywolanie w pliku (l. 1209)."
+  },
+  {
+   "id": "C-murder-2-03",
+   "title": "Ogloszenie ciala z okna 'Uczniowie znalezli cialo' na drugim pelnym GM-ie gubi `by: \"witnesses\"` - stempel odkrycia zapisuje 'gm'",
+   "severity": "minor",
+   "area": "scalenie T1 MURDER-05 x E128/T3 - body.mjs discoverOnPrimary",
+   "where": "scripts/body.mjs:179-182, 1106; scripts/bridge-runs-records.mjs:815-816; scripts/bridge-table.mjs:1208-1209",
+   "evidence": "Z czytania: od MURDER-05 okno odpowiada kazdy pelny GM (answersBodyPrompt bez primaryId, l. 968); 'Announce' na drugim GM-ie wola discoverBody({..., by: 'witnesses'}) -> sentToPrimary -> discoverOnPrimary, ktory wysyla tylko { room, victimId, sceneId } (sanitize w bridge-table.mjs tez tylko te pola), a handleBodyDiscover nie podaje `by`, wiec runDiscovery na glownym bierze domyslne 'gm' (l. 248) i tak zapisuje stempel (settings.mjs:835 opisuje pole 'witnesses' / 'gm') i payload haka drpgBodyAnnounced (l. 611). Lokalna droga `local` (l. 182) tez gubi by i say, ale biegnie tylko na glownym (bridge-guards.mjs:2008). Brak proby.",
+   "repro": "Dwa pelne GM-y, dwoch uczniow wchodzi na cialo, okno u obu; GM drugi klika Ogloszenie. Stempel bodiesFound: by 'gm'.",
+   "impact": "Niezgodny zapis w swiecie (kto wywolal odkrycie); dzis czytany tylko przez log i payload haka - brak skutku w regulach, ktory znalazlem.",
+   "recommendation": "Przeniesc `by` (as.oneOf('gm','witnesses')) w pakiecie body.discover i przekazac w handleBodyDiscover, albo zapisac w komentarzu settings.mjs, ze drugi GM zawsze daje 'gm'.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Grep po '\"witnesses\"' i czytelnikach `.by` stempla: tylko log (body.mjs:547) i payload (611); zaden test nie czyta by przy drodze drugiego GM-a (nie szukalem w calym tier 2)."
+  },
+  {
+   "id": "C-murder-2-04",
+   "title": "Komentarz askAtTheLights mowi, ze okno pyta po wszystkim innym, co robi koniec Eclipse - od T1 pyta przed zegarem",
+   "severity": "minor",
+   "area": "komentarz niezgodny z kodem - eclipse.mjs",
+   "where": "scripts/eclipse.mjs:1316-1323",
+   "evidence": "Z czytania: komentarz 'It BLOCKS the end of the Eclipse ... everything else `endEclipse` does has already happened by the time this runs'. Od 2.0 line T1 EXP-PL-02 askAtTheLights jest wolane w pierwszym kroku judgePendingMurders (l. 1112), przed veil, otwarciami i moveTheClock (l. 1126-1138) - zegar, karta pory dnia i reszta jeszcze sie nie wydarzyly. Komentarz judgePendingMurders (l. 1038-1046) i endEclipseNow (l. 454-470) mowia to poprawnie.",
+   "repro": "-",
+   "impact": "Czytelnik zalozy stara kolejnosc (zegar przed oknem) - w repo, gdzie komentarze sa zrodlem prawdy.",
+   "recommendation": "Przepisac akapit: okno pyta w pierwszym kroku, gdy Eclipse wciaz trwa; blokuje swiatla, nie 'koniec po wszystkim'.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy askAtTheLights ma inne wywolanie po zegarze - jedno, l. 1112, w pierwszym kroku."
+  },
+  {
+   "id": "C-murder-2-05",
+   "title": "Naglowek murder-ui.mjs nieprawdziwy po T1: 'listens to no socket and sends nothing' i 'exports nothing that murder.mjs did not'; martwy przycisk Silence now",
+   "severity": "minor",
+   "area": "komentarz niezgodny z kodem / martwy kod - murder-ui.mjs",
+   "where": "scripts/murder-ui.mjs:12-13, 26, 611-632, 705-707, 847-851, 940-943",
+   "evidence": "Z czytania: noteParticipantLeft (MURDER-06) wysyla whisperToGms z gmPopup i pisze stan incydentu (writeState({ openingThrower: null })); plik eksportuje 13 nazw (grep '^export'), murder.mjs reeksportuje 3 (murder.mjs:41). Od MURDER-03 `silenceNow = () => false`, wiec galaz `silence` w incidentButtons i `action === \"silence\"` w openIncidentTracker oraz import silenceDeadNow sa nieosiagalne z trackera (komentarz l. 847-849 mowi, ze silenceDeadNow zostaje jako API).",
+   "repro": "-",
+   "impact": "Naglowek wprowadza w blad co do tego, czy plik pisze/wysyla (wazne przy analizie dwoch GM-ow); martwa galaz utrzymywana bez celu.",
+   "recommendation": "Poprawic naglowek (wysyla karty GM-ow i czysci openingThrower z hooka userConnected; eksportuje funkcje dla suite'u i gm-bridge.mjs); usunac galaz Silence now z trackera albo oznaczyc jako zachowana celowo.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Grep 'murder-ui' w murder.mjs - 3 nazwy; noteParticipantLeft wolane z gm-bridge.mjs userConnected (komentarz l. 605)."
+  },
+  {
+   "id": "C-murder-2-06",
+   "title": "Drobne komentarze niezgodne z kodem: tooLong 'in characters' liczy bajty; setFinalTrial 'Announces to the table' nic nie oglasza",
+   "severity": "nit",
+   "area": "komentarze",
+   "where": "scripts/motives.mjs:218-221; scripts/mastermind.mjs:885-889",
+   "evidence": "Z czytania: tooLong porownuje new Blob([...]).size z MOTIVES.maxBytes (bajty UTF-8, polskie litery licza sie podwojnie); setFinalTrial tylko setClock({ finalTrial }), oglasza toggleFinalTrialFlag (l. 480-486).",
+   "repro": "-",
+   "impact": "Kosmetyka; limit dla polskiego tekstu jest mniej wiecej o polowe nizszy niz sugeruje 'characters'.",
+   "recommendation": "'in bytes' w motives.mjs; usunac 'Announces to the table' z setFinalTrial.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "-"
+  },
+  {
+   "id": "C-murder-2-07",
+   "title": "eclipse.mjs urosl w 1.2.130 z 1619 do 1831 linii, ponad 1750 akceptowane przez wlasciciela dla duzych plikow; check lengths go nie obejmuje",
+   "severity": "nit",
+   "area": "dlugosc pliku",
+   "where": "scripts/eclipse.mjs (1831 linii)",
+   "evidence": "wc -l: 1831; git show 9a92dae9:scripts/eclipse.mjs | wc -l: 1619. node tools/check.mjs lengths: zielony, czyta tylko 75 plikow podzialu fal 2 i 3 (eclipse.mjs nie jest wsrod nich).",
+   "repro": "-",
+   "impact": "Niepewne, czy limit 1750 dotyczy plikow spoza fal podzialu - zgloszone do decyzji koordynatora.",
+   "recommendation": "Rozwazyc wydzielenie osadu swiatel (judgePendingMurders, standings*, lose/sweep, awaitOpening) do osobnego pliku albo dopisac wyjatek.",
+   "confidence": "low",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem zakres check lengths - nie obejmuje eclipse.mjs."
+  }
  ]
 }

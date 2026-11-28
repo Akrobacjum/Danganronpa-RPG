@@ -1,0 +1,7 @@
+{"chunk":"H-world-6","files":[
+{"path":"scripts/projects-secrecy.mjs","lines":737,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/fog-diagnostics.mjs","lines":907,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/room-tile.mjs","lines":794,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/passages.mjs","lines":655,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/rooms.mjs","lines":670,"readFully":true,"findings":0,"note":"w toku"}
+],"strengths":[],"findings":[]}
