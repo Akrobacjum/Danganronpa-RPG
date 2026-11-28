@@ -185,7 +185,7 @@ export async function run(api) {
     await settle(1000);
 
     /* ------------------------------------------------------------- TRIAL-04 */
-    phase("TRIAL-04 a second GM's reset of the season, run on the primary");
+    phase("TRIAL-04 a second GM's reset of the season, run on the primary", { flow: "season-reset-second-gm" });
     const recordWas = await gm.eval(`return foundry.utils.deepClone(game.settings.get("${MOD}", "seasonReset") ?? {});`);
     const t4Mark = await toastMark(gm2);
     const reset4 = await gm2.eval(`const S = ${imp("season-setup.mjs")};
@@ -398,7 +398,7 @@ export async function run(api) {
     await settle(800);
 
     /* ----------------------------------------------------------------- INV-12 */
-    phase("INV-12 an Observe the primary never answered");
+    phase("INV-12 an Observe the primary never answered", { flow: "resolve-lost" });
     // gm drops every observe.resolve packet, as a primary gone before it answered; p1 sweeps the room with Aiko.
     const unresolved12 = await p1.eval(`return game.i18n.localize("DRPG.Observe.unresolved");`);
     await gm.eval(`const list = game.socket._handlers.get("module.${MOD}") ?? [];
