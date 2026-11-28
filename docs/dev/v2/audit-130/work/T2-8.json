@@ -1,1 +1,91 @@
-{"chunk":"T2-8","files":[{"path":"scripts/tests-tier2.mjs","lines":"67849-76892","readFully":false,"findings":0,"note":"w toku; przeczytane do 68343"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T2-8",
+ "files": [
+  {
+   "path": "scripts/tests-tier2.mjs",
+   "lines": "67849-76935",
+   "readFully": true,
+   "findings": 4,
+   "note": "Porcja 67853-76892; zaczeta od poczatku testu na 67849 i doczytana do konca testu konczacego sie na 76935. Okolo 130 testow tier 2: relay/forged/rewrite (E33), cialo i odkrycie (E11), pokoje wieloczesciowe, sceny i pietra (E12), sala sadowa (E13). Sprzatanie: kazdy test oddaje DialogV2.wait/confirm przez getOwnPropertyDescriptor, usuwa swoje sceny/aktorow/wiadomosci w finally; reszte (ustawienia, zegar, sklepy GM) bierze restore() runnera (tests.mjs 556-604), ktory porownuje worldDump i zglasza 'restore left' jako FAIL - nie znalazlem testu, ktory zostawia stan poza dumpem w sposob, ktorego runner by nie zlapal."
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Warunki wstepne mierza, ze test cos mierzy",
+   "detail": "Prawie kazdy test sprawdza must(...) 'this would measure nothing' na stanie, od ktorego zalezy asercja: ze kamera naprawde przeszla na scene testu, ze punkt odeslania nie lezy w recentPositions tokena (inaczej send-back bylby honorowany), ze zywy wiersz zostal usuniety przed skanem, ze przedmiot stoi poza znacznikiem GM.",
+   "evidence": "scripts/tests-tier2.mjs:73490, 74047, 75955-75958, 67939-67940, 68905"
+  },
+  {
+   "title": "Pulapka mierzona po polu firedAt, a liczba uzbrojonych w asercji",
+   "detail": "Test 'a trap springs only in its room on its own scene' czyta firedAt pulapki zamiast liczyc wiadomosci i wpisuje `armed` do porownania, wiec piata pulapka (E80) nie moze po cichu nie byc uzbrojona.",
+   "evidence": "scripts/tests-tier2.mjs:75399-75408, 75437"
+  },
+  {
+   "title": "Komunikat porazki nazywa czesci, ktore sie roznia",
+   "detail": "Test E89 C7 wylicza klucze odczytu rozne od oczekiwanych i wpisuje je do komunikatu equal, wiec czerwony wynik od razu mowi, ktory z siedmiu pokoi jest zly.",
+   "evidence": "scripts/tests-tier2.mjs:72622-72624"
+  }
+ ],
+ "findings": [
+  {
+   "id": "T2-8-01",
+   "title": "Nazwa i komentarz testu 'a GM who is not the primary announces no body and is told whose it is' mowia odwrotnie niz asercja (od E128 oczekuje 0 komunikatow)",
+   "severity": "minor",
+   "area": "testy / komentarz niezgodny z kodem",
+   "where": "scripts/tests-tier2.mjs:70265-70371; scripts/body.mjs:205-215",
+   "evidence": "Asercja 70368 oczekuje warned.filter(line => line.includes(other.name)).length === 0, a nota 70362-70367 mowi, ze od E128 drugi pelny GM przekazuje ogloszenie do glownego (body.mjs sentToPrimary, 165/175) i 'nobody is told the announcement is the primary's'. Nazwa testu nadal obiecuje 'is told whose it is', a naglowek 70267-70281 opisuje stan sprzed E128 ('how often this GM was told the primary's name'). Komentarz w body.mjs:205-215 ('another GM is told whose the announcement is. Refused rather than sent on to the primary') takze opisuje stary projekt i wskazuje ten test z nazwy - podczas gdy discoverBody na 165 wysyla do glownego.",
+   "repro": "Przeczytac 70265 (nazwa), 70368 (oczekiwane 0) i body.mjs:162-176 wobec 205-215.",
+   "impact": "Ktos szukajacy testu na 'drugi GM dostaje komunikat, czyje to ogloszenie' znajdzie test, ktory pilnuje czegos przeciwnego; komentarz w body.mjs klamie o zachowaniu dla pelnego GM-a. Sam pomiar jest prawdziwy (nic nie stemplowane lokalnie, druga polowa na glownym czyta stempel).",
+   "recommendation": "Zmienic nazwe (np. '... announces no body on its own browser and relays it') i naglowek testu; poprawic komentarz body.mjs:205-215, zostawiajac zdanie o Assistant GM (discoveryHere). Nazwa testu jest kluczem w skip-baseline i --only - przy zmianie poprawic odwolania (body.mjs:215).",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy nota E128 w tescie nie zastepuje naglowka (zastepuje tylko czesciowo, nazwa zostala) i czy body.mjs ma nowszy komentarz obok (ma, 170-174, ale stary na 205-215 nie zostal zmieniony)."
+  },
+  {
+   "id": "T2-8-02",
+   "title": "'the dead channel opens when the body is found': polowa asercji jest stala (deathVoiceGone zawsze true od T1 MURDER-03), a nazwa i naglowek obiecuja zaleznosc od odkrycia ciala",
+   "severity": "minor",
+   "area": "testy / test mierzacy mniej niz obiecuje",
+   "where": "scripts/tests-tier2.mjs:69201-69247; scripts/voice.mjs:1292-1302",
+   "evidence": "voice.mjs deathVoiceGone przy hydrated: true zwraca bezwarunkowo true (1301). Test podaje facts z hydrated: true (69219), wiec drugi element kazdego odczytu jest stala; oczekiwane [[false, true], [true, true]] (69234). Jedyna zmienna to deathAnnounced. Naglowek (69203-69210) nadal mowi 'keeps its voice in the room until something makes it known' i 'the discovery is the only thing that changes between the two readings', a nazwa - ze kanal otwiera sie przy znalezieniu ciala; tylko jednolinijkowa nota 69233 mowi o zmianie.",
+   "repro": "Z czytania voice.mjs:1292-1302: przy hydrated: true funkcja nie czyta facts, wiec druga pozycja odczytu 'before' i 'after' jest true niezaleznie od odkrycia; zmienia sie tylko deathAnnounced. Mutanta nie uruchamialem.",
+   "impact": "Test wyglada na straznika 'glos zmarlego wraca po odkryciu', a mierzy tylko deathAnnounced. Regresja, w ktorej deathVoiceGone znow zalezy od odkrycia, zostalaby zlapana (before stanie sie false), ale nazwa wprowadza w blad co do tego, co modul robi.",
+   "recommendation": "Przemianowac na test deathAnnounced ('a found body makes a kept death known') i opisac deathVoiceGone jako stale true od smierci, albo przeniesc pozycje voice do testu MURDER-03.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem gałąź hydrated:false w deathVoiceGone (1295) - test jej nie uzywa; nie ma innej sciezki zaleznej od facts."
+  },
+  {
+   "id": "T2-8-03",
+   "title": "Dwa testy pulapek 'alone' uznaja za wypalenie pulapki dowolna nowa wiadomosc na czacie, a nie firedAt",
+   "severity": "minor",
+   "area": "testy / slaby pomiar",
+   "where": "scripts/tests-tier2.mjs:75154-75164 (a trap that waits for somebody alone counts the room on the scene the crossing happened on), 75968-75970 (a student a send-back put in a room past the rules keeps no trap ... quiet)",
+   "evidence": "fires/spoke = until(() => game.messages.size > count, 3000). Oczekiwane 'true' (75181 dwa razy, 75998 raz) spelnia kazda wiadomosc, ktora wpadnie w ciagu 3 s - takze opozniony digest sladow albo karta postepu projektu pulapki (count brany po addProgress + settle). Gdy pulapka nie wypali, until(armed === 0) w 75159 tylko wygasa bez asercji i test dalej zwraca true. Ten sam plik w tescie 75340 mierzy to dokladnie: P.secretsOf(id).trigger.firedAt (75400).",
+   "repro": "Z czytania: mutant, ktory nie wypala pulapki, a modul w tym czasie wysyla inna wiadomosc, daje zielony wynik. Kontrola 'together' (oczekiwane false) w 75166 ogranicza ryzyko w pierwszym tescie, w drugim kontroli nie ma.",
+   "impact": "Test bezpieczenstwa (E12 r1-G4, r2-H3: kto liczy sie jako sam w pokoju) moze przejsc, nie mierzac pulapki; ryzyko zalezne od tla wiadomosci, nie zmierzone.",
+   "recommendation": "Mierzyc jak w 75399-75408: Boolean(P.secretsOf(made.id).trigger?.firedAt), i asercja na armed po rearm.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Szukalem kontroli negatywnej: w pierwszym tescie jest (together=false), co pokazuje, ze w tym stanie zwykle nie ma obcych wiadomosci; w drugim (75884) brak. Nie uruchamialem mutanta (wymagalby kopii modulu i przebiegu tier 2; waga minor)."
+  },
+  {
+   "id": "T2-8-04",
+   "title": "'the scan at ready ages a forged message by Foundry's creation stamp' nie sprawdza, ze timestamp zostal cofniety - na prawdziwym Foundry moze nic nie mierzyc",
+   "severity": "minor",
+   "area": "testy / pomiar zalezny od srodowiska bez straznika",
+   "where": "scripts/tests-tier2.mjs:68065-68109",
+   "evidence": "Test tworzy wiadomosc z timestamp: from - 2 dni (68090-68091) i sprawdza tylko, ze _stats.createdTime jest liczba (68095). Komentarz 68071-68074 sam mowi, ze serwer, ktory nadpisze timestamp, 'traces the message either way' - wtedy sheet-audit.mjs:2770 przeszedlby takze ze stara logika (czytanie timestamp). Harness zachowuje timestamp klienta (cluster.mjs applyOp), wiec tam test mierzy; local gate uruchamia tier 2 na prawdziwym v14, gdzie to LIVE-E33-10 i nie jest sprawdzone.",
+   "repro": "Na serwerze, ktory przepisuje timestamp na czas serwera: przywrocic w sheet-audit.mjs:2770 odczyt message.timestamp - test nadal zielony.",
+   "impact": "Zielony wynik w local gate moze nie byc pomiarem poprawki r2-G1 (m2); zasada 'measure, then say' z CLAUDE.md.",
+   "recommendation": "Dodac must(Number(message.timestamp) < from - 24 * 60 * 60_000, 'the server rewrote the timestamp - this would measure nothing') albo probe env.* w kicie i needs().",
+   "confidence": "high",
+   "needsTable": true,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, ze traceForgedAtReady czyta createdTime ?? timestamp (sheet-audit.mjs:2770) i ze test nie ma must na timestamp; komentarz potwierdza swiadomosc ograniczenia, ale test nie zglasza go jako skip."
+  }
+ ]
+}
