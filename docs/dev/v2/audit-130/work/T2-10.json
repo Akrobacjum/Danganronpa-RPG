@@ -1,1 +1,53 @@
-{"chunk":"T2-10","files":[{"path":"scripts/tests-tier2.mjs","lines":"85286-94428","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T2-10",
+ "files": [
+  {"path": "scripts/tests-tier2.mjs", "lines": "85286-94428", "readFully": true, "findings": 3,
+   "note": "Porcja 85363-94386; czytane od poczatku testu E14-T7 'one creative ruling at a time' (85286) do konca E101-T12 (94428), ktory zaczyna sie w linii 94386. 76 testow tier 2. Sprzatanie: kazdy test ma wlasny finally; dodatkowo runner (tests.mjs 560-600) po kazdym scenariuszu robi endMurder + restore(snapshot) - usuwa obce wiadomosci, dokumenty, slady (snap.remnants), przywraca wszystkie ustawienia modulu i flagi/zasoby obsady - i porownuje worldDump, wiec przecieki do swiata wychodza jako osobny FAIL. Stan w pamieci (wiersze COMPLETION_EFFECTS, game.users.set stand-in, socket.emit, DialogV2.wait, game.settings.set, OVERFLOW, Element.prototype.animate, Array.prototype.find) jest w kazdym przeczytanym tescie zdejmowany w finally."}
+ ],
+ "strengths": [
+  {"title": "Kotwice 'this would measure nothing' przed odczytem",
+   "detail": "Prawie kazdy test sprawdza must() ze fixture naprawde stoi, zanim zmierzy wynik: np. trzy karty Works musza byc wyslane, zanim test naciska przyciski; przy sfalszowanych pakietach E36-T5 must(!P.canSee(hidden, player)), zeby odmowa 'cannotSee' nie byla trywialna; E15-T6 kontrola 'alive with every mark' przed smiercia.",
+   "evidence": "scripts/tests-tier2.mjs:85355, 87065, 88589"},
+  {"title": "Deterministyczne testy kolejki i wyscigow",
+   "detail": "Testy E36/E17 trzymaja klucz serialWrite otwarty bramka (gate) i czytaja stan 'while held' i 'after', a drugiego GM-a sadza w game.users (standInUser, sorts first/last), przechwytuja socket.emit i sami osadzaja pakiety jako primary - rozstrzyga to kolejnosc i jednego pisarza bez zaleznosci od zegara.",
+   "evidence": "scripts/tests-tier2.mjs:86743-86757 (road), 92097-92124 (DESP-21), 87495-87517 (E36-T9 handover)"},
+  {"title": "Czerwien najpierw, z mutantami i commitem",
+   "detail": "Komentarze nazywaja commit, na ktorym test byl czerwony, i mutanty, ktore lapie (np. E39-T1: clamp Math.max, !wasDone, isFrozen=false), a oczekiwania sa liczone z tabel modulu (DYNAMIC_THRESHOLDS, PROJECT_SCALE, eclipseAllowance), nie wpisane na sztywno.",
+   "evidence": "scripts/tests-tier2.mjs:86535-86537, 89136-89143, 91256-91260"}
+ ],
+ "findings": [
+  {"id": "T2-10-01",
+   "title": "E16-T31 (Search obok otwartej kryjowki) mierzy wylacznie brak skutku i przechodzi, gdy Search w ogole sie nie wykonal",
+   "severity": "minor",
+   "area": "testy tier 2 / kryjowki, Search",
+   "where": "scripts/tests-tier2.mjs:90372-90394 (petla, performAction w 90385), 90411-90413 (equal)",
+   "evidence": "Od 1.2.112 oczekiwanie to [[knife, false, []], [apple, false, []]] - rzecz nie wyjeta i zadnego sladu. To dokladnie ten sam wynik, jaki daje Search, ktory nic nie zrobil: po performAction(actor, 'search', { free: true }) test nie sprawdza zadnego pozytywnego skutku (zuzyty search token, karta, find na arkuszu, odpowiedz performAction). Jedyne must() stoja PRZED akcja (rzecz sama w kryjowce, SearchTokens.left > 0). Czerwony odczyt: kopia modulu (docs/dev/v2/audit-130/probes/T2-10/repo) z mutantem w action-rolls.mjs performAction: `if (options.free && (actionKey === \"search\" || actionKey === \"dynamic\")) return null;` - `DRPG_REPO=... node run-tests.mjs --tier 2 --only E16-T31` -> 'ok E16-T31', 8 passed, 0 failed (probes/T2-10/mutant.out.txt); oryginal tez zielony (original.out.txt).",
+   "repro": "1) W kopii modulu dodac na poczatku performAction wczesny return null dla free search. 2) flock /tmp/drpg-harness.lock node run-tests.mjs --tier 2 --only E16-T31 z DRPG_REPO na kopie. 3) Test przechodzi.",
+   "impact": "Regresja, przez ktora GM-owy Search na tym road'zie jest odrzucany przed rzutem (nowa straz, wyjatek polkniety w performAction), zostawia ten test zielonym i juz nie sprawdza reguly 'Search nie siega do kryjowki'. Inne testy Searcha prawdopodobnie zlapalyby sam brak Searcha, ale ta konkretna regula przestaje byc mierzona.",
+   "recommendation": "Dodac pozytywna kotwice po performAction, np. must(SearchTokens.left(room) === przed - 1) albo must(odpowiedz performAction / karta Searcha), i dopiero potem czytac stan kryjowki.",
+   "confidence": "high", "needsTable": false, "verified": "red",
+   "refutationTried": "Szukalem w tescie i w komentarzu odczytu, ze Search sie odbyl (token, karta, find) - brak; handle.asked z answerWindows nie jest czytany. Mutant potwierdza, ze test przechodzi bez Searcha."},
+  {"id": "T2-10-02",
+   "title": "E16-T25: czesc 'own' ([0, 0] kart od wlasnej akcji Dynamic GM-a) nie ma kotwicy, ze akcja doszla do okna opisu",
+   "severity": "minor",
+   "area": "testy tier 2 / Dynamic, karty GM-a",
+   "where": "scripts/tests-tier2.mjs:89403-89406 (performAction i read.own), 89427 (equal)",
+   "evidence": "Test liczy karty z przyciskami i karty 'Awaiting a ruling.' po performAction(actor, 'dynamic', { free: true }) z rollTrait = async () => null i oczekuje [0, 0]. Nie sprawdza, ze okno opisu zostalo zadane (answerWindows zwraca handle.asked, nieczytany) ani ze performAction cos zwrocil. Ten sam mutant co w T2-10-01 (performAction dla free dynamic -> return null): 'ok E16-T25' (probes/T2-10/mutant.out.txt). Pozostale dwie czesci testu (promptForRequest, osad pakietu gracza) nadal mierza.",
+   "repro": "Jak w T2-10-01, --only E16-T25.",
+   "impact": "Obietnica 'wlasna akcja GM-a nie zostawia karty Awaiting a ruling.' jest sprawdzana tylko wtedy, gdy road akcji dziala; odrzucenie przed oknem daje ten sam zielony wynik.",
+   "recommendation": "must(windows.asked.some(a => /* okno opisu */)) albo sprawdzenie odpowiedzi performAction przed odczytem read.own.",
+   "confidence": "high", "needsTable": false, "verified": "red",
+   "refutationTried": "Sprawdzilem, czy oczekiwanie [0, 0] nie wynika z tego, ze zamkniete okno rzutu i tak nie postuje karty sukcesu (E16-T26 pokazuje, ze sukces postuje karte createItem) - to tlumaczy, czemu rzut jest null, ale nie kotwiczy dojscia do okna opisu; mutant przechodzi."},
+  {"id": "T2-10-03",
+   "title": "Martwe sprzatanie sladow: t.delete() na zamrozonych refach z remnantsOn rzuca TypeError, ktory catch polyka",
+   "severity": "minor",
+   "area": "testy tier 2 / sprzatanie",
+   "where": "scripts/tests-tier2.mjs:88066 (E15-T3 Contribution), 90317 (E16-T30); ten sam wzorzec poza porcja m.in. 7619, 19733, 41036, 56968, 69688, 120872 (niesprawdzane pojedynczo)",
+   "evidence": "remnants.mjs remnantsOn -> traceRefsOf -> traceRef (remnants.mjs:3375-3386) zwraca Object.freeze({ key, id, sceneId, parent, x, y, ..., document }) - bez metody delete. W obu testach `for (const t of left()) { try { await t.delete(); } catch {} }`, gdzie left() to remnantsOn(...).filter(...), wiec kazde wywolanie to 't.delete is not a function', polkniete. Sasiednie testy robia to poprawnie: t.document?.delete() (88012, 90401) albo R.dropRemnantSecret + token.delete (85996). Slady (token i wiersz ledgera) zostaja do runnerowego restore(snap): snap.remnants i ustawienia sa przywracane, wiec swiat wraca i worldDump nie krzyczy - dlatego to nie wychodzi w CI. Weryfikacja z czytania kodu, bez proby.",
+   "repro": "Uruchomic E15-T3 'a Contribution to an indirect murder...' i obejrzec, ze po jego finally slad z subject == nazwa projektu nadal stoi na scenie (do restore runnera).",
+   "impact": "Sprzatanie testu jest fikcja; test zostawia slad nastepnym krokom wewnatrz tego samego scenariusza i zalezy od restore runnera. Poza runnerem (np. przy wywolaniu testu z konsoli) slad zostaje w swiecie.",
+   "recommendation": "Zamienic na `await t.document?.delete()` plus R.dropRemnantSecret / removeRemnant(t), jak w 85996 i 90401; ewentualnie regula w scripts/tests-lint.mjs na `.delete()` wywolane na elemencie remnantsOn.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy remnantsOn nie zwraca TokenDocumentow (zwracal do E60 C1b) - od E60 C1b zwraca zamrozone refy bez delete; placeRemnant w E16-T22 (trace.delete() w 89190) zwraca TokenDocument, wiec tam trace.delete() jest poprawne i go nie zglaszam."}
+ ]
+}

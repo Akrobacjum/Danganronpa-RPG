@@ -33,7 +33,8 @@ for (const c of chunks) {
     raw.push(y);
   }
 }
-raw.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || (conf[a.confidence] ?? 9) - (conf[b.confidence] ?? 9));
+const red = x => (x.verified === 'red' ? 0 : 1);
+raw.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || red(a) - red(b) || (conf[a.confidence] ?? 9) - (conf[b.confidence] ?? 9));
 const findings = raw.map((x, i) => ({
   id: `CD-${String(i + 1).padStart(2, '0')}`, source: x.id, title: x.title, severity: x.severity, area: x.area,
   where: x.where, evidence: x.evidence, repro: x.repro, impact: x.impact, recommendation: x.recommendation,

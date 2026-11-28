@@ -1,0 +1,3 @@
+{
+ "T2-9-01": {"verdict":"keep","severity":"major","confidence":"medium","note":"Koordynator: docs/dev/e39/CALIBRATION.md (E58 L1, 76a582d4) zmierzył na sandboxie v14, że `active` Usera jest własną, zapisywalną właściwością danych bez niczego na prototypie, a `delete user.active` zostawiło dwóch graczy 'niepołączonych' do końca sesji. `role` jest polem tego samego schematu, więc `delete user.role` po defineProperty najpewniej zostawia GM-a bez roli (isGM false) do ponownej inicjalizacji dokumentu. Samego `role` na v14 nie odczytano - stąd medium."}
+}
