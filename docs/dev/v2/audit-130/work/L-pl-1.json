@@ -1,0 +1,6 @@
+{
+ "chunk": "L-pl-1",
+ "files": [{"path":"lang/pl.json","lines":"1-5286","readFully":false,"findings":0,"note":"w toku: przeczytane formy plural (145 grup); automatyczne odczyty placeholderów, kresek i form; czytanie par EN/PL w toku"}],
+ "strengths": [],
+ "findings": []
+}

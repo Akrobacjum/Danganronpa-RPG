@@ -1,0 +1,42 @@
+{
+ "chunk": "I-rest-5",
+ "files": [
+  {"path": "scripts/resources.mjs", "lines": 111, "readFully": true, "findings": 2, "note": "proba docs/dev/v2/audit-130/probes/I-rest-5/keep-actions.mjs"},
+  {"path": "scripts/windows.mjs", "lines": 97, "readFully": true, "findings": 1, "note": "2 eksporty, oba czytane (ui-kit.mjs, utils.mjs, R168)"},
+  {"path": "scripts/i18n-config.mjs", "lines": 98, "readFully": true, "findings": 1, "note": ""},
+  {"path": "scripts/ui-columns.mjs", "lines": 68, "readFully": true, "findings": 0, "note": "wszystkie 5 eksportow czytane; literaly escapowane"},
+  {"path": "scripts/perf-timings.mjs", "lines": 76, "readFully": true, "findings": 1, "note": "wszystkie nazwy z naglowka sa karmione (fog.mjs:3302, live.mjs:288, own-ring.mjs:453, remnant-ring.mjs:817, sheet-audit.mjs:1288-1293, private-rolls.mjs:207, diagnostics.mjs:1746-1748)"},
+  {"path": "scripts/stat-glyphs.mjs", "lines": 64, "readFully": true, "findings": 0, "note": "markTraitGlyphs istnieje (sheet-header.mjs:76), uzycia w dh-settings.mjs i sheet-header.mjs"},
+  {"path": "scripts/ui-hold.mjs", "lines": 56, "readFully": true, "findings": 0, "note": "klasa drpg-lines-measured jest w danganronpa.css:17973; obie funkcje czytane (action-menus.mjs:329, tables-editor.mjs:281, style-sweep)"}
+ ],
+ "strengths": [
+  {"title": "Percentyl z najblizszej rangi, bez interpolacji", "detail": "stats() bierze wartosc z ceil(p*n)-tej pozycji posortowanych odczytow, wiec p95 to zawsze liczba, ktora ktos zmierzyl; sample() odrzuca odczyty niekonczone i ujemne. Liscie bez importow, wiec nie tworza cyklu.", "evidence": "scripts/perf-timings.mjs:42-49,61-66"},
+  {"title": "Szerokosc okna z pomiaru ramki, sufit z arkusza stylow", "detail": "windowWidthFor mierzy roznice ramki zamiast stalej i czyta sufit z tokenu --drpg-window-max na samym oknie, wiec liczba nie ma drugiej kopii w JS; eachPane przywraca hidden w finally nawet przy wyjatku pomiaru.", "evidence": "scripts/windows.mjs:40,67-68,84-96"},
+  {"title": "Jeden spacer prozy dla runtime i narzedzi", "detail": "walkConfigProse jest jedynym miejscem definicji tego, co jest proza w config.mjs, czytanym przez i18n.mjs i tools/config-prose.mjs, text-map.mjs, stale-pl.mjs, check.mjs - wyciag i instalacja tlumaczenia nie moga sie rozjechac.", "evidence": "scripts/i18n-config.mjs:79-98"}
+ ],
+ "findings": [
+  {"id": "I-rest-5-01", "title": "Komentarz keepActionsResource twierdzi, ze '-=' nic nie usuwa w v14; straz przepuszcza '-=actions'", "severity": "minor", "area": "komentarz niezgodny z pomiarem / luka strazy", "where": "scripts/resources.mjs:73-75,101-111",
+   "evidence": "Linia 75: 'the old dash spelling deletes nothing in v14, R152'. CLAUDE.md i utils.mjs:1108-1112 mowia odwrotnie: na 14.370 '-=key' usuwa (LIVE-E30-01, 16.11.2026); utils.mjs wymienia poprawione notatki actions.mjs, music.mjs, fog.mjs, migrate.mjs, a resources.mjs pominieto. Proba: 'node docs/dev/v2/audit-130/probes/I-rest-5/keep-actions.mjs' -> operator: false {} (ForcedDeletion zdjete, update anulowany), dash: undefined {\"system\":{\"resources\":{\"-=actions\":null}}} (przepuszczone bez zmian).",
+   "repro": "Dowolny zapis (inny modul, konsola, przyszly Daggerheart) actor.update({\"system.resources.-=actions\": null}) na studencie przy Foundry 14.370: hook nic nie robi, klucz zostaje usuniety, a model Daggerheart zasiewa go ponownie z ACTIONS_DEFINITION (2/2, maksimum pory dnia stracone).",
+   "impact": "Daggerheart 2.12.8 pisze _del (audit/probe-daggerheart-2.10.5.md:293), wiec przy zwyklym uzyciu dziala; zagrozone tylko zapisy w pisowni z myslnikiem. Glowny problem: komentarz klamie o zachowaniu v14, co w tym repo jest zrodlem prawdy.",
+   "recommendation": "Poprawic linie 75 zgodnie z LIVE-E30-01 i rozwazyc, by keepActionsResource zdejmowal tez klucz '-=actions' (z ostrzezeniem w logu); dopisac przypadek do R5762.",
+   "confidence": "high", "needsTable": false, "verified": "red",
+   "refutationTried": "Sprawdzilem, czy Daggerheart uzywa '-=' (nie - _del wg sondy 2.10.5 i komentarza linii 74) i czy R5762 obejmuje pisownie z myslnikiem (opis testu wymienia tylko operator). Sama luka ma wiec maly zasieg, komentarz jest jednak bledny."},
+  {"id": "I-rest-5-02", "title": "Naglowek resources.mjs wskazuje sheet.mjs jako rysujacy pipsy akcji", "severity": "nit", "area": "komentarz nieaktualny", "where": "scripts/resources.mjs:12-13",
+   "evidence": "'the always-visible action pips are drawn separately in sheet.mjs'. Od E54 sheet.mjs to fasada; pasek akcji to sheet-header.mjs (injectActionBar :551, moveSlots :352), zgodnie z wierszem code.md.",
+   "repro": "-", "impact": "Czytelnik szuka w fasadzie.", "recommendation": "Zamienic na sheet-header.mjs `injectActionBar`.",
+   "confidence": "high", "needsTable": false, "verified": "read", "refutationTried": "Grep injectActionBar/moveSlots: tylko sheet-header.mjs."},
+  {"id": "I-rest-5-03", "title": "JSDoc walkConfigProse oderwany od funkcji", "severity": "nit", "area": "komentarz", "where": "scripts/i18n-config.mjs:48-52",
+   "evidence": "Blok '/** Visit every prose string in the tables, as (key, value, set) ... */' stoi przed blokiem E57 C3 o ENGLISH, przed keepEnglish/configEnglish/configProseOf; sama walkConfigProse (linia 79) nie ma JSDoc bezposrednio nad soba.",
+   "repro": "-", "impact": "Edytor/narzedzie nie podpina opisu do walkConfigProse; czytelnik bierze go za opis ENGLISH.", "recommendation": "Przeniesc blok nad linie 79.",
+   "confidence": "high", "needsTable": false, "verified": "read", "refutationTried": "-"},
+  {"id": "I-rest-5-04", "title": "windows.mjs: akapit W-9 powtorzony dwa razy; martwe 'root ?? document.body'", "severity": "nit", "area": "duplikacja komentarza / martwy kod", "where": "scripts/windows.mjs:14-23,56-61,67",
+   "evidence": "Ten sam wywod o ApplicationV2 przycinajacym left do clientWidth - width i o oknie przy prawej krawedzi stoi w JSDoc (linie 14-23) i w komentarzu funkcji (56-61). Linia 67 'getComputedStyle(root ?? document.body)' - ale root.getBoundingClientRect() w linii 40 juz rzucilby na null, wiec galaz document.body jest nieosiagalna.",
+   "repro": "-", "impact": "Brak funkcjonalny.", "recommendation": "Zostawic jeden akapit; usunac '?? document.body' albo dodac straz na root na poczatku.",
+   "confidence": "high", "needsTable": false, "verified": "read", "refutationTried": "Numery linii wzgledne do pliku (windows.mjs ma 97 linii)."},
+  {"id": "I-rest-5-05", "title": "perf-timings.mjs: lista importujacych pomija diagnostics.mjs", "severity": "nit", "area": "komentarz", "where": "scripts/perf-timings.mjs:19-20",
+   "evidence": "'own-ring.mjs, remnant-ring.mjs, fog.mjs, live.mjs, sheet-audit.mjs and private-rolls.mjs import this one' - grep 'perf-timings' w scripts/: takze diagnostics.mjs (sample przy :1746-1748), co naglowek mowi dopiero w linii 32.",
+   "repro": "-", "impact": "Drobna niescislosc.", "recommendation": "Dopisac diagnostics.mjs do listy.",
+   "confidence": "high", "needsTable": false, "verified": "read", "refutationTried": "-"}
+ ]
+}

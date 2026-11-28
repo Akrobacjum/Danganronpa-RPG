@@ -1,0 +1,8486 @@
+[
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.instinct.name",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.instinct.short",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.instinct.verb.perceive",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.instinct.verb.sense",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.instinct.verb.navigate",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.knowledge.name",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.knowledge.short",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.knowledge.verb.recall",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.knowledge.verb.analyze",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.knowledge.verb.comprehend",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.strength.name",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.strength.short",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.strength.verb.lift",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.strength.verb.smash",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.strength.verb.grapple",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.agility.name",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.agility.short",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.agility.verb.sprint",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.agility.verb.leap",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.agility.verb.maneuver",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.finesse.name",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.finesse.short",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.finesse.verb.control",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.finesse.verb.hide",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.finesse.verb.tinker",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.presence.name",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.presence.short",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.presence.verb.charm",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.presence.verb.perform",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Traits.presence.verb.deceive",
+  "dyn": "DAGGERHEART.CONFIG.Traits.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.fear.name",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.fear.abbreviation",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.fear.inChatRoll",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.stress.name",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.stress.inChatRoll",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.hitPoints.name",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.HealingType.hitPoints.abbreviation",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.CountdownProgressType.fear",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.Triggers.fearRoll.label",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.CONFIG.RollTypes.trait.name",
+  "dyn": "DAGGERHEART.CONFIG.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.fear",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.HitPoints.single",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.HitPoints.short",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.Tabs.features",
+  "dyn": "DAGGERHEART.GENERAL.Tabs.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.Trait.single",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.Trait.plural",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.traitModifier",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.GENERAL.Roll.trait",
+  "dyn": "DAGGERHEART.GENERAL.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.ACTORS.Character.defaultFearDice",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.ACTORS.Character.maxHPBonus",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.EFFECTS.Types.stress.name",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.EFFECTS.Types.hitPoints.name",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.UI.Countdowns.noPlayerAccess",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.UI.Notifications.notEnoughStress",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.UI.ItemBrowser.stressMin",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.UI.ItemBrowser.stressMax",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.UI.ItemBrowser.hitPointsMin",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.UI.ItemBrowser.hitPointsMax",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.DamageReduction.stress",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.DamageReduction.stressReduction",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.DamageReduction.unncessaryStress",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.DamageReduction.armorWithStress",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CombatTracker.openCountdowns",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.Countdown.title",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.Countdown.addCountdown",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.Countdown.newCountdown",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.Countdown.removeCountdownTitle",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.Countdown.removeCountdownText",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.title",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.viewTitle",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.editTitle",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.newCountdown",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.removeCountdownTitle",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.removeCountdownText",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.defaultOwnershipTooltip",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CountdownEdit.hideNewCountdowns",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CharacterCreation.tabs.traits",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.APPLICATIONS.CharacterCreation.suggestedTraits",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.ACTIONS.TYPES.countdown.name",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.ACTIONS.TYPES.countdown.tooltip",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.ACTIONS.Config.countdown.startCountdown",
+  "dyn": "DAGGERHEART.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Appearance.FIELDS.displayFear.label",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Appearance.FIELDS.fearPosition.label",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Appearance.FIELDS.displayCountdownUI.label",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Automation.fear.name",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Automation.FIELDS.hopeFear.label",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Automation.FIELDS.countdownAutomation.label",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Automation.FIELDS.countdownAutomation.hint",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Homebrew.FIELDS.maxFear.label",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Resources.fear.name",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DAGGERHEART.SETTINGS.Resources.fear.hint",
+  "dyn": "DAGGERHEART.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Sequence.mood.calm",
+  "dyn": "DRPG.Sequence.mood.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Sequence.mood.uneasy",
+  "dyn": "DRPG.Sequence.mood.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Sequence.mood.spilling",
+  "dyn": "DRPG.Sequence.mood.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.title",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.details",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.experiences",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.statistics",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.reserves",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.maxHealth",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.maxSanity",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.newExperience",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.delete",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.coreExperience",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.name",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.value",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.DhSettings.description",
+  "dyn": "DRPG.DhSettings.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.audio",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.foundry",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.look",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.effects",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.sound",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.rules",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.privacy",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.gm",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.SettingsWindow.sections.tech",
+  "dyn": "DRPG.SettingsWindow.sections.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Hide.ended.gm",
+  "dyn": "DRPG.Hide.ended.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Hide.ended.chapter",
+  "dyn": "DRPG.Hide.ended.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.label.action.one",
+  "dyn": "DRPG.Price.label.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.label.action.other",
+  "dyn": "DRPG.Price.label.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.label.stress.one",
+  "dyn": "DRPG.Price.label.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.label.stress.other",
+  "dyn": "DRPG.Price.label.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.objection",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.analyze",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.analyzeOneStep",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.palm",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.palmOneStep",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.tamper",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.nothingLeft.tamperSkippedAction",
+  "dyn": "DRPG.Price.nothingLeft.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Price.paid.action.one",
+  "dyn": "DRPG.Price.paid.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Price.paid.action.other",
+  "dyn": "DRPG.Price.paid.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Price.paid.hope.one",
+  "dyn": "DRPG.Price.paid.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Price.paid.hope.other",
+  "dyn": "DRPG.Price.paid.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Price.paid.stress.one",
+  "dyn": "DRPG.Price.paid.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Price.paid.stress.other",
+  "dyn": "DRPG.Price.paid.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.TokenHud.show",
+  "dyn": "DRPG.TokenHud.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TokenHud.hide",
+  "dyn": "DRPG.TokenHud.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TokenHud.lock",
+  "dyn": "DRPG.TokenHud.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TokenHud.unlock",
+  "dyn": "DRPG.TokenHud.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TokenHud.sort",
+  "dyn": "DRPG.TokenHud.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TokenHud.level",
+  "dyn": "DRPG.TokenHud.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Hud.trial.discussion",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Hud.trial.debate",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Hud.trial.objection",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Hud.trial.rebuttal",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Hud.trial.testimony",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Hud.trial.panic",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Hud.trial.closing",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Hud.trial.straw",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Hud.trial.dive",
+  "dyn": "DRPG.Hud.trial.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noScene",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.twoRooms",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.gmOnly",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noStore",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noBuilder",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.idTaken",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.breached",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.wholeWall",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noBreach",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.wallGone",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.cannotClose",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.notKnown",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.isBreach",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noSide",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.lockWhole",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.lockTaken",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.lockFar",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noWall",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.taken",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.levels",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.notBetween",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.otherRooms",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.short",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Passage.why.door",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.roomsPicked",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.floorNamed",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noFloors",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.noMove",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.sameEnds",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.offWall",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.floor",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.notOwn",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.notRepairable",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.nothingBack",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.itemBack",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.brokenSince",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.why.repairTooSmall",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Passage.why.unknown",
+  "dyn": "DRPG.Passage.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Passage.tab.originProject",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.rooms",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.shape",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.origin",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.knows",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.shapeWall",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.shapeTunnel",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.originGm",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.tab.originDoor",
+  "dyn": "DRPG.Passage.tab.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.title",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.retitle",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.first",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.second",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.made",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.moved",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.tunnelTitle",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.tunnelFirst",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.tunnelSecond",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.tunnelMade",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.notThese",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.noWall",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.door",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.noMove",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.notBetween",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.levels",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.taken",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.otherWall",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.otherRooms",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.short",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.trial",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.board",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.offRoom",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.oneRoom",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Passage.pick.why.endTaken",
+  "dyn": "DRPG.Passage.pick.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Result.despair",
+  "dyn": "DRPG.Result.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Result.support",
+  "dyn": "DRPG.Result.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Result.supportDespair",
+  "dyn": "DRPG.Result.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Result.supportBare",
+  "dyn": "DRPG.Result.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Action.duality.hopeDie",
+  "dyn": "DRPG.Action.duality.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Action.duality.despairDie",
+  "dyn": "DRPG.Action.duality.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Action.duality.modifier",
+  "dyn": "DRPG.Action.duality.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Action.duality.statistic",
+  "dyn": "DRPG.Action.duality.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Action.duality.bonus",
+  "dyn": "DRPG.Action.duality.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Items.restore.hitPoints",
+  "dyn": "DRPG.Items.restore.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Items.restore.stress",
+  "dyn": "DRPG.Items.restore.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Items.restore.hope",
+  "dyn": "DRPG.Items.restore.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Monocub.bribeRefused",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Monocub.bountyPosted",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Monocub.bountyClaimed",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Monocub.bountyLapsed",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Monocub.flag.killer",
+  "dyn": "DRPG.Monocub.flag.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Monocub.flag.third",
+  "dyn": "DRPG.Monocub.flag.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Monocub.critHelpNothing",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Monocub.critHelpNothingTarget",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Monocub.critHinderNothing",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Monocub.critHinderNothingTarget",
+  "dyn": "DRPG.Monocub.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.straw.opened",
+  "dyn": "DRPG.Zones.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.straw.openedBare",
+  "dyn": "DRPG.Zones.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.dive.openedBare",
+  "dyn": "DRPG.Zones.dive.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.played",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.solved",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.wrong",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.tie",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.stopped",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.skipped",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.dive.outcome.broken",
+  "dyn": "DRPG.Zones.dive.outcome.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.scrum.opened",
+  "dyn": "DRPG.Zones.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.scrum.openedBare",
+  "dyn": "DRPG.Zones.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.panel.straw.vote",
+  "dyn": "DRPG.Zones.panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.panel.dive.vote",
+  "dyn": "DRPG.Zones.panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.panel.dive.pause",
+  "dyn": "DRPG.Zones.panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.panel.scrum.setup",
+  "dyn": "DRPG.Zones.panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.panel.scrum.confer",
+  "dyn": "DRPG.Zones.panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.panel.scrum.speak",
+  "dyn": "DRPG.Zones.panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Zones.picker.hint.straw",
+  "dyn": "DRPG.Zones.picker.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.picker.hint.dive",
+  "dyn": "DRPG.Zones.picker.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Zones.picker.hint.scrum",
+  "dyn": "DRPG.Zones.picker.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.announceVote",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.start",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Floor.next.openDebate",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.openAgain",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.reopen",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.closeDebate",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.endRound",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.endClosing",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.closingChoice",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Floor.next.vote",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Floor.next.verdict",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.finishVerdict",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.finishElsewhere",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.verdictElsewhere",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.chapterEnd",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Floor.next.caseSummary",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.endZone",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.next.scrum",
+  "dyn": "DRPG.Floor.next.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Floor.mode.debate",
+  "dyn": "DRPG.Floor.mode.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Floor.mode.rebuttal",
+  "dyn": "DRPG.Floor.mode.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Floor.mode.panic",
+  "dyn": "DRPG.Floor.mode.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Events.ticker.safeword",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.overflow",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.incident",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.body",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.trial",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.assembly",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.motive",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.redeemHope",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.bribeHope",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.ticker.betHope",
+  "dyn": "DRPG.Events.ticker.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Events.trialZone.straw.vote",
+  "dyn": "DRPG.Events.trialZone.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Events.trialZone.dive.vote",
+  "dyn": "DRPG.Events.trialZone.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Events.trialZone.dive.pause",
+  "dyn": "DRPG.Events.trialZone.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Events.trialZone.scrum.setup",
+  "dyn": "DRPG.Events.trialZone.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Events.trialZone.scrum.speak",
+  "dyn": "DRPG.Events.trialZone.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Handbooks.callout.note",
+  "dyn": "DRPG.Handbooks.callout.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Handbooks.callout.tip",
+  "dyn": "DRPG.Handbooks.callout.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Handbooks.callout.important",
+  "dyn": "DRPG.Handbooks.callout.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Handbooks.callout.warning",
+  "dyn": "DRPG.Handbooks.callout.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Handbooks.callout.caution",
+  "dyn": "DRPG.Handbooks.callout.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Kit.check.done",
+  "dyn": "DRPG.Kit.check.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Kit.check.blocking",
+  "dyn": "DRPG.Kit.check.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Kit.check.advisory",
+  "dyn": "DRPG.Kit.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Kit.check.warning",
+  "dyn": "DRPG.Kit.check.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Kit.check.waiting",
+  "dyn": "DRPG.Kit.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Vote.wrongSteps.offers",
+  "dyn": "DRPG.Vote.wrongSteps.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Vote.wrongSteps.rule",
+  "dyn": "DRPG.Vote.wrongSteps.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Vote.wrongSteps.despair",
+  "dyn": "DRPG.Vote.wrongSteps.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialRebuttal",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialTestimony",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialPanic",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialClosing",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialStraw",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialDive",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialScrumSides",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialScrumConfer",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Music.state.trialScrumSpeak",
+  "dyn": "DRPG.Music.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.blocked.noIncident",
+  "dyn": "DRPG.Cleanup.blocked.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Cleanup.blocked.notYet",
+  "dyn": "DRPG.Cleanup.blocked.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.blocked.notYours",
+  "dyn": "DRPG.Cleanup.blocked.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.blocked.monokuma",
+  "dyn": "DRPG.Cleanup.blocked.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.band.critical",
+  "dyn": "DRPG.Cleanup.band.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.band.hope",
+  "dyn": "DRPG.Cleanup.band.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.band.despair",
+  "dyn": "DRPG.Cleanup.band.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Cleanup.band.failure",
+  "dyn": "DRPG.Cleanup.band.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Unit.nextTurnAcc.one",
+  "dyn": "DRPG.Unit.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Unit.nextTurnAcc.other",
+  "dyn": "DRPG.Unit.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.band.hope",
+  "dyn": "DRPG.Murder.band.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.band.despair",
+  "dyn": "DRPG.Murder.band.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.band.critical",
+  "dyn": "DRPG.Murder.band.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.side.third",
+  "dyn": "DRPG.Murder.side.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.stage.openingRoll",
+  "dyn": "DRPG.Murder.stage.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.stage.incident",
+  "dyn": "DRPG.Murder.stage.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.stage.resolution",
+  "dyn": "DRPG.Murder.stage.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.scoreHidden.hit",
+  "dyn": "DRPG.Murder.scoreHidden.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.scoreHidden.miss",
+  "dyn": "DRPG.Murder.scoreHidden.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.thresholdDefended.victim",
+  "dyn": "DRPG.Murder.thresholdDefended.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.thresholdDefended.killer",
+  "dyn": "DRPG.Murder.thresholdDefended.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.victimUnderAttackBy",
+  "dyn": "DRPG.Murder.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.victimSomeoneMoves",
+  "dyn": "DRPG.Murder.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.victimTrapSprung",
+  "dyn": "DRPG.Murder.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.awayHint.openingRoll",
+  "dyn": "DRPG.Murder.awayHint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Murder.awayHint.incident",
+  "dyn": "DRPG.Murder.awayHint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Murder.awayHint.resolution",
+  "dyn": "DRPG.Murder.awayHint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.reveal",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.sweep",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.faint",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.keys",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.tools",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.clock",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.trial",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.morning",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.hold",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Chapter.step.players",
+  "dyn": "DRPG.Chapter.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.hallRoom.legend",
+  "dyn": "DRPG.TrialScene.hallRoom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.hallRoom.hint",
+  "dyn": "DRPG.TrialScene.hallRoom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.hallRoom.name",
+  "dyn": "DRPG.TrialScene.hallRoom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.hallRoom.picture",
+  "dyn": "DRPG.TrialScene.hallRoom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.hallRoom.words",
+  "dyn": "DRPG.TrialScene.hallRoom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.zones.zonesNone",
+  "dyn": "DRPG.TrialScene.zones.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.zones.zoneMissing",
+  "dyn": "DRPG.TrialScene.zones.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.zones.zonesSame",
+  "dyn": "DRPG.TrialScene.zones.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.zones.zonesOverlap",
+  "dyn": "DRPG.TrialScene.zones.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.zones.zonesGap",
+  "dyn": "DRPG.TrialScene.zones.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.zones.zonesUnchecked",
+  "dyn": "DRPG.TrialScene.zones.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.preparePlaylist",
+  "dyn": "DRPG.TrialScene.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TrialScene.prepareVoice",
+  "dyn": "DRPG.TrialScene.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TruthBullet.copyPart.name",
+  "dyn": "DRPG.TruthBullet.copyPart.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TruthBullet.copyPart.words",
+  "dyn": "DRPG.TruthBullet.copyPart.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TruthBullet.copyPart.image",
+  "dyn": "DRPG.TruthBullet.copyPart.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TruthBullet.copyPart.reading",
+  "dyn": "DRPG.TruthBullet.copyPart.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.TruthBullet.copyOrigin.found",
+  "dyn": "DRPG.TruthBullet.copyOrigin.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.TruthBullet.copyOrigin.shared",
+  "dyn": "DRPG.TruthBullet.copyOrigin.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.TruthBullet.copyOrigin.given",
+  "dyn": "DRPG.TruthBullet.copyOrigin.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.TruthBullet.copyOrigin.givenMany",
+  "dyn": "DRPG.TruthBullet.copyOrigin.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.TruthBullet.copyOrigin.autopsy",
+  "dyn": "DRPG.TruthBullet.copyOrigin.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Remnant.action.search",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.sabotage",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.project",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.dynamic",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Remnant.action.incident",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.discard",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.manual",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.loot",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Remnant.action.facility",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Remnant.action.infiltrate",
+  "dyn": "DRPG.Remnant.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.force.held",
+  "dyn": "DRPG.Infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.force.open",
+  "dyn": "DRPG.Infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.pick.opened",
+  "dyn": "DRPG.Infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.pick.held",
+  "dyn": "DRPG.Infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.pick.open",
+  "dyn": "DRPG.Infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.trace.shut",
+  "dyn": "DRPG.Infiltrate.trace.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.trace.force",
+  "dyn": "DRPG.Infiltrate.trace.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.trace.pick",
+  "dyn": "DRPG.Infiltrate.trace.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.watch.entered",
+  "dyn": "DRPG.Infiltrate.watch.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.watch.left",
+  "dyn": "DRPG.Infiltrate.watch.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.tail.end.lost",
+  "dyn": "DRPG.Infiltrate.tail.end.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.tail.end.day",
+  "dyn": "DRPG.Infiltrate.tail.end.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.tail.end.body",
+  "dyn": "DRPG.Infiltrate.tail.end.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.tail.end.dash",
+  "dyn": "DRPG.Infiltrate.tail.end.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.listen.label",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.listen.hint",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.shut.hint",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.keepWatch.hint",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.hide.hint",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.dash.hint",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.echoes.label",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Infiltrate.row.echoes.hint",
+  "dyn": "DRPG.Infiltrate.row.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.until.timeOfDay",
+  "dyn": "DRPG.Facility.until.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.until.day",
+  "dyn": "DRPG.Facility.until.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.until.nextRoll",
+  "dyn": "DRPG.Facility.until.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.until.eclipse",
+  "dyn": "DRPG.Facility.until.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.limitLine.none",
+  "dyn": "DRPG.Facility.limitLine.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.limitLine.timeOfDay",
+  "dyn": "DRPG.Facility.limitLine.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.limitLine.day",
+  "dyn": "DRPG.Facility.limitLine.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.shut.lockdown",
+  "dyn": "DRPG.Facility.shut.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.shut.powercut",
+  "dyn": "DRPG.Facility.shut.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.gives.health.one",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.health.other",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.sanity.one",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.gives.sanity.other",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.gives.hope.one",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.hope.other",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.freeMove",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.searchToken",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.overflowDown",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.text",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.advantage",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.durability",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.endWounded",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.endBreakdown",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.projectProgress.one",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.gives.projectProgress.other",
+  "dyn": "DRPG.Facility.gives.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.notLive.ended",
+  "dyn": "DRPG.Facility.notLive.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.notLive.chapter",
+  "dyn": "DRPG.Facility.notLive.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.notLive.season",
+  "dyn": "DRPG.Facility.notLive.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.notLive.later",
+  "dyn": "DRPG.Facility.notLive.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.editor.until",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.needsName",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.editor.savedOver",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.editor.trait",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.saveProject",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.roomNote",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.projectNote",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.label",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.labelPlaceholder",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.dc",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.effects",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.effect",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.amount",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.scope",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.text",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.textPlaceholder",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.noEffect",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.costsAction",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.lifetime",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.lifetimeN",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.limit",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.limits.none",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.limits.timeOfDay",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.limits.day",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.life.forever",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.life.timesOfDay",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.life.days",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.editor.save",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.editor.remove",
+  "dyn": "DRPG.Facility.editor.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.advantage",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.health.one",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.health.other",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.sanity.one",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.sanity.other",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.hope.one",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.hope.other",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.hopeBlocked",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.freeMove",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.text",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.searchToken",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.applied.searchTokenFull",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.applied.overflowDown",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.durability.one",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.durability.other",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.durabilityNone",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.projectProgress.one",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.projectProgress.other",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.projectFull",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.applied.projectNone",
+  "dyn": "DRPG.Facility.applied.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.state.wounded",
+  "dyn": "DRPG.Facility.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.state.breakdown",
+  "dyn": "DRPG.Facility.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.traitBonus",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.experience",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.advantage",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.despairShield",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.eclipseCrossing",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.durability",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.endWounded",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.endBreakdown",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.projectProgress",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.ultimateBoost",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.health",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.sanity",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.hope",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.freeMove",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.searchToken",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.overflowDown",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.effect.text",
+  "dyn": "DRPG.Facility.effect.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.scope.self",
+  "dyn": "DRPG.Facility.scope.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Facility.scope.present",
+  "dyn": "DRPG.Facility.scope.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Facility.scope.others",
+  "dyn": "DRPG.Facility.scope.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.tellGmPlaceholder.experience",
+  "dyn": "DRPG.Calls.tellGmPlaceholder.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.tellGmPlaceholder.ultimate",
+  "dyn": "DRPG.Calls.tellGmPlaceholder.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grants.advantage",
+  "dyn": "DRPG.Calls.grants.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grants.disadvantage",
+  "dyn": "DRPG.Calls.grants.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Calls.grants.experience",
+  "dyn": "DRPG.Calls.grants.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grants.trait",
+  "dyn": "DRPG.Calls.grants.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grants.critical",
+  "dyn": "DRPG.Calls.grants.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grants.bonus",
+  "dyn": "DRPG.Calls.grants.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsGen.advantage",
+  "dyn": "DRPG.Calls.grantsGen.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsGen.disadvantage",
+  "dyn": "DRPG.Calls.grantsGen.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsGen.experience",
+  "dyn": "DRPG.Calls.grantsGen.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsGen.trait",
+  "dyn": "DRPG.Calls.grantsGen.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsGen.critical",
+  "dyn": "DRPG.Calls.grantsGen.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsGen.bonus",
+  "dyn": "DRPG.Calls.grantsGen.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsNom.advantage",
+  "dyn": "DRPG.Calls.grantsNom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsNom.disadvantage",
+  "dyn": "DRPG.Calls.grantsNom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsNom.experience",
+  "dyn": "DRPG.Calls.grantsNom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsNom.trait",
+  "dyn": "DRPG.Calls.grantsNom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsNom.critical",
+  "dyn": "DRPG.Calls.grantsNom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Calls.grantsNom.bonus",
+  "dyn": "DRPG.Calls.grantsNom.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.darkness",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.name.shift",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.panic",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.despair",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.silence",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.fog",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.rot",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.earthquake",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.lockdown",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.insomnia",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.toll",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.jitters",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.name.powercut",
+  "dyn": "DRPG.Overflow.name.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.darkness.one",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.darkness.other",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.shift.one",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.shift.other",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.panic.one",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.panic.other",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.despair",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.silence",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.fog",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.rot",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.earthquake",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Overflow.what.lockdown",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.insomnia",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.toll.one",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.toll.other",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.jitters",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Overflow.what.powercut",
+  "dyn": "DRPG.Overflow.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Movement.at.room",
+  "dyn": "DRPG.Movement.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Movement.at.none",
+  "dyn": "DRPG.Movement.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Movement.into.room",
+  "dyn": "DRPG.Movement.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Movement.into.none",
+  "dyn": "DRPG.Movement.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Movement.out.room",
+  "dyn": "DRPG.Movement.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Movement.out.none",
+  "dyn": "DRPG.Movement.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.preset.secretPassage",
+  "dyn": "DRPG.Project.preset.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.preset.breach",
+  "dyn": "DRPG.Project.preset.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.preset.sealPassage",
+  "dyn": "DRPG.Project.preset.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.preset.closeBreach",
+  "dyn": "DRPG.Project.preset.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.preset.repairItem",
+  "dyn": "DRPG.Project.preset.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.preset.repairLock",
+  "dyn": "DRPG.Project.preset.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.sealPassageSummary",
+  "dyn": "DRPG.Project.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.closeBreachSummary",
+  "dyn": "DRPG.Project.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.repairItemSummary",
+  "dyn": "DRPG.Project.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.repairLockSummary",
+  "dyn": "DRPG.Project.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.cardUnderway",
+  "dyn": "DRPG.Project.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.cardDone",
+  "dyn": "DRPG.Project.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.cardFrozen",
+  "dyn": "DRPG.Project.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Project.glyph.checklist",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.gear",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.tamper",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.broom",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.wand",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.key",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.lock",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.door",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.box",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.gift",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.envelope",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.note",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.calendar",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.table",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.scale",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.barrier",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.chain",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.bug",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.brain",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Project.glyph.murder",
+  "dyn": "DRPG.Project.glyph.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.RollDialog.source.call",
+  "dyn": "DRPG.RollDialog.source.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.RollDialog.source.hindrance",
+  "dyn": "DRPG.RollDialog.source.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.RollDialog.source.situation",
+  "dyn": "DRPG.RollDialog.source.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.RollDialog.source.state",
+  "dyn": "DRPG.RollDialog.source.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.daggerheart",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.advancement.offers",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.murder.openingAsk",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.murder.openingCancel",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.bridge.done",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.bridge.gmReady",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.bridge.refused",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.bridge.ack",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.card.takenOver",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.ask.state",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.what.bridge.playerReady",
+  "dyn": "DRPG.Bridge.what.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.unknownSender",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notYours",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.gmOnly",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.cannotSee",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.missing",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.badRequest",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.outOfRange",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.busy",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notOffered",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notAPlayer",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notHolding",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.alreadyHeld",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notASupport",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.hopeBarred",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notEnoughHope",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.noReroll",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.undoIsTheGms",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.traceOutOfReach",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notInIncident",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notYourTurn",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.actionLocked",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.actionSpent",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.actionBlocked",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.actionDenied",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.nothingLeft",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.movedOn",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notThatRepair",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notWhereItStood",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.alreadyDone",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.nothingToUndo",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.deathStands",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.cannotFrame",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notThere",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.relay",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.failed",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.noGm",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.noAnswer",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.spectator",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.capReached",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.capDay",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.answerKeyMissing",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.keysNotOpen",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollUnknown",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollNotYours",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollOtherAction",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollUsed",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollStale",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollMissed",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.projectFrozen",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.rollReplaced",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notPaid",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.rollThrown",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.callNotPaid",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.callNotApproved",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.itemNotDecided",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notEligible",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.sameTwice",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.wrongCount",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.sheetPutBack",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.recipientDead",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.floorClosed",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.noSpeaker",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.noBullet",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.objectionOver",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.doorLocked",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.roomSealed",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.chained",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.cannotLeave",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.trialLocked",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.noBudget",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.eclipseSpent",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Bridge.why.roundMovedOn",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.notInRound",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Bridge.why.barricadeStands",
+  "dyn": "DRPG.Bridge.why.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.section.now",
+  "dyn": "DRPG.Panel.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Panel.section.case",
+  "dyn": "DRPG.Panel.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Panel.section.fixes",
+  "dyn": "DRPG.Panel.section.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.section.between",
+  "dyn": "DRPG.Panel.section.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.state.alive",
+  "dyn": "DRPG.Panel.state.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.state.monocub",
+  "dyn": "DRPG.Panel.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Panel.checksAvVideo",
+  "dyn": "DRPG.Panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.checksAvOff",
+  "dyn": "DRPG.Panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.checksAvVideoOnly",
+  "dyn": "DRPG.Panel.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Panel.group.students",
+  "dyn": "DRPG.Panel.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Panel.group.monokumas",
+  "dyn": "DRPG.Panel.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Panel.group.spectators",
+  "dyn": "DRPG.Panel.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Panel.group.notInClass",
+  "dyn": "DRPG.Panel.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Advance.reason.standard",
+  "dyn": "DRPG.Advance.reason.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Advance.reason.reinforced",
+  "dyn": "DRPG.Advance.reason.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.GiveBack.part.automation",
+  "dyn": "DRPG.GiveBack.part.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.GiveBack.part.permissions",
+  "dyn": "DRPG.GiveBack.part.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Anonymity.everyone.none",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Anonymity.everyone.limited",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Anonymity.everyone.observer",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Anonymity.everyone.observerOpen",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Anonymity.everyone.owner",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Anonymity.level.none",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Anonymity.level.limited",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Anonymity.level.observer",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Anonymity.level.observerOpen",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Anonymity.level.owner",
+  "dyn": "DRPG.Anonymity.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.title",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.intro.one",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Requirements.intro.other",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Requirements.state.absent",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.state.disabled",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.reason.dice-so-nice",
+  "dyn": "DRPG.Requirements.reason.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.reason.isometric-perspective",
+  "dyn": "DRPG.Requirements.reason.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.reason.avclient-livekit",
+  "dyn": "DRPG.Requirements.reason.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.how",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Requirements.playerNotice",
+  "dyn": "DRPG.Requirements.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Frisk.gmKept.one",
+  "dyn": "DRPG.Frisk.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Frisk.gmKept.other",
+  "dyn": "DRPG.Frisk.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Frisk.gmIncident.one",
+  "dyn": "DRPG.Frisk.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Frisk.gmIncident.other",
+  "dyn": "DRPG.Frisk.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Frisk.gmKeptNow",
+  "dyn": "DRPG.Frisk.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Frisk.gmIncidentNow",
+  "dyn": "DRPG.Frisk.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.dash",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.tail",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.tailGone",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.shut",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.shutGone",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.forceStands",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.forceRefused",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.forced",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.forceHeld",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.pickStands",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.pickTaken",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.pickRefused",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.picked",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.pickHeld",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.watchStands",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.watchKept",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.watchNone",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.hideEnded",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.hideNow",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.hideStands",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.facilityStands",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.facilityGone",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.facilityMissed",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Reroll.infiltrate.facility",
+  "dyn": "DRPG.Reroll.infiltrate.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.traits",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.experience",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.max",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.rules",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.bonuses",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.levelData",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.scars",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.flag",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.effect",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.hope",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.actions",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.hitPoints",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.stress",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.grant",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.itemFlag",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.itemQuantity",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.itemLocation",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.itemDeleted",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.itemCreated",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Audit.field.pendingCall",
+  "dyn": "DRPG.Audit.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.deadAlone",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.held.spectator",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.spectatorTalk",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.deadMuted",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.floorHeld",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.floorHeldPair",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.listening",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.held.tokenHidden",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.held.veiled",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.held.hiding",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.held.cubSpeak",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.cubListen",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.held.cubVote",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.held.ownCase",
+  "dyn": "DRPG.Voice.held.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.hearing.mutedForMe",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.hearing.volumeZero",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.hearing.notSubscribed",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.hearing.noElement",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Voice.hearing.elementPaused",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.hearing.elementMuted",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.hearing.trackNotLive",
+  "dyn": "DRPG.Voice.hearing.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.mic",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.micNote",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.output",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.mode",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.modeAlways",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.modePtt",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.panel.pttChange",
+  "dyn": "DRPG.Voice.panel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.setting",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.on",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.settingOff",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.avMode",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.avDisabled",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.avAudio",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.avVideo",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.avAudioVideo",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.loop",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.yes",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.no",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.eclipse.running",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.eclipse.noPlayer",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.eclipse.ends",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.eclipseGroup",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.spectatorGroup",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.mainGroup",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.deadGroup",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.nowhere",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.ignored",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.itsAccount",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.anotherRow",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.seeConflicts",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.waiting",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.nobody",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.alone",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.noCharacter",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.conflicts",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.deadChannel",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.applied",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.oneRoom",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.decision",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Voice.plan.decisionHow",
+  "dyn": "DRPG.Voice.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.States.drpgBreakdown.name",
+  "dyn": "DRPG.States.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.States.drpgBreakdown.description",
+  "dyn": "DRPG.States.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.States.drpgWounded.name",
+  "dyn": "DRPG.States.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.States.drpgWounded.description",
+  "dyn": "DRPG.States.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Motives.state.open",
+  "dyn": "DRPG.Motives.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Motives.state.reported",
+  "dyn": "DRPG.Motives.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Motives.state.done",
+  "dyn": "DRPG.Motives.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Motives.state.rejected",
+  "dyn": "DRPG.Motives.state.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Ready.status.done",
+  "dyn": "DRPG.Ready.status.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Ready.status.wait",
+  "dyn": "DRPG.Ready.status.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Ready.status.none",
+  "dyn": "DRPG.Ready.status.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Ready.status.away",
+  "dyn": "DRPG.Ready.status.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Roll.opening.killer",
+  "dyn": "DRPG.Roll.opening.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Roll.opening.victim",
+  "dyn": "DRPG.Roll.opening.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.students",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.starting",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.noCast",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.row",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.notSetUp",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.fix",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.pendingWhy",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.allSet",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.ultimate",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.ultimateFix",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.experiencesFix",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.item",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.itemFix",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.pool",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Diagnostics.cast.poolFix",
+  "dyn": "DRPG.Diagnostics.cast.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Tests.alreadyRunning",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Title",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2What",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Where",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Online.one",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Online.other",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Advice",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Run",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.cancel",
+  "dyn": "DRPG.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.tier2Cancelled",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Tests.confirmedNotThisWorld",
+  "dyn": "DRPG.",
+  "lastLit": false,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.name",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.name",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.npcs",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.npcs",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.cast",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.cast",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.monokumas",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.monokumas",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.resources",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.resources",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.ultimate",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.ultimate",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.experiences",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.experiences",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.items",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.items",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.despairSplit",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.despairSplit",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.overflow",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.overflow",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.assignments",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.assignments",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.nobodyPublic",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.liveKitSecret",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.sound",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.sound",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.rooms",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.rooms",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.roomsMarked",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.roomsMarked",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.scenes",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.scenes",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.cursor",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.cursor",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.secretDoors",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.secretDoors",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.rulers",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.rulers",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.mastermind",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.mastermind",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.foundryHeld",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.foundryHeld",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.step.hallTokens",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.hallTokens",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.diceSoNice",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.hint.diceSoNice",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.reportCard.failed",
+  "dyn": "DRPG.Season.reportCard.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.reportCard.done",
+  "dyn": "DRPG.Season.reportCard.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.reportCard.kept",
+  "dyn": "DRPG.Season.reportCard.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.section.case",
+  "dyn": "DRPG.Season.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.section.cast",
+  "dyn": "DRPG.Season.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.section.board",
+  "dyn": "DRPG.Season.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.section.log",
+  "dyn": "DRPG.Season.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.section.world",
+  "dyn": "DRPG.Season.section.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.remnants",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.bullets",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.incident",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.group.trialFloor",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.trialProgress",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.keyPlan",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.searchTokens",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.discovered",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.bodyFound",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.deaths",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.items",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.advancement",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.actions",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Season.group.preNotes",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.stashesFound",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.projects",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.mastermind",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.passages",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.seals",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.motives",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.rules",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.doors",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.eclipseMoves",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.assembly",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.cards",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.chatRest",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.despair",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.assignments",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.overflow",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.group.clock",
+  "dyn": "DRPG.Season.group.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.roomCount",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.roomCount",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.pings",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.pings",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.players",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.players",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.step.tokens",
+  "dyn": "DRPG.Season.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Season.hint.tokens",
+  "dyn": "DRPG.Season.hint.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Explain.phase.dailyLife",
+  "dyn": "DRPG.Explain.phase.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Explain.phase.investigation",
+  "dyn": "DRPG.Explain.phase.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Explain.phase.classTrial",
+  "dyn": "DRPG.Explain.phase.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Fog.checksScenes",
+  "dyn": "DRPG.Fog.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.unnamed.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.unnamed.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.defaultName.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.defaultName.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.piecesDiffer.problem",
+  "dyn": "DRPG.Fog.check.piecesDiffer.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.piecesDiffer.fact",
+  "dyn": "DRPG.Fog.check.piecesDiffer.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Fog.check.piecesDiffer.why",
+  "dyn": "DRPG.Fog.check.piecesDiffer.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.piecesDiffer.field.notShared",
+  "dyn": "DRPG.Fog.check.piecesDiffer.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.piecesDiffer.field.owner",
+  "dyn": "DRPG.Fog.check.piecesDiffer.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.piecesDiffer.field.elevation",
+  "dyn": "DRPG.Fog.check.piecesDiffer.field.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.noShape.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.noShape.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.overlap.title",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.overlap.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.overlap.fact",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.overlap.deep",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.overlap.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.adrift.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.adrift.fact",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.adrift.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.sealed.title",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.sealed.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.sealed.fact",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.sealed.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.isolated.title",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.isolated.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.isolated.fact",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.isolated.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.lattice.problem",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.lattice.fact.one",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.lattice.fact.other",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.check.lattice.why",
+  "dyn": "DRPG.Fog.check.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.ledgerRoad",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.doorControls",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.tokenRuler",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.sceneVision",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.discoveryMirror",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.firstPaint",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.floorSwitcher",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.revealOnArrival",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.rememberStart",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.seedDiscovery",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.repaint",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.placedArrival",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.outlineDoor",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.outlineWallMade",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.outlineWallDeleted",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.outlineVeto",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.whereIStand",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.prepareScenes",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.heldRooms",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.regionNames",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.roomRenamed",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.outlineRoomFlag",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.outlineReshaped",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.oldFogRows",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.shareLedger",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.step.seedDeferred",
+  "dyn": "DRPG.Fog.step.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.canvasNotReady",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.settingOff",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.noScene",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.noRoom",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.noDimensions",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.noPolygons",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.notRendered",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.notCleared",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Fog.stand.notMounted",
+  "dyn": "DRPG.Fog.stand.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Popup.kind.info",
+  "dyn": "DRPG.Popup.kind.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Popup.kind.error",
+  "dyn": "DRPG.Popup.kind.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Popup.kind.evidence",
+  "dyn": "DRPG.Popup.kind.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Popup.kind.objection",
+  "dyn": "DRPG.Popup.kind.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Trap.trigger.enters",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.search",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.rest",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.item",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.project",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.sabotage",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.stash",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.passage",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.trigger.manual",
+  "dyn": "DRPG.Trap.trigger.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Trap.why.search",
+  "dyn": "DRPG.Trap.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Trap.why.project",
+  "dyn": "DRPG.Trap.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Trap.why.sabotage",
+  "dyn": "DRPG.Trap.why.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.critical-rule",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.roll-dialog-context",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.roll-draw",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.roll-marks-move-context",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.roll-outcome-evaluated",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.dice-random-uniform",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.no-scrolling-text",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.window-close",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.window-await-transition",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.livekit-toasts",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.iso-refresh-state",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.chat-notify",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.chat-content-visible",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.sheet-render-guard",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.passages-move",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.selection-drag-rectangle",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.selection-controlled-colour",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.countdown-row-menu",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.countdown-update",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.door-controls",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.instead.token-ruler",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.token-sight",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.actions-resource",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.sidebar-calls",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.relay-guard",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.region-included-in-level",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-duality-configured",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-roll-dialog-render",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-character-sheet-render",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-character-sheet-close",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-countdowns-render",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-dice-so-nice-ready",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-dice-so-nice-message",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-dice-so-nice-roll-start",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-livekit-initialized",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-image-popout-header",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.token-bars-reserve",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.state-icons-off-token",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.dead-icon-own",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.hook-party-sheet-render",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.user-permission-broadcast-audio",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.rtc-client-keys",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.push-to-talk-key",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.av-config-menu",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.chat-delete-options",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.notifications-lifetime",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.tooltip-clean-html",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.client-setting-sync-write",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.livekit-room-events",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.livekit-participant-user",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.livekit-attach-audio",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.voice-modes",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.livekit-connected-users",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.scene-controls-activate",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.chat-notifications",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.escape-dismiss-order",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.focus-chat",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.image-popout-options",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.sheet-anchors",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.foundry-rails",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.interface-theme",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.camera-popout-id",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.mic-audio-anchor",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.held-flag",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.held-permissions",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.held-rtc",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.held-setting",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.held-automation",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.instead.held-dice-look",
+  "dyn": "DRPG.Contract.instead.",
+  "lastLit": false,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.livekit-toasts",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.push-to-talk-key",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.focus-chat",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.roll-marks-move-context",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.roll-outcome-evaluated",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.iso-refresh-state",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.token-sight",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.chat-notify",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.sheet-render-guard",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.actions-resource",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.sidebar-calls",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.relay-guard",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.user-permission-broadcast-audio",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.rtc-client-keys",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.av-config-menu",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.chat-delete-options",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.notifications-lifetime",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.tooltip-clean-html",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.client-setting-sync-write",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.livekit-room-events",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.livekit-participant-user",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.livekit-attach-audio",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.voice-modes",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.livekit-connected-users",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.chat-notifications",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.escape-dismiss-order",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.image-popout-options",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.sheet-anchors",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.foundry-rails",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.interface-theme",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.camera-popout-id",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.mic-audio-anchor",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.state-icons-off-token",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.dead-icon-own",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.target.held-flag",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.target.held-rtc",
+  "dyn": "DRPG.Contract.target.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.hook",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.unread.table",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.unread.noMark",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.cannotTell",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.held-permissions",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.sheet-anchors",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.token-class",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.unread.token-ruler",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.unread.rtc-client-keys",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.push-to-talk-key",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.av-config-menu",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.livekit-room-events",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.livekit-participant-user",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.foundry-rails",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.interface-theme",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.camera-popout-id",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.mic-audio-anchor",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.dead-icon-own",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.relay-guard",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.relay-guard-catch-all",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.roll-draw",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.roll-marks-move-context",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.unread.roll-outcome-evaluated",
+  "dyn": "DRPG.Contract.unread.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-duality-configured",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-roll-dialog-render",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-character-sheet-render",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-character-sheet-close",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-countdowns-render",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Contract.road.hook-dice-so-nice-ready",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-dice-so-nice-message",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-dice-so-nice-roll-start",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-livekit-initialized",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-image-popout-header",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Contract.road.hook-party-sheet-render",
+  "dyn": "DRPG.Contract.road.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.transfer",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.region",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.gmEffect",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.setting",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.unreviewed",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.sceneField",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.partyField",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.field",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.noResource",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.overMax",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.badValue",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.otherStudent",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.raisedNoRoll",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.notHeld",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.charges",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.quantity",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.moreOf",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.environments",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.partyUnlisted",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.partyNotOwn",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.fear",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.countdownsWhole",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.newCountdowns",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.countdownsOdd",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Relay.what.saveNotOwn",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.newDocument",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Relay.what.otherDocument",
+  "dyn": "DRPG.Relay.what.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.refused.unreadable",
+  "dyn": "DRPG.Case.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.refused.newer",
+  "dyn": "DRPG.Case.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.refused.otherWorld",
+  "dyn": "DRPG.Case.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.refused.malformed",
+  "dyn": "DRPG.Case.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.bullets",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.remnants",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.mastermind",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.passageMap",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.passageAccess",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.passageLog",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.passageSeason",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.cast",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.blackened",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.trapLedger",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.trapPlants",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.observe",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.offers",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.discovery",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.projectSecrets",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.foundDone",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.pendingMurders",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.eclipseMoves",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.keyPlan",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.trialCast",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.caseSchema",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.notes",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.deaths",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.deferredOffers",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.overflow",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.despairOwed",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.lootTraces",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.lootRolls",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.rifles",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.facilityUses",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.tails",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.barricades",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.bedroomNotes",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.watches",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.pendingBodies",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.bodiesHeard",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.hiddenStashes",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.lockpicks",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.eavesdrops",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.masks",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.veils",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.hides",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.timedEffects",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.clockBeat",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.takeBack",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.crossings",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.traceDigest",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Case.store.confusions",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.cubs",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.cubTargets",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.projectWork",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.bounties",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.rerollBookmarks",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.cleanupAttempts",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.rerollJournal",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.rolls",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.usedTools",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.sheetMarks",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.sheetWrites",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.diceLooks",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.ballots",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.verdict",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.trialMute",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.closingClaim",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.ruledCards",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.caseTicks",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.balanceLog",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.diveSets",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.morningLine",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.phaseSteps",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.erasedRemnants",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.store.motives",
+  "dyn": "DRPG.Case.store.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.done.written",
+  "dyn": "DRPG.Case.copy.done.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.done.same",
+  "dyn": "DRPG.Case.copy.done.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.switchOff",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.roles",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.account",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.notGm",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.notPrimary",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.notHydrated",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.quiet",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.list",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.refused.failed",
+  "dyn": "DRPG.Case.copy.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.card.empty.title",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.card.empty.body",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Case.copy.card.empty.button",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Case.copy.card.empty.tip",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.card.file.title",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.card.file.body",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.card.file.button",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Case.copy.card.file.tip",
+  "dyn": "DRPG.Case.copy.card.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.kind.deduction",
+  "dyn": "DRPG.CaseMap.kind.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.kind.counter",
+  "dyn": "DRPG.CaseMap.kind.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.kind.solution",
+  "dyn": "DRPG.CaseMap.kind.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.plan.incident",
+  "dyn": "DRPG.CaseMap.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.plan.final",
+  "dyn": "DRPG.CaseMap.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.plan.bullet",
+  "dyn": "DRPG.CaseMap.plan.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.sort.manual",
+  "dyn": "DRPG.CaseMap.sort.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.sort.kind",
+  "dyn": "DRPG.CaseMap.sort.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.sort.room",
+  "dyn": "DRPG.CaseMap.sort.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.sort.state",
+  "dyn": "DRPG.CaseMap.sort.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.sort.uncrossed",
+  "dyn": "DRPG.CaseMap.sort.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.newLabel.deduction",
+  "dyn": "DRPG.CaseMap.newLabel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.newLabel.counter",
+  "dyn": "DRPG.CaseMap.newLabel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.newLabel.solution",
+  "dyn": "DRPG.CaseMap.newLabel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.newLabel.incident",
+  "dyn": "DRPG.CaseMap.newLabel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.newLabel.final",
+  "dyn": "DRPG.CaseMap.newLabel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.newLabel.bullet",
+  "dyn": "DRPG.CaseMap.newLabel.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.noInputs",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.problem.cycle",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.missing",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.noTarget",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.noSolution",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.problem.twoSolutions",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.solutionUnreached",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.badMode",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.culpritOnly",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.tooManyKeys",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.problem.incomplete",
+  "dyn": "DRPG.CaseMap.problem.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.needs.room",
+  "dyn": "DRPG.CaseMap.needs.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.needs.name",
+  "dyn": "DRPG.CaseMap.needs.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.needs.recipient",
+  "dyn": "DRPG.CaseMap.needs.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.failed.add",
+  "dyn": "DRPG.CaseMap.failed.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseMap.failed.sort",
+  "dyn": "DRPG.CaseMap.failed.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.failed.move",
+  "dyn": "DRPG.CaseMap.failed.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.failed.remove",
+  "dyn": "DRPG.CaseMap.failed.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseMap.failed.place",
+  "dyn": "DRPG.CaseMap.failed.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.action.create",
+  "dyn": "DRPG.CaseRealize.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.action.placed",
+  "dyn": "DRPG.CaseRealize.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.action.overLimit",
+  "dyn": "DRPG.CaseRealize.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.action.give",
+  "dyn": "DRPG.CaseRealize.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.action.noRecipient",
+  "dyn": "DRPG.CaseRealize.action.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.kind.incident",
+  "dyn": "DRPG.CaseRealize.kind.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.kind.final",
+  "dyn": "DRPG.CaseRealize.kind.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseRealize.kind.bullet",
+  "dyn": "DRPG.CaseRealize.kind.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseSummary.role.evidence",
+  "dyn": "DRPG.CaseSummary.role.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseSummary.role.deduction",
+  "dyn": "DRPG.CaseSummary.role.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.CaseSummary.role.counter",
+  "dyn": "DRPG.CaseSummary.role.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.CaseSummary.role.solution",
+  "dyn": "DRPG.CaseSummary.role.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.body.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.body.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.body.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.chapterFinish.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.chapterFinish.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.chapterFinish.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.chapterDrop.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.chapterDrop.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.chapterDrop.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.observes.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.observes.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.observes.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.unhide.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.unhide.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.unhide.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.unhide.pick",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.tokens.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.tokens.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.tokens.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.fog.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.fog.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.fog.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.music.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.music.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.music.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.reclaim.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.reclaim.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.reclaim.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.reclaim.pick",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.migrate.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.migrate.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.migrate.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.actions.symptom",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.actions.does",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Repair.actions.warn",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": true
+ },
+ {
+  "k": "DRPG.Repair.actions.button",
+  "dyn": "DRPG.Repair.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.to.school",
+  "dyn": "DRPG.Announce.to.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.to.room",
+  "dyn": "DRPG.Announce.to.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.to.student",
+  "dyn": "DRPG.Announce.to.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.reachOf.school",
+  "dyn": "DRPG.Announce.reachOf.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.reachOf.student",
+  "dyn": "DRPG.Announce.reachOf.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.refused.notGm",
+  "dyn": "DRPG.Announce.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.refused.empty",
+  "dyn": "DRPG.Announce.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.refused.noRoom",
+  "dyn": "DRPG.Announce.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.refused.noStudent",
+  "dyn": "DRPG.Announce.refused.",
+  "lastLit": true,
+  "inTests": false
+ },
+ {
+  "k": "DRPG.Announce.refused.failed",
+  "dyn": "DRPG.Announce.refused.",
+  "lastLit": true,
+  "inTests": false
+ }
+]

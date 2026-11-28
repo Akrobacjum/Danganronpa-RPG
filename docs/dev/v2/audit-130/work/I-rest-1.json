@@ -1,1 +1,57 @@
-{"chunk":"I-rest-1","files":[{"path":"scripts/transitions.mjs","lines":262,"readFully":true,"findings":1,"note":"w toku"},{"path":"scripts/diagnostics.mjs","lines":2407,"readFully":false,"findings":0,"note":"nie zaczete"},{"path":"scripts/config.mjs","lines":5954,"readFully":false,"findings":0,"note":"nie zaczete"}],"strengths":[],"findings":[]}
+{
+ "chunk": "I-rest-1",
+ "files": [
+  {"path": "scripts/transitions.mjs", "lines": 262, "readFully": true, "findings": 1, "note": "przeczytany w calosci; proba probes/I-rest-1/flicker-stuck.mjs (czerwona)"},
+  {"path": "scripts/diagnostics.mjs", "lines": 2407, "readFully": true, "findings": 2, "note": "przeczytany w calosci; wszystkie eksporty maja czytelnika poza plikiem (Grep); klucze i18n uzywane tu sa w en i pl, plurale maja .one/.other i .few/.many"},
+  {"path": "scripts/config.mjs", "lines": 5954, "readFully": true, "findings": 3, "note": "przeczytany w calosci; prozy PL nie sprawdzalem (check prose). Liczby z komentarzy przeliczone proba probes/I-rest-1/config-counts.mjs: OVERFLOW 13, DEFENSE 8, Hope Calls 10 kafli, TRAP_TRIGGERS 9 obserwowanych, Meddle 104/144 = 72.2%, eksporty 116 = DRPG 116 - zgodne; zgodne tez TIMING (kazdy klucz czytany poza testami), DRAW_ANSWER_MS 30 s, PICK_WAIT_MS 2 s, MAX_PLAYER_BYTES 32 KiB. Niezgodne: liczniki SFX (I-rest-1-04)"}
+ ],
+ "strengths": [
+  {"title": "Logika przejsc jako czyste funkcje", "detail": "transitionFor, boardsOf, bodyBoardsOf i flashRate sa czyste (argumenty -> wynik), a stan (seen, timery) jest tylko w onClockHeard; dzieki temu proba node zaladowala modul ze stubami i odtworzyla sekwencje bez Foundry, a regula 'nie wiecej niz trzy blyski na sekunde' jest liczona, nie deklarowana (INVESTIGATION_ONSETS, DISCOVERY_ONSETS - przeliczone: max 3 w oknie 1000 ms).", "evidence": "scripts/transitions.mjs:50-96, 141-173"},
+  {"title": "Jeden raport diagnostyczny, ktory nie przecieka i nie pada w calosci", "detail": "gatherReport nie uruchamia na graczu czesci gmOnly (tylko je nazywa), a wyjatek jednej czesci zapisuje jako 'failed' z komunikatem zamiast przerywac caly raport; crawlScripts odroznia fikstury testow od plikow, ktorych serwer nie podal.", "evidence": "scripts/diagnostics.mjs:2307-2322, 1118-1148"},
+  {"title": "Liczby w prozie brane z danych, nie wpisane", "detail": "PROSE_NUMBERS + fillProse wypelniaja {cost}, {hp}, {restores} itd. z pol tego samego wpisu lub stalych pliku, wiec zmiana balansu nie zostawia starego zdania; TABLE_NAME_WORDS / TABLE_COPY_WORDS sa zamrozona angielska kopia przed localizeConfig, co zamyka klase bledu 'jezyk jednego GM-a zapisany do wspolnych danych swiata'.", "evidence": "scripts/config.mjs:3160-3211, 898-941"}
+ ],
+ "findings": [
+  {"id": "I-rest-1-01", "title": "Druga zmiana zegara w trakcie blysku zostawia klase drpg-flicker na body na stale", "severity": "minor", "area": "transitions / DOM", "where": "scripts/transitions.mjs:219 (clearFlashes w onClockHeard), 102-113",
+   "evidence": "Czerwony odczyt: node --import ./register.mjs docs/dev/v2/audit-130/probes/I-rest-1/flicker-stuck.mjs (stuby importow transitions.mjs): faza -> investigation, po 30 ms (blysk z onsetu 0 zapalony, jego zdjecie za 220 ms w flashTimers) zmiana pory dnia (kind 'hour'); po 3.5 s 'flicker still on 3.5 s later: true'. flicker() dodaje klase i odklada jej zdjecie w flashTimers; clearFlashes() kasuje te timery, ale onClockHeard (inaczej niz onBodyAnnounced:248 i callback holdEscape:228) nie zdejmuje klasy. Gdy nowe przejscie nie ma wlasnych blyskow (hour, phase, newDay, eclipse*), albo gdy !on || still, nic juz jej nie zdejmie.",
+   "repro": "1) GM przechodzi do Investigation (6 blyskow w 2.4 s, kazdy swieci 220 ms). 2) W ciagu ok. 220 ms od ktoregokolwiek blysku GM zmienia pore dnia lub faze (np. podwojne klikniecie Next albo poprawka). Albo: cialo ogloszone (4 blyski w 1.35 s), a w trakcie blysku GM zmienia pore dnia/faze inna niz Investigation. 3) body.drpg-flicker zostaje do nastepnego blysku.",
+   "impact": "Monokuma Legacy: HUD, status, Despair i rog powiadomien stale z filter: brightness(1.7) (danganronpa.css:18369); Stained Glass: szwy i puls kurtyny stale na opacity 0.3 (stained-glass.css:5348). Dodatkowo open-cost.mjs playingNow() czyta te klase jako 'flicker' i whenIdle nie ma limitu, wiec jesli stanie sie to w trakcie rozgrzewania, kroki rozgrzewki czekaja az do nastepnego blysku. Zwykle samo sie naprawia przy nastepnym przejsciu z blyskami, F5 czysci.",
+   "recommendation": "W onClockHeard po clearFlashes() zdjac klase (document.body.classList.remove('drpg-flicker')), albo przeniesc to zdjecie do clearFlashes(), zeby wszystkie trzy miejsca cieciia byly jednakowe; dopisac test: blysk zapalony + druga zmiana zegara -> klasa zdjeta.",
+   "confidence": "high", "needsTable": false, "verified": "red",
+   "refutationTried": "Szukalem innego zdejmowania klasy (Grep drpg-flicker w scripts/ i styles/): tylko transitions.mjs:112, 228, 248; open-cost.mjs tylko czyta. Sprawdzilem, czy kolejne przejscie z blyskami to leczy - tak, ale tylko Investigation ma blyski; hour/phase/eclipse nie maja. Zadnego testu na ciecie blysku przez zmiane zegara nie znalazlem (tests-tier0.mjs:26571-26585 dotyczy tylko open-cost)."},
+  {"id": "I-rest-1-02", "title": "Komentarze mowia, ze Move prowadzi do wlasnego okna odprawy, ktorego nie ma od E100", "severity": "minor", "area": "komentarz niezgodny z kodem", "where": "scripts/config.mjs:1631-1634, 3671-3673",
+   "evidence": "config.mjs:1633-1634: 'performAction still dispatches it (MONOCUB.dispatchable) to the Move's own briefing'; config.mjs:3673: 'the key kept for the Move's briefing'. Kod: action-rolls.mjs:313 'case \"move\": return null; // a token is dragged: nothing to open (E100 item 1)', a .claude/rules/code.md mowi, ze okno odprawy Move (`briefing`) i NEEDS_OWN_BRIEFING odeszly w E100 item 1.",
+   "repro": "Przeczytac config.mjs:1634 i action-rolls.mjs:313.",
+   "impact": "Czytelnik (lub agent) szukajacy, czemu MONOCUB.dispatchable trzyma 'move', dostaje nieprawdziwy powod; w tym repo komentarz jest zrodlem prawdy.",
+   "recommendation": "Zmienic oba zdania: 'move' zostaje w dispatchable, bo performAction(actor, 'move') jest wywolywany (HUD, kafel) i odpowiada null - token sie przeciaga, nic sie nie otwiera (E100 item 1).",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Grep 'move' w action-rolls.mjs i 'dispatchable' w scripts/: jedyna galaz dla move zwraca null; zadnego okna odprawy Move."},
+  {"id": "I-rest-1-03", "title": "Komentarz selfDefence opisuje klucz `critical` w failureRemnant, ktory STG-64 usunal", "severity": "nit", "area": "komentarz niezgodny z kodem", "where": "scripts/config.mjs:4192-4198",
+   "evidence": "Komentarz: '`critical` is unreachable and left as documentation of the table it came from ... Same for the three entries like it elsewhere in this file.' Linia pod nim: failureRemnant: { hope: \"evident\", despair: \"evident\" } - bez critical. config.mjs:4413-4415 (sharedEscape): 'no failure table here holds a critical key (1.2.122 ... STG-64: seven did)'. Grep failureRemnant: zaden wpis nie ma critical.",
+   "repro": "Grep -n failureRemnant scripts/config.mjs.",
+   "impact": "Kosmetyka: komentarz przeczy drugiemu komentarzowi w tym samym pliku.",
+   "recommendation": "Usunac akapit 4192-4197 albo zastapic odwolaniem do uwagi przy sharedEscape.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem wszystkie failureRemnant w pliku (Grep) - zaden nie ma klucza critical."},
+  {"id": "I-rest-1-04", "title": "Liczniki katalogu dzwiekow nieaktualne po dodaniu motivePassed w 1.2.130", "severity": "nit", "area": "komentarz z liczba", "where": "scripts/config.mjs:5217, 5369-5370",
+   "evidence": "Komentarze: 'read 69 rows to find it (counted 21.11.2026)' i 'carry it (13 rows) and the 56 that fire once or twice a session do not (counted 21.11.2026)'. Proba config-counts.mjs: SFX_EVENTS rows 70, vary 13, no vary 57. Roznica to motivePassed (2.0 line T5, 27.11.2026, config.mjs:5480).",
+   "repro": "node docs/dev/v2/audit-130/probes/I-rest-1/config-counts.mjs",
+   "impact": "Liczba z data jest technicznie pomiarem z 21.11, ale linia T5 dodala wiersz bez przeliczenia; w tym repo liczby w komentarzach sa traktowane jako pomiary.",
+   "recommendation": "Przeliczyc i zapisac 70 / 57 z data 1.2.130, albo (jak juz robi naglowek SFX_EVENTS) zrezygnowac z liczby.",
+   "confidence": "high", "needsTable": false, "verified": "red",
+   "refutationTried": "Policzylem tez vary (13 - zgodne) i ogolem; roznica to dokladnie jeden wiersz bez vary dodany po 21.11."},
+  {"id": "I-rest-1-05", "title": "perf(): 'median of six' bierze gorny srodek, a ten sam plik mowi, ze mediana parzystej liczby to dolny srodek", "severity": "nit", "area": "niespojnosc pomiaru", "where": "scripts/diagnostics.mjs:1876 vs 1933-1934",
+   "evidence": "opens.sort(); 'A window reaches the screen in ${opens[3]} ms (median of six)' - indeks 3 z 6 to gorny srodek; komentarz przy drawTimings (1933-1934): 'the median of an even count is the lower middle reading', rankOf(v, 0.5) dla n=6 daje v[2].",
+   "repro": "Z czytania kodu.",
+   "impact": "Nieznaczne zawyzenie liczby w raporcie perf(), ktorego cialo jest porownywane miedzy wydaniami (hash, LIVE-E33-05), wiec zmiana wymaga swiadomej decyzji.",
+   "recommendation": "Uzyc rankOf(opens, 0.5) albo opisac wprost 'the upper middle of six'; zmiana ciala perfReport rusza hash z perf-baseline.json - zanotowac.",
+   "confidence": "medium", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem komentarz nad diagnostics.mjs:1969-1975: cialo perf() jest celowo zamrozone dla porownan, wiec to raczej uwaga niz blad do natychmiastowej naprawy."},
+  {"id": "I-rest-1-06", "title": "diagnoseDespair: import().then bez catch", "severity": "nit", "area": "obsluga bledow", "where": "scripts/diagnostics.mjs:220-223",
+   "evidence": "import(\"./despair-award.mjs\").then(m => { m.readDuality(last) ... }) bez .catch - wyjatek readDuality na nietypowej wiadomosci da unhandled rejection w konsoli; wszedzie indziej w pliku dynamiczne importy maja catch albo try.",
+   "repro": "Z czytania kodu; brak proby.",
+   "impact": "Tylko szum w konsoli przy diagnozie; raport i tak zwraca tekst.",
+   "recommendation": "Dodac .catch(err => debug(...)).",
+   "confidence": "low", "needsTable": false, "verified": "none",
+   "refutationTried": "Nie sprawdzalem, czy readDuality moze rzucic (poza porcja)."}
+ ]
+}

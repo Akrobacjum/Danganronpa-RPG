@@ -5,7 +5,7 @@
    "path": "scripts/tables.mjs",
    "lines": 28,
    "readFully": true,
-   "findings": 0,
+   "findings": 1,
    "note": "fasada, same re-eksporty"
   },
   {
@@ -19,18 +19,34 @@
    "path": "scripts/movement.mjs",
    "lines": 4199,
    "readFully": true,
-   "findings": 0,
+   "findings": 2,
    "note": "przeczytane 1-4199"
   },
   {
    "path": "scripts/projects-ui.mjs",
    "lines": 1878,
-   "readFully": false,
-   "findings": 0,
-   "note": "w toku"
+   "readFully": true,
+   "findings": 1,
+   "note": "przeczytane 1-1878; 19 własnych eksportów zgodnie z code.md"
   }
  ],
- "strengths": [],
+ "strengths": [
+  {
+   "title": "Odłożenie żetonu mówi, czy wylądowało",
+   "detail": "putBackWrite zwraca { sent, landed } i czeka na ruch w locie zamiast udawać sukces; wywołujący czytają landed (sendBack, refundLastCrossing), a własne rozliczenie pomija czekanie (seenHere). Komentarz podaje pomiar (1500 ms) i otwarte LIVE.",
+   "evidence": "scripts/movement.mjs:3573-3590"
+  },
+  {
+   "title": "Ghosty przejść i ściany jako czyste funkcje",
+   "detail": "passageWalls, withPassageGhosts, doorwayGlowPlan i lightShape liczą geometrię bez rysowania (czyste poza canvas.grid), więc suita mierzy kształt bez kanwy (R557, R943, R1138); rysowanie tylko konsumuje plan.",
+   "evidence": "scripts/fog-doorways.mjs:827-943, 1550-1637"
+  },
+  {
+   "title": "Menedżer projektów nie nadpisuje zmian innego GM-a",
+   "detail": "Tabela jest żywa (keepLive), a zapis porównuje z tym, co narysowano (roomChanged przez isDirty, was dla widzów), więc pokój nadany w międzyczasie nie jest cofany; usunięcie pyta i mówi wynik (deleteAsked).",
+   "evidence": "scripts/projects-ui.mjs:583-596, 694-696, 1730-1749"
+  }
+ ],
  "findings": [
   {
    "id": "H-world-2-01",
@@ -46,6 +62,51 @@
    "needsTable": true,
    "verified": "red",
    "refutationTried": "Sprawdziłem, czy sędzia gdzieś czyta passed waypoints (grep: tylko movement-audit.mjs:120 dla ścian i passedPath dla opłaty); czy 70-movement sprawdza legalność (nie - tylko room i actions); kontrola dwoma przeciągnięciami przechodzi, więc to nie artefakt próby. Kształt jednego update na 14.370 to założenie shim-a (LIVE-E39-10), stąd needsTable."
+  },
+  {
+   "id": "H-world-2-02",
+   "title": "Okno edycji projektu (nie-żywe) zapisuje Secret i Indirect murder zawsze, nie tylko zmienione: stare okno odsłania projekt zapieczętowany w międzyczasie",
+   "severity": "major",
+   "area": "projekty (UI) / sekrety, wyścig dwóch GM-ów",
+   "where": "scripts/projects-ui.mjs:1335 (indirectMurder: result.murder), 1350 (secrecyChange(project.id, result.secret || result.murder || alwaysSecret, ...)), 1694-1712 (secrecyChange: wanted false i isSecret teraz -> { reveal: true })",
+   "evidence": "Z czytania kodu, brak próby. REFR-35 (EDIT_FIELDS, 568; komentarz 1314-1318) ogranicza zapis do pól zmienionych tylko dla name/target/img/glyph/room/trait/description. indirectMurder, condition, trigger i sekretność idą zawsze, z wartości narysowanych przy otwarciu. secrecyChange przy wanted=false i projekcie, który JEST teraz sekretny, daje { reveal: true }, a krok (projects-secrecy.mjs sightChange:515 revealChange) odsłania go. Okno ma keepFresh tylko dla listy 'Which project' (1256-1269). Menedżer tego problemu nie ma: tabela jest żywa (keepLive) i readManager porównuje z narysowanym (was, roomChanged).",
+   "repro": "GM A otwiera Edit publicznego projektu P (pole Secret narysowane puste). GM B w menedżerze zaznacza P jako Secret (albo Indirect murder z zabójcą) i zapisuje. GM A poprawia literówkę w nazwie i klika Save. secrecyChange(P, false) -> reveal: P staje się publiczny dla wszystkich graczy, a indirectMurder wraca na false (pułapka rozbrojona).",
+   "impact": "Wyciek sekretnego projektu (nazwa, istnienie) do wszystkich graczy i cicha utrata flagi pośredniego morderstwa po zwykłej poprawce nazwy, przy dwóch GM-ach lub gdy projekt zapieczętowano inną drogą (karta, preset) w trakcie otwartego okna. Projekty 'always secret' są chronione (krok odmawia reveal).",
+   "recommendation": "Tak jak EDIT_FIELDS: pisać secret/murder/condition/trigger tylko gdy isDirty na ich polu; dla secret przekazać do kroku stan narysowany (np. { reveal: true, drawnSecret: false }) i odmówić reveal, gdy projekt był narysowany jako publiczny, a teraz jest sekretny. Test tier 2: edycja z oknem otwartym przed seal innego GM-a.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Szukałem straży: secrecyChange porównuje tylko z aktualnym isSecret, nie z narysowanym; sightChange.reveal (projects-secrecy.mjs:515) nie zna 'was'; okno nie jest live poza triggerTarget; komentarz REFR-35 wymienia jawnie tylko siedem pól. Test tier 2 '1.2.122 REFR-32 ...' (tests-tier2.mjs:115854) sprawdza dla okna projektu tylko pokój ustawiony przez innego GM-a, nie sekretność ani Indirect murder."
+  },
+  {
+   "id": "H-world-2-03",
+   "title": "Fasada tables.mjs re-eksportuje tierPoolOf i tierPoolForms, których nikt nie importuje przez fasadę",
+   "severity": "nit",
+   "area": "martwy kod (re-eksport)",
+   "where": "scripts/tables.mjs:24-25",
+   "evidence": "grep po scripts/, audit/, tools/: tierPoolOf i tierPoolForms są używane tylko wewnątrz tables-pools.mjs; żaden plik nie importuje ich z tables.mjs (ani tests-tier*). Pozostałe 30 nazw ma czytelnika.",
+   "repro": "grep -rnw 'tierPoolOf\\|tierPoolForms' scripts audit tools",
+   "impact": "Brak wpływu przy stole; dwie nazwy w publicznym API fasady bez czytelnika.",
+   "recommendation": "Zostawić (fasada świadomie zachowuje dawne API) albo usunąć z re-eksportu i poprawić liczbę 'twenty-eight' w nagłówku.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Nagłówek mówi, że fasada trzyma każdą nazwę, którą eksportowała - to tłumaczy obecność, więc tylko nit."
+  },
+  {
+   "id": "H-world-2-04",
+   "title": "Puk w barykadę po trasie wielonogowej pyta tylko o pokój końcowy",
+   "severity": "nit",
+   "area": "ruch / barykada",
+   "where": "scripts/movement.mjs:1641-1643",
+   "evidence": "Z czytania kodu: weto sprawdza nogi trasy (routeLegs), a requestDoorKnock idzie tylko gdy roomBarricaded(scene, to) dla pokoju końcowego. Przy odmowie na środkowej nodze (pokój zabarykadowany w środku trasy) autor barykady nie dostaje puknięcia; gdy oba są zabarykadowane, puka się do złego pokoju.",
+   "repro": "Trasa jednym ruchem A -> B (zabarykadowany) -> C: weto odmawia słowami barricaded, ale roomBarricaded(C) false - brak knock.",
+   "impact": "Autor barykady nie dowiaduje się o próbie w rzadkim przypadku trasy z waypointem.",
+   "recommendation": "Zapamiętać pokój nogi, która odmówiła (b.room) i jego użyć do knock.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdziłem, że allowed porównywany jest z tekstem barricaded, a `to` to zawsze koniec trasy (1608-1613)."
   }
  ]
 }
