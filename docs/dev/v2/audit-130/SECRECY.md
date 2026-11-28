@@ -184,7 +184,7 @@ pole pochodzenia już nie wycieka. Pozostałe znaleziska to metadane i jedno nie
 | 21-masked-killer | 29/30, 1 expected red (foundry-veiled-token-actor), 0 failed |
 | 11-killer-secrecy | 15/15 |
 | 33-bridge-paths | 98/100, 2 expected red (foundry-cub-purse, foundry-barricade-flag), 0 failed, 216 s |
-| 83-roll-integrity | RUN83 |
+| 83-roll-integrity | 111/111, 0 failed, 189 s |
 | P1-motives-lights | A: 2/2 PASS; B: 3/3 PASS; C: 1 FAIL (SC-03) |
 | P3-announce-room | 1 FAIL (SC-07) |
 | P4-copy-origin | 1 FAIL (SC-02) |
