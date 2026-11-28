@@ -1,1 +1,106 @@
-{"chunk":"T0-4","files":[{"path":"scripts/tests-tier0.mjs","lines":"21632-28011","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T0-4",
+ "files": [
+  {
+   "path": "scripts/tests-tier0.mjs",
+   "lines": "21632-28011",
+   "readFully": true,
+   "findings": 5,
+   "note": "Porcja 21667-28011 (plik ma 28011 linii); zaczęte od początku R1259 (21632), bo zakres zaczynał się w jego środku. Przeczytane całe, aż do glyphMapInputs na końcu pliku. Około 150 testów: większość to odczyty źródła z planted control albo czyste funkcje na fixture'ach - dobrze zrobione."
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Czytniki źródła najpierw sprawdzane na podrzuconym tekście",
+   "detail": "Spisy (census) najpierw uruchamiają swój czytnik na podrzuconym źródle ze znanym wynikiem (zapis poza drogą, czysty bliźniak), a dopiero potem na module. Dzięki temu czytnik, który nic nie znajduje, pada, zamiast przechodzić na zielono. To dokładnie lekcja stackShapes z CLAUDE.md.",
+   "evidence": "scripts/tests-tier0.mjs:21678 (R1259), :21771 (R1281), :21830 (R1289), :24111 (R3200), :27438 (R7744)"
+  },
+  {
+   "title": "Geometria planera sprawdzana własnym parserem, nie słowem routera",
+   "detail": "R7829/R8014/R8180/R8181 czytają ścieżki SVG własnym parserem segmentów M/H/V/Q i liczą przecięcia z prostokątami węzłów, dla wszystkich pięciu sortowań i dwóch rozmiarów. Nie porównują routeEdges z samym sobą.",
+   "evidence": "scripts/tests-tier0.mjs:25550, :25918"
+  },
+  {
+   "title": "Floor guards (must) przy każdym skanie",
+   "detail": "Prawie każdy skan świata albo źródła kończy się must(n >= próg), np. ponad 150 plików albo ponad 20 wywołań keepLive, więc pusta kolekcja nie daje zielonego wyniku.",
+   "evidence": "scripts/tests-tier0.mjs:21769-21770, :27362, :27456"
+  }
+ ],
+ "findings": [
+  {
+   "id": "T0-4-01",
+   "title": "R3420: wiersz 'menus' sam dopasowuje oczekiwanie do wyniku i headless nic nie mierzy",
+   "severity": "minor",
+   "area": "tests / settings",
+   "where": "scripts/tests-tier0.mjs:24486, :24499, :24515",
+   "evidence": "Oczekiwanie brzmi `menus: read.menus === \"not modelled\" ? \"not modelled\" : [[...drpgSettings, false]]`, a liczy się je z wartości faktycznej. Harness nie modeluje game.settings.menus: audit/harness/client-entry.mjs:504 `registerMenu() {}`, a Grep po audit/harness nie znajduje 'menus'. Wychodzi więc zawsze 'not modelled' == 'not modelled'. To ani skip przez needs(), ani pomiar. Część pokrywają odczyty źródła menuCalls i menuRestricted.",
+   "repro": "npm run suite headless: R3420 przechodzi niezależnie od tego, co Foundry zarejestrował jako menu (np. drugie menu albo restricted: true w runtime).",
+   "impact": "Headless nie sprawdza menu zarejestrowanych w runtime. Prawdziwy pomiar jest tylko w Foundry (tier 0 na stole).",
+   "recommendation": "Wydzielić wiersz menus do osobnej asercji za needs(env.*) jako probe 'Foundry ma game.settings.menus', albo zamodelować menus w shimie harnessu. Oczekiwanie nie powinno zależeć od odczytu.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzone, czy harness modeluje menus (Grep 'menus' i 'registerMenu' w audit/harness): tylko pusty registerMenu(). Odczyty źródła menuCalls i menuRestricted pozostają mierzące, więc nie major."
+  },
+  {
+   "id": "T0-4-02",
+   "title": "R8060: wiersze, które tylko czegoś zabraniają, przechodzą, gdy klucz zniknie albo zmieni nazwę",
+   "severity": "minor",
+   "area": "tests / i18n",
+   "where": "scripts/tests-tier0.mjs:27477 (CORE-37), :27481 (ROLL-29), :27488 (STG-51), :27494 (STG-87), :27516 (TEXT-38), :27519 (r121-R-8), :27514 (r122-A-7)",
+   "evidence": "`at(code, key)` daje undefined dla brakującego klucza, a `!/re/.test(undefined)` jest true, bo regex testuje napis 'undefined'. Te wiersze nie sprawdzają, czy klucz istnieje. r122-A-7 porównuje `/Mastermind/.test(en) === /Mastermind/.test(pl)`, co daje false===false, gdy klucza brak w obu plikach. Przez node sprawdzone, że dziś wszystkie 8 kluczy istnieje w en i pl, więc dziś test mierzy. Słabość jest uśpiona. R8062, R8063, R8064 i R8070 stosują fallback ?? \"\" albo must(typeof === string) i tej luki nie mają.",
+   "repro": "Zmienić nazwę DRPG.Rolls.unexpected w obu plikach lang: R8060 wiersz ROLL-29 nadal przechodzi (parity też przejdzie, bo oba pliki się zgadzają).",
+   "impact": "Zgubienie klucza przy przeróbce tekstu nie zostanie wykryte przez strażnika tego zdania.",
+   "recommendation": "W każdym wierszu R8060 najpierw `typeof at(c, key) === \"string\"`, albo ogólnie: `at` rzuca dla brakującego klucza (pętla już łapie throw jako błąd wiersza).",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzone node'em, że klucze istnieją dziś (nie ma czerwonego dziś). Sprawdzone, czy pętla ROWS łapie undefined: nie, liczy się tylko holds() === true."
+  },
+  {
+   "id": "T0-4-03",
+   "title": "R1335, R1336, R1352 i R1357 mierzą to samo co R6750 i R6753; gałąź R1336 o przyciskach DialogV2 jest dziś nieosiągalna",
+   "severity": "minor",
+   "area": "tests / duplication",
+   "where": "scripts/tests-tier0.mjs:22185-22229 (R1335), :22230-22296 (R1336), :22485-22527 (R1352), :27029-27044 (R6750), :27068-27078 (R6753)",
+   "evidence": "R1335 i R6750 (tests-windows.mjs rootRule) sprawdzają, że poza ui-kit.mjs nie ma żadnego DialogV2 ani klasy ApplicationV2. Skoro tak, R1336 nie znajdzie ani jednej witryny DialogV2 poza kitem, a jego `noRole` jest pusty z konstrukcji. Druga połowa R1336 (klucze stopki kitu tylko ze slotów) to footerRule z R6753, tests-windows.mjs:270 'the footer's \"k\" is no slot of the kit'. R1352 'is handed Foundry's buttons' to tests-windows.mjs:261/265. R1352 'tableDialog: old' powtarza R1357.",
+   "repro": "-",
+   "impact": "Ten sam pomiar stoi pod kilkoma R, a jeden test wygląda na mierzący, choć jego gałąź nie może już zadziałać. To koszt utrzymania (cztery czytniki stopek o różnych regułach), bez wpływu na grę.",
+   "recommendation": "Oznaczyć R1335/R1336 jako zastąpione przez R6750/R6753 (wiersz rejestru 'retired by') albo zawęzić R1336 do tego, czego R6753 nie czyta.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Przeczytana tylko istotna część tests-windows.mjs footerRule (linie 242-271), cały plik nie. Możliwe, że R1336 wykrywa układ, którego footerRule nie widzi, np. footerMarkup( poza drpgWindow."
+  },
+  {
+   "id": "T0-4-04",
+   "title": "Skopiowane helpery geometrii w czterech testach planera",
+   "severity": "nit",
+   "area": "tests / quality",
+   "where": "scripts/tests-tier0.mjs:25574 (R7829 segsOf), :25877 (R8014), :25944-25983 (R8180), :26012-26051 (R8181)",
+   "evidence": "segsOf jest skopiowany cztery razy. Funkcja read() w R8180 i R8181 jest identyczna linia w linii (ok. 40 linii); różni się tylko fixture.",
+   "repro": "-",
+   "impact": "Poprawka parsera w jednym miejscu nie trafi do pozostałych.",
+   "recommendation": "Przenieść segsOf i read do tests-kit.mjs albo do helpera w pliku.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Porównane ciała R8180 i R8181: różnią się tylko T(i) i rows."
+  },
+  {
+   "id": "T0-4-05",
+   "title": "glyphMapInputs zapamiętuje odczyt na całą sesję strony, także odrzucony Promise",
+   "severity": "nit",
+   "area": "tests / kit",
+   "where": "scripts/tests-tier0.mjs:27998-28011",
+   "evidence": "`glyphMapRead ??= (async () => ...)()` to zmienna modułu, więc żyje między kolejnymi game.drpg.runTests() w jednej stronie. Jeśli G.parseGlyphs albo mapGaps rzuci raz, odrzucony Promise zostaje w pamięci i pięć testów (linie 809-839) pada do przeładowania strony. Zmiana tools/glyphs.json między uruchomieniami też nie jest widziana. Komentarz mówi 'read once a run', a faktycznie jest 'once a page'.",
+   "repro": "Na stole: runTests(), poprawić tools/glyphs.json, runTests() bez F5: testy glifów czytają starą mapę.",
+   "impact": "Mylący wynik przy pracy iteracyjnej przy stole, bez wpływu na CI (świeży proces).",
+   "recommendation": "Zerować glyphMapRead na starcie runTests albo przy odrzuceniu (`.catch(e => { glyphMapRead = null; throw e; })`); poprawić komentarz.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Grep po glyphMapRead: brak resetu. tests.mjs:61 importuje REGRESSIONS statycznie (import { REGRESSIONS } from \"./tests-tier0.mjs\"), więc moduł i jego pamięć żyją przez całą stronę."
+  }
+ ]
+}

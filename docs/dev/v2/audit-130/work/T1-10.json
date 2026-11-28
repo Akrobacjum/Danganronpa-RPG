@@ -1,0 +1,8 @@
+{
+ "chunk": "T1-10",
+ "files": [{"path":"scripts/tests-tier1.mjs","lines":"69213-75526","readFully":false,"findings":1,"note":"w toku: przeczytane 69200-71050"}],
+ "strengths": [],
+ "findings": [
+  {"id":"T1-10-01","title":"R9255 obiecuje w nazwie odmowe na przegladarce gracza, a jej nie czyta","severity":"minor","area":"testy / announce.mjs","where":"scripts/tests-tier1.mjs:70911","evidence":"Nazwa R9255: '... empty words, no room, a GM as the student and a player's browser are refused'. Odczyt `refused` (70938-70939) zbiera tylko empty, noRoom, noStudent; galaz `if (!game.user?.isGM) return { refused: \"notGm\" }` (scripts/announce.mjs:72) nie jest wykonywana. Grep 'notGm' w scripts/tests*.mjs: brak testu tej galezi announce (jedyne 'notGm' w harnessie to 34-case-seal, inna funkcja).","repro":"Usunac linie 72 announce.mjs - R9255 nadal przechodzi (z czytania kodu; brak proby).","impact":"Straz GM-a w announce nie jest pilnowana; nazwa testu twierdzi inaczej.","recommendation":"Dodac odczyt pod standIn(game, 'user', { isGM: false }) i oczekiwac { refused: 'notGm' }, albo skrocic nazwe.","confidence":"high","needsTable":false,"verified":"read","refutationTried":"Grep po testach i scenariuszach na notGm/announce; inne testy announce (R9254) nie czytaja tej galezi."}
+ ]
+}

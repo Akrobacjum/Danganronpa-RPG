@@ -1,0 +1,13 @@
+read 1-5950 so far
+F: Rest.allowedIn dead in prod (tests only) + stale comment config.mjs:1843
+F: Season step.hallTokens/hint.hallTokens + Fog.checksScenes dead, e101 STATUS sweep left them
+F: Vote.executionFailed "Players window" -> Students
+F: Clock.rewindDuringIncident / Panel.advanceDuringIncident "Move to Stage 6 in the incident tracker" - button lives in death dialog (death.mjs:642)
+F: Stage 6 vs Tamper naming (Murder.trackerStageSixWaits, Chapter.stageSix*)
+F: British spellings centre (TrialScene.zones.zonesOverlap), greyed (Contract.instead.av-config-menu)
+F: Oxford comma missing: Monocub.onlyTwoActions, inviteIntro, Mask.ask, TrialScene.zones.zonesNone, Tips.Gm.foundryAndModulesTooltip, Tips.Case.difficultyTooltip, kindWhatItReallyTooltip
+F: Monocub.onlyTwoActions key name vs text (5 tiles)
+nit: Monocub.bountyNoDespair "has not the Despair"
+nit: player-facing browser mentions Analyze.unresolved, Observe.unresolved (O19)
+nit: Floor.closeDebate "Close Debate" vs "Open the debate"
+nit: quotes '...' vs “...” in GiveBack/Anonymity

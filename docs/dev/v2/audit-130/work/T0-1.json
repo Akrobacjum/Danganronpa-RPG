@@ -1,4 +1,106 @@
-{"chunk":"T0-1","files":[{"path":"scripts/tests-tier0.mjs","lines":"1-9137","readFully":false,"findings":2,"note":"w toku: przeczytane 1-5400"}],"strengths":[],"findings":[
-{"id":"T0-1-01","title":"R81 i R86: asercja kolejnosci przez indexOf napisu, ktorego w kodzie juz nie ma - porownanie z -1 zawsze prawdziwe","severity":"minor","area":"testy tier 0 (kontrakt: mierzy cos)","where":"scripts/tests-tier0.mjs:4854, scripts/tests-tier0.mjs:5043","evidence":"Proba docs/dev/v2/audit-130/probes/T0-1/order-probe.mjs na tych samych cieciach: R81 spend.indexOf(\"adjustDespair(userId, -call.cost)\") = -1 (kod despair.mjs:997 ma `adjustDespair(userId, -call.cost, { price: true })`), wiec `-1 < spend.indexOf(\"if (!post)\")` (864) zawsze prawdziwe. R86 perform.indexOf(\"inFight && actionKey\") = -1 (skrot walki to dzis `allowedNow(...).road === \"crisis\"`, action-rolls.mjs:140), wiec `gate (1072) > -1` zawsze prawdziwe. Druga proba literals.mjs: wszystkie literaly indexOf/includes w liniach 1-9137 sprawdzone wobec scripts/, styles/, lang/ - tylko te dwa sa realnymi brakami (pozostale to celowo nieobecne napisy lub dokumenty).","repro":"Przenies w spendDespairCall `adjustDespair(...)` za `if (!post) return true;` albo przenies bramke Monocuba nad `allowedNow(...).road === \"crisis\"` - R81/R86 dalej zielone.","impact":"Dwie z asercji kolejnosci nic nie mierza; dzis kolejnosc w kodzie jest poprawna (odczyt), ale regresja przeszlaby zielono. Komentarz R81 (4845-4848) mowi ponadto, ze 'co pada na defekcie to flaga: parametr, bramka wokol karty, false przy wywolaniu' - tych asercji juz w tescie nie ma (E40 je przycial), wiec R81 to dzis wylacznie asercje, ktore wg wlasnego komentarza 'przeszly na defekcie'.","recommendation":"R81: szukac `adjustDespair(userId, -call.cost` (bez nawiasu) i dodac must(index >= 0) przed porownaniem; zaktualizowac komentarz 4845-4848. R86: czytac `road === \"crisis\"` (albo `allowedNow(actor, actionKey`) i wymagac >0. Ogolnie: kazde porownanie indexOf w tier 0 poprzedzic asercja, ze obie strony >= 0.","confidence":"high","needsTable":false,"verified":"red","refutationTried":"Sprawdzilem, czy bodyOf/fnSource lapia brak - lapia tylko brak markera ciecia, nie brak napisu w indexOf. Grep po calym scripts/: napisy nie wystepuja nigdzie. Kolejnosc w kodzie dzis poprawna, stad minor, nie major."},
-{"id":"T0-1-02","title":"R30: 'lock < kill' prawdziwe z konstrukcji - killCharacter jest tylko w trial-progress.mjs, doklejonym za verdict.mjs","severity":"minor","area":"testy tier 0 (werdykt, wyscig dwoch werdyktow)","where":"scripts/tests-tier0.mjs:2550-2555","evidence":"voteText(..., [\"verdict.mjs\", \"trial-progress.mjs\"]) skleja pliki w tej kolejnosci; bodyOf(vote, \"export async function applyVerdict\") bez until czyta do konca; grep: `verdictApplied: true` w verdict.mjs:518 i 1355, `killCharacter(` tylko w trial-progress.mjs:261. Zatem lock (verdict.mjs) < kill (trial-progress.mjs) zawsze, bez wzgledu na kolejnosc w applyVerdict. Komentarz testu (2539-2542) przyznaje, ze od E70 C4 zaden werdykt nie zabija i 'kill' to carryOutSentence.","repro":"Przenies w applyVerdict setTrialProgress({ verdictApplied: true }) na koniec funkcji - asercja `lock < kill` dalej zielona (zostaje tylko druga: verdictRefusal() przed lockiem).","impact":"Nazwa 'a verdict is locked before it does anything' obiecuje kolejnosc, ktorej test nie mierzy; mierzy tylko, ze odmowa stoi przed lockiem.","recommendation":"Mierzyc lock wobec pierwszego kroku werdyktu w samym applyVerdict (np. runVerdict( / pierwszego zapisu), cietego fnSource(vote, \"applyVerdict\"), nie wobec killCharacter z innego pliku.","confidence":"high","needsTable":false,"verified":"read","refutationTried":"Szukalem killCharacter w verdict.mjs - brak. Sprawdzilem kolejnosc w voteText (argument wywolania)."}
-]}
+{
+ "chunk": "T0-1",
+ "files": [
+  {
+   "path": "scripts/tests-tier0.mjs",
+   "lines": "1-9132",
+   "readFully": true,
+   "findings": 5,
+   "note": "Porcja 1-9112 doczytana do konca R220 (linia 9132); R304 od 9134 to nastepna porcja. Plik ma 28011 linii."
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Czytnik pokazywany najpierw na zasadzonym fixture z dokladna lista bledow",
+   "detail": "Testy-cenzusy (R1b, R3865, R163, R164, R218, R220) porownuja equal() z pelna lista oczekiwanych problemow na fixture z celowo wstawionymi bledami, zanim przeczytaja modul - czytnik, ktory nic nie znajduje, pada.",
+   "evidence": "scripts/tests-tier0.mjs:385-396, 312-321, 9102-9114"
+  },
+  {
+   "title": "Zachowanie zamiast tekstu tam, gdzie sie da, z twardym sprzataniem",
+   "detail": "R5171, R90, R70, R57 steruja prawdziwymi funkcjami na szpiegach/wlasnych wezlach DOM i przywracaja stan w finally (rejestr okien Foundry, FilePicker.implementation, wezly), wiec tier 0 nie zostawia sladu.",
+   "evidence": "scripts/tests-tier0.mjs:4423-4431, 3628-3641, 5177-5188"
+  },
+  {
+   "title": "Testy mowia wprost, czego nie mierza",
+   "detail": "Bloki 'TEXT GUARD' (E40) nazywaja, co przeniesiono do tier 2, czego nie da sie wysterowac i dlaczego; R151 przyznaje, ze grep nie odpowiada na osiagalnosc wywolania.",
+   "evidence": "scripts/tests-tier0.mjs:2465-2470, 5051-5059"
+  }
+ ],
+ "findings": [
+  {
+   "id": "T0-1-01",
+   "title": "R81 i R86: asercja kolejnosci przez indexOf napisu, ktorego w kodzie juz nie ma - porownanie z -1 zawsze prawdziwe",
+   "severity": "minor",
+   "area": "testy tier 0 (kontrakt: mierzy cos)",
+   "where": "scripts/tests-tier0.mjs:4854, scripts/tests-tier0.mjs:5043",
+   "evidence": "Proba docs/dev/v2/audit-130/probes/T0-1/order-probe.mjs na tych samych cieciach: R81 spend.indexOf(\"adjustDespair(userId, -call.cost)\") = -1 (kod despair.mjs:997 ma `adjustDespair(userId, -call.cost, { price: true })`), wiec `-1 < spend.indexOf(\"if (!post)\")` (864) zawsze prawdziwe. R86 perform.indexOf(\"inFight && actionKey\") = -1 (skrot walki to dzis `allowedNow(...).road === \"crisis\"`, action-rolls.mjs:140), wiec `gate (1072) > -1` zawsze prawdziwe. Druga proba literals.mjs: wszystkie literaly indexOf/includes w liniach 1-9137 sprawdzone wobec scripts/, styles/, lang/ - tylko te dwa sa realnymi brakami (pozostale to celowo nieobecne napisy lub dokumenty).",
+   "repro": "Przenies w spendDespairCall `adjustDespair(...)` za `if (!post) return true;` albo przenies bramke Monocuba nad `allowedNow(...).road === \"crisis\"` - R81/R86 dalej zielone.",
+   "impact": "Dwie z asercji kolejnosci nic nie mierza; dzis kolejnosc w kodzie jest poprawna (odczyt), ale regresja przeszlaby zielono. Komentarz R81 (4845-4848) mowi ponadto, ze 'co pada na defekcie to flaga: parametr, bramka wokol karty, false przy wywolaniu' - tych asercji juz w tescie nie ma (E40 je przycial), wiec R81 to dzis wylacznie asercje, ktore wg wlasnego komentarza 'przeszly na defekcie'.",
+   "recommendation": "R81: szukac `adjustDespair(userId, -call.cost` (bez nawiasu) i dodac must(index >= 0) przed porownaniem; zaktualizowac komentarz 4845-4848. R86: czytac `road === \"crisis\"` (albo `allowedNow(actor, actionKey`) i wymagac >0. Ogolnie: kazde porownanie indexOf w tier 0 poprzedzic asercja, ze obie strony >= 0.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "red",
+   "refutationTried": "Sprawdzilem, czy bodyOf/fnSource lapia brak - lapia tylko brak markera ciecia, nie brak napisu w indexOf. Grep po calym scripts/: napisy nie wystepuja nigdzie. Kolejnosc w kodzie dzis poprawna, stad minor, nie major."
+  },
+  {
+   "id": "T0-1-02",
+   "title": "R30: 'lock < kill' prawdziwe z konstrukcji - killCharacter jest tylko w trial-progress.mjs, doklejonym za verdict.mjs",
+   "severity": "minor",
+   "area": "testy tier 0 (werdykt, wyscig dwoch werdyktow)",
+   "where": "scripts/tests-tier0.mjs:2550-2555",
+   "evidence": "voteText(..., [\"verdict.mjs\", \"trial-progress.mjs\"]) skleja pliki w tej kolejnosci; bodyOf(vote, \"export async function applyVerdict\") bez until czyta do konca; grep: `verdictApplied: true` w verdict.mjs:518 i 1355, `killCharacter(` tylko w trial-progress.mjs:261. Zatem lock (verdict.mjs) < kill (trial-progress.mjs) zawsze, bez wzgledu na kolejnosc w applyVerdict. Komentarz testu (2539-2542) przyznaje, ze od E70 C4 zaden werdykt nie zabija i 'kill' to carryOutSentence.",
+   "repro": "Przenies w applyVerdict setTrialProgress({ verdictApplied: true }) na koniec funkcji - asercja `lock < kill` dalej zielona (zostaje tylko druga: verdictRefusal() przed lockiem).",
+   "impact": "Nazwa 'a verdict is locked before it does anything' obiecuje kolejnosc, ktorej test nie mierzy; mierzy tylko, ze odmowa stoi przed lockiem.",
+   "recommendation": "Mierzyc lock wobec pierwszego kroku werdyktu w samym applyVerdict (np. runVerdict( / pierwszego zapisu), cietego fnSource(vote, \"applyVerdict\"), nie wobec killCharacter z innego pliku.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Szukalem killCharacter w verdict.mjs - brak. Sprawdzilem kolejnosc w voteText (argument wywolania)."
+  },
+  {
+   "id": "T0-1-03",
+   "title": "R7: 'pole bookmarka, ktorego nic nie zapisuje' sprawdzane jako dowolny klucz obiektu w dowolnym pliku - dla 16 z 46 pol test jest praktycznie pusty",
+   "severity": "minor",
+   "area": "testy tier 0 (Reroll)",
+   "where": "scripts/tests-tier0.mjs:1443-1453",
+   "evidence": "Proba docs/dev/v2/audit-130/probes/T0-1/r7.mjs (te same regexy co test): reroll.mjs czyta 46 pol bookmark.*; wzorzec `[{,]\\s*pole\\s*[,}:]` jest spelniony przez dowolny plik modulu, wiec np. room (104 pliki), label (130), at (87), total (62), by (58), trait (32), target (29), actionKey (27), messageId (24), itemId (22) - 16 pol pasuje w >=10 plikach, niezaleznie od tego, czy zapisuje je pisarz bookmarka.",
+   "repro": "Usun zapis `actionKey` albo `room` z budowy bookmarka w action-pipeline.mjs - R7 dalej zielony, bo `{ room` i `actionKey:` stoja w dziesiatkach innych plikow.",
+   "impact": "Test pilnuje dokladnie klasy bledu z E12 (bookmark.cleanup), ale dla najczestszych nazw pol nie moze sie nie udac; dla rzadkich (bandIndex, usedFor, authorsCopy) dziala.",
+   "recommendation": "Zawezic 'elsewhere' do pisarzy bookmarka (funkcje rodziny akcji, ktore buduja obiekt bookmarka / rollBookmark), albo czytac klucze z literalu przekazanego do zapisu bookmarka.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem komentarz testu: mowi tylko, ze 'brak jest sprawdzalny z kodu' - nie deklaruje swiadomie luznego zakresu (w odroznieniu od R20, ktory to mowi wprost)."
+  },
+  {
+   "id": "T0-1-04",
+   "title": "Starsze skany zrodla bez podlogi odczytu: R3, R5, R13 (2. kierunek), R14, R15, R16, R23, R129 przechodza, gdy ich wzorzec przestanie cokolwiek trafiac",
+   "severity": "minor",
+   "area": "testy tier 0 (kontrakt: mierzy cos)",
+   "where": "scripts/tests-tier0.mjs:1196-1214 (R3), 1306-1333 (R5), 1844-1847 (R13), 2166-2186 (R14), 2047-2056 (R15), 1872-1890 (R16), 2300-2318 (R23), 5791-5830 (R129)",
+   "evidence": "Kazdy konczy sie `ok(!bad.length)` po petli po otherSources() bez asercji, ile miejsc przeczytal (nowsze testy maja podlogi: R1 checked>1000, R4 used.size>30, R201 read>=30, R205 writes>=15). Proba floors.mjs: dzis czytaja odpowiednio 73 flagi sfx, 22 playSfx, 64 sluchacze ustawien, 4 ChatMessage.create, 234 hooki dokumentow, 20 atrybutow src - wiec dzis cos mierza, ale zmiana ksztaltu wywolania (np. playSfx -> fire, Hooks.on -> wrapper) zostawi je zielone z zerem odczytow. Licznik runnera widzi tylko, ze ok() sie wykonalo (CLAUDE.md, 'passed').",
+   "repro": "Zmien w module wszystkie `Hooks.on(\"updateSetting\"` na pomocnik `onSetting(` - R14 nadal zielony, sprawdzajac 0 sluchaczy.",
+   "impact": "Wzorzec stackShapes z CLAUDE.md w malej skali: test bezpieczenstwa/poprawnosci (R16 prywatne karty, R23 dwoch GM-ow, R129 markup) moze cicho przestac mierzyc.",
+   "recommendation": "Dodac do kazdego licznik trafien i must(n >= podloga zmierzona dzis), jak w R201/R205.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy pusty otherSources() lapie ktos inny - tak (R1), ale to nie chroni przed rozjechaniem sie pojedynczego regexu z kodem."
+  },
+  {
+   "id": "T0-1-05",
+   "title": "R3808: nazwa testu wymienia 'cztery funkcje sakiewki (cubHopeTotal, spendCubHope, refundCubHope, redeemHope)', a oczekiwana lista to szesc innych nazw",
+   "severity": "nit",
+   "area": "testy tier 0 (opis)",
+   "where": "scripts/tests-tier0.mjs:8589, 8615",
+   "evidence": "Oczekiwane: answerBribeOnGm, cubHopeTotal, redeemHope, refundCubHopeNow, setMonocub, spendCubHopeNow - komentarze wewnatrz tlumacza zmiany (E72 fix round, 1.2.122 DESP-26), ale tytul (wpis rejestru R) zostal stary.",
+   "repro": "-",
+   "impact": "Rejestr R i raporty cytuja nieaktualna obietnice testu.",
+   "recommendation": "Zaktualizowac tytul (i wiersz w docs/dev/R-REGISTRY.md przez tools/registry.mjs --write).",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "-"
+  }
+ ]
+}

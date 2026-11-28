@@ -1,0 +1,46 @@
+{
+ "chunk": "T0-3",
+ "files": [
+  {"path": "scripts/tests-tier0.mjs", "lines": "14404-21697", "readFully": true, "findings": 2,
+   "note": "Przydział: linie 14442-21666. Zacząłem od początku testu R118 (14404), bo zakres zaczynał się w jego środku, i skończyłem na końcu R1259 (21697), bo zakres kończył się w jego środku. Plik ma 28011 linii. Przeczytałem ok. 110 testów tier 0, od R118 do R1259; prawie wszystkie to TEXT GUARD-y i spisy źródła albo podręczników. Helpery kitu sprawdziłem tylko tyle, ile było trzeba: bodyOf w tests-kit.mjs:1275."}
+ ],
+ "strengths": [
+  {"title": "Spisy źródła najpierw sprawdzane na podłożonych błędach",
+   "detail": "Duże spisy zapisów (R977: Countdowns i projekty, R991: jedna kolejka na primary, R1021: krok, który czekałby sam na siebie, R1202: drogi Despair) najpierw czytają czysty bliźniak i wymagają, żeby był czysty, z policzonym odczytem (files/sets/metas/tokens). Potem dostają po jednym podłożonym błędzie na każdą regułę i wymagają dokładnie tego jednego trafienia. Dopiero wtedy biegną po module. Reader, który nic nie czyta, albo czyta za dużo, pada przed odczytem modułu.",
+   "evidence": "scripts/tests-tier0.mjs:17399-17404, 17714-17719, 17906-17910, 21098-21123"},
+  {"title": "Testy tier 0, które zmieniają stan modułu w pamięci, oddają go w finally i sprawdzają, że oddały",
+   "detail": "R1060 nakłada pl.json na config.mjs i cofa każde pole (undo w odwrotnej kolejności), a na końcu porównuje livePlurals z asFound. R1203 podmienia CONFIG.Token.rulerClass i osobną asercją sprawdza, że CONFIG.Token wrócił do stanu sprzed testu. R1151, R1156, R1158, R1159 i R1160 cofają setPageLanguage, game.i18n.translations, Intl.ListFormat, LEVEL_UP.picks i stałe config w finally.",
+   "evidence": "scripts/tests-tier0.mjs:19679-19701, 20942-20963, 20394-20423"},
+  {"title": "Cięcie źródła przez kit nie daje przejść z pustego odczytu",
+   "detail": "bodyOf używa must(), gdy znacznika albo `until` brakuje, a fnSource pada przy zmienionej nazwie funkcji. Testy, które czytają funkcję warunkowo, najpierw pytają asercją o jej deklarację (R583: 21479-21481, R591: 15738-15745), żeby czerwony odczyt na rodzicu był porażką na asercji, a nie wyjątkiem. Asercje negatywne po cięciu nie przechodzą więc po cichu, gdy kod się przesunie.",
+   "evidence": "scripts/tests-kit.mjs:1275-1294; scripts/tests-tier0.mjs:15477-15481"}
+ ],
+ "findings": [
+  {"id": "T0-3-01",
+   "title": "R1196 i R1259: 'zapis wewnątrz kroku kolejki' czytany przez bodyOf bez `until`, więc zapis PO zamknięciu kroku w tej samej funkcji liczy się jako zapis w kroku",
+   "severity": "minor",
+   "area": "testy / kolejka zapisów na primary GM (dwóch GM-ów)",
+   "where": "scripts/tests-tier0.mjs:20896 (R1196), scripts/tests-tier0.mjs:21665 (R1259)",
+   "evidence": "R1196: `const inStep = bodyOf(fn, \"serialWrite(READY_KEY, async () => {\")` nie ma `until` ani `length`. bodyOf (tests-kit.mjs:1284-1291) czyta wtedy do końca podanego tekstu, czyli do końca funkcji. Liczba zapisów readyRound 'w kroku' to więc liczba zapisów od otwarcia kroku do końca funkcji, a nie do zamknięcia callbacku. R1259 ma ten sam kształt: `count(bodyOf(fn(name), STEP), END) === count(fn(name), END)` ze STEP = \"chapterEnds.then(async () => {\". Próba docs/dev/v2/audit-130/probes/T0-3/instep.mjs używa kopii bodyOf. Funkcja z zapisem readyRound wewnątrz kroku daje [1,1]. Ta sama funkcja z krokiem pustym i zapisem PO `});` (poza kolejką) też daje [1,1], czyli dokładnie to, czego R1196 oczekuje. Dla R1259 zapis chapterEnd po `chapterEnds.then(async () => {...});` jest czytany jako 'step'. Uruchomienie: `node docs/dev/v2/audit-130/probes/T0-3/instep.mjs`.",
+   "repro": "1) W boundary.mjs `endRoundOnPrimary` przenieść `game.settings.set(MODULE_ID, SETTINGS.readyRound, ...)` z callbacku `serialWrite(READY_KEY, async () => {...})` na linię za nim, w tej samej funkcji. 2) R1196 dalej czyta steps [1,1] i przechodzi. 3) To samo z zapisem chapterEnd w chapter.mjs: wystarczy go wyjąć z `chapterEnds.then(async () => {...})`, zostawiając w tej samej funkcji.",
+   "impact": "Oba testy mają pilnować, żeby zapis ustawienia świata był w kroku kolejki, bo inaczej dwie odpowiedzi w jednym round tripie zgubią jedna drugą (komentarz R1196, 20879-20884). Są ślepe na najbardziej prawdopodobną regresję, czyli zapis wyjęty z callbacku w tej samej funkcji. Wykrywają tylko zapis w innej funkcji albo w innym pliku. Komentarz R1259 twierdzi 'Red on a scratch copy with a write of either moved outside its road'. To prawda tylko dla przeniesienia do innej funkcji.",
+   "recommendation": "Ograniczyć krok do jego argumentów, tak jak robią R991, R1021 i R1201: callArgs(blank, idx).close na `serialWrite(`/`.then(`. Albo bodyOf z `until` na zamknięciu callbacku. Do planted twin R1259 dopisać przypadek 'zapis po kroku w tej samej funkcji'.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "red",
+   "refutationTried": "Sprawdziłem semantykę bodyOf w tests-kit.mjs:1275-1294: bez until i bez length end = text.length. Sprawdziłem, czy inny test pilnuje tych samych zapisów argumentami kroku. R991 obejmuje Despair, searchTokens, clock, overflow, seize, crossing, projects i progress, ale nie readyRound ani chapterEnd (lista SETS w 17465-17468). R1020 dotyczy trialQueue i trialProgress. Nie znalazłem testu, który zakryłby tę lukę. Nie sprawdzałem, czy obecny kod jest poprawny. Według testu jest, a to znalezisko dotyczy tylko siły testu."},
+  {"id": "T0-3-02",
+   "title": "Liczby w nazwach, komunikatach i komentarzach testów rozjechały się z tym, co testy sprawdzają (R1252, R1256, R1159, R1157, R1254, R1059)",
+   "severity": "minor",
+   "area": "testy / komentarze jako źródło prawdy",
+   "where": "scripts/tests-tier0.mjs:21284, 21358 (R1252); 21565 (R1256); 20504 (R1159); 20041-20043 (R1157); 21361 (R1254); 19580 (R1059)",
+   "evidence": "R1252: nazwa i komunikat mówią '`CHAPTER_END_STEPS` its nine keys' i 'is not E11's nine steps', a oczekiwana lista keys ma dziesięć kluczy, z dodanym 'players' (2.0 line T3, komentarz 21354). R1256: komunikat mówi 'the twenty the reset clears, the lifetimes do not count 20, 11 and 41', a oczekiwane są counts [21, 11, 42] i 21 kluczy season. Komentarze nad listą (21549-21563) mówią 21 i 42. R1159: komentarz '// 8 since E72 C15' stoi przy `callCount: 9`. R1157: nagłówek kończy się na '103 rows', a ALLOW ma dziś 170 wierszy; oczekiwane reasons to U 93, S 44, R 29, D 1, P 1, T 1, G 1. R1254: nazwa i komunikat mówią 'imports no more than config.mjs, utils.mjs, settings.mjs and season-exceptions.mjs', a LEAF (21373) wpuszcza też windows.mjs i window-scale.mjs. R1059: literówka 'filesthe' w nazwie testu.",
+   "repro": "Przeczytać wskazane linie i porównać liczby w tekście z wartościami oczekiwanymi w equal() tuż obok.",
+   "impact": "Same asercje są poprawne. Liczby w nazwie lub w komunikacie porażki wprowadzają jednak w błąd tego, kto czyta czerwony wynik albo rejestr R. Według CLAUDE.md komentarz, który przestał zgadzać się z kodem, jest gorszy niż brak komentarza.",
+   "recommendation": "Uaktualnić liczby w nazwie R1252 (R-REGISTRY generuje się z nazw), w komunikatach R1252, R1256 i R1254, w komentarzu R1159 i w nagłówku R1157 (dopisać bieżącą liczbę wierszy), a w R1059 poprawić 'filesthe'. Na przyszłość liczby w komunikatach warto wyliczać z oczekiwanej wartości, jak robi R478 (15224), zamiast je wpisywać.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdziłem, czy rozjazd nie jest zamierzony jako opis historyczny. W R1157 nagłówek ma daty i można go czytać jako dziennik, ale nie podaje bieżącej liczby. W R1252, R1256 i R1254 tekst opisuje obecny stan (nazwa i komunikat porażki), więc jest po prostu nieaktualny."}
+ ]
+}
