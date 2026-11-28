@@ -1,0 +1,6 @@
+53191c53191
+<                     try { await step(message, el, {}); ran++; } catch { threw++; }
+---
+>                     try { await step(message, el, {}); ran++; } catch (e) { threw++; (globalThis.__r1489 ??= []).push(`${who}:${step.name || "(anon)"}:${String(e?.message).slice(0,80)}`); }
+53203a53204
+>         equal("R1489PROBE", `ran ${ran} threw ${threw} steps ${steps.length} :: ${[...new Set(globalThis.__r1489 ?? [])].join(" | ")}`, "probe");

@@ -1,0 +1,13 @@
+{
+ "chunk": "COORD",
+ "files": [],
+ "strengths": [],
+ "findings": [
+  {"id":"COORD-01","title":"Dosłowny bajt NUL w źródle testów tier 1: grep i narzędzia tekstowe traktują cały plik jako binarny","severity":"nit","area":"testy/narzędzia","where":"scripts/tests-tier1.mjs:36493",
+   "evidence":"`const why = kind => rows.find(r => r.kind === kind)?.why || \"<NUL>\";` - w literale stoi surowy znak U+0000 (cat -v pokazuje ^@). `grep -c -P '\\x00' scripts/tests-tier1.mjs` zwraca 0, bo grep przy pierwszym NUL przełącza plik w tryb binarny i wypisuje tylko 'binary file matches'; czytelnik T1-8 zauważył to przy grepie po swojej porcji.",
+   "repro":"`grep -n 'R1234' scripts/tests-tier1.mjs` bez -a: zamiast linii wychodzi 'binary file matches'. Każdy skrypt powłoki lub człowiek szukający w 75 tys. linii testów dostaje pusty wynik bez ostrzeżenia.",
+   "impact":"Brak skutku w samym suite (node czyta plik normalnie). Utrudnia przeszukiwanie i może sprawić, że ad-hoc kontrola grep 'niczego nie znajdzie'.",
+   "recommendation":"Zastąpić surowy znak sekwencją \"\\u0000\" (albo innym sentinelem); ewentualnie dodać do tools/check.mjs regułę 'brak bajtów kontrolnych w źródle'.",
+   "confidence":"high","needsTable":false,"verified":"read","refutationTried":"Sprawdzone cat -v; node parsuje plik poprawnie, więc to tylko kwestia narzędzi."}
+ ]
+}
