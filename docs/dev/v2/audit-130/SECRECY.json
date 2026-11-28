@@ -1,0 +1,148 @@
+{
+  "audit": "secrecy",
+  "strengths": [
+    {
+      "title": "Jedno źródło prawdy o tajemnicach danych świata",
+      "detail": "WORLD_SECRET_RULES w world-secrets.mjs, sprawdzane przez suite (R9, R190) i przez 72-canary po każdej fazie rozdziału na przeglądarkach graczy.",
+      "evidence": "72-canary tutaj 164/167, 0 failed, 3 expected red (foundry-hidden-tokens, foundry-actor-items, S17-64)"
+    },
+    {
+      "title": "Cele graczy tylko u GM-ów i właściciela",
+      "detail": "Personal/Relationship Motive w GM store motives, kopia właściciela wysyłana adresowanie (recipients: [userId]) i przyjmowana tylko od GM-a, tylko dla własnych postaci.",
+      "evidence": "P1 część A: markery na p1 (socket motives.mine, mineMotives), na p2 i p3 zero trafień na wszystkich powierzchniach; motives.mjs:496, 546-548"
+    },
+    {
+      "title": "Ukryty Monokuma Motive bez słów w danych świata",
+      "detail": "Ustawienie świata monokumaMotive ma hidden: true i puste text/penalty; słowa tylko w GM store.",
+      "evidence": "P1 część A: monokuma() zwraca text '' i penalty ''; markerów HIDDENMK/PENALTY nie ma nawet u p1; rules.mjs:159-177"
+    },
+    {
+      "title": "Nowe akcje mostu ze strażnikami",
+      "detail": "motive.set i motive.rule: gmOnly; motive.report: knownSender, notSpectator, owns; ask.withdraw przywiązane do nadawcy.",
+      "evidence": "P1 część B: trzy fałszerstwa z konsoli p2 odrzucone, rekord GM-a bez zmian; bridge-table.mjs:1687-1700"
+    },
+    {
+      "title": "Kopia gracza odporna na podrobiony pakiet",
+      "detail": "replyForMe: kopia celów przyjmuje tylko pakiet GM-a adresowany do tego użytkownika.",
+      "evidence": "P1 część B: motives.mine od p2 z 'FORGED-BY-P2' nie zmienił kopii p1"
+    },
+    {
+      "title": "Automatyczne woalowanie prywatnych kart w incydencie i przy masce",
+      "detail": "incidentVeils: karta z mówiącym albo do gracza staje się kartą Monokumy do wszystkich, słowa tylko do adresata.",
+      "evidence": "secret.mjs:1290-1294; P1 część C: 'Someone tried to kill you, and failed.' u p2 jako karta zawoalowana"
+    },
+    {
+      "title": "Uczciwy rejestr znanych przecieków",
+      "detail": "known-leaks.json: 14 wpisów z klasą, wagą i scenariuszem, który je odtwarza; tożsamości zabójcy nie wolno odłożyć jako metadata.",
+      "evidence": "audit/harness/known-leaks.json; foundry-masked-token-actor i foundry-veiled-token-actor jako killer-identity high"
+    },
+    {
+      "title": "Poprawki P13 i P18 z 1.2.130 działają",
+      "detail": "Pochodzenie kopii nie jest flagą przedmiotu (D2-30), wiadomość rzutu incydentu nie mówi, że była incydentu (D2-33).",
+      "evidence": "72-canary: checki bullet.copyOrigin i 'says nothing of the incident' zielone"
+    },
+    {
+      "title": "Kopia sprawy na serwerze poza danymi świata",
+      "detail": "Nazwa 128 bitów, nie ma jej w żadnym ustawieniu, fladze ani karcie; zapis wstrzymany, gdy gracz ma FILES_BROWSE/UPLOAD; odmowa hosta Forge mówiona raz.",
+      "evidence": "case-copy.mjs; trust-model.md 'The case's copy on the server'; 34-case-seal w CI"
+    },
+    {
+      "title": "Fałszerstwa mierzone jak przeciwnik",
+      "detail": "30-security i 83-roll-integrity wysyłają podrobione pakiety i zapisy z konsoli gracza i czytają ślady GM-ów.",
+      "evidence": "30-security tutaj 315/317, 2 expected red, 0 failed; 21-masked-killer 29/30; 11-killer-secrecy 15/15"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SC-01",
+      "title": "Odczyt przeanalizowanego Truth Bulleta jest w danych świata i czyta go konsola każdego gracza",
+      "severity": "major",
+      "area": "Truth Bullets / dane świata (przedmioty aktorów)",
+      "where": "scripts/truth-bullets.mjs:528",
+      "evidence": "P5: bullet Aiko po publishReading; udostępniony Botanowi z analysis: false. Kopia Botana nieprzeczytana (PASS), ale konsola p2 i p3 czyta z przedmiotu Aiko analyzed: true, analyzedText 'CANARY-AUDIT-READING-7', tiedToCrime: true, sourceAction: 'directMurder'.",
+      "repro": "cd audit/harness && node cluster.mjs ../../docs/dev/v2/audit-130/probes/P5-reading-on-item.mjs (checki 2 i 3 FAIL)",
+      "impact": "Gracz z konsolą zna wyniki analiz wszystkich uczniów bez Analyze; zabójca wie, co śledczy ustalili; S0-ANSHARE ('udostępnij bez analizy') chroni tylko wobec interfejsu. Klasa foundry-actor-items jest znana (info), skutek dla odczytów nie jest wpisany, kanarek go nie sieje.",
+      "recommendation": "Trzymać analyzedText, tiedToCrime, sourceAction i opis z odczytem poza przedmiotem (GM store + adresowana kopia właściciela, jak remnantRef od E05 C13); do tego czasu wpisać skutek do known-leaks.json i dodać seed kanarka.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "SC-02",
+      "title": "Pochodzenie kopii Truth Bulleta (D2-30) da się wywnioskować z prawdziwej drogi Share",
+      "severity": "minor",
+      "area": "Truth Bullets / Share (handover.mjs)",
+      "where": "scripts/handover.mjs:363",
+      "evidence": "P4: po Share Aiko -> Botan konsola p3 widzi dwa identyczne przedmioty (nazwa, słowa, zestaw flag) na Aiko i Botanie oraz dwie karty w tej samej chwili: speaker 'Botan Kage' do [GM, p2] i speaker 'Aiko Hoshino' do [GM, p1] (handover.mjs:286-297).",
+      "repro": "cd audit/harness && node cluster.mjs ../../docs/dev/v2/audit-130/probes/P4-copy-origin.mjs (check FAIL)",
+      "impact": "D2-30 chroni pole, nie wniosek: konsola wie, kto komu przekazał dowód (kto z kim współpracuje). Przy stole dochodzi _stats.createdTime przedmiotów.",
+      "recommendation": "Karty Share wysyłać zawoalowane (veiled: true); ślad identycznej kopii wpisać do known-leaks.json jako skutek foundry-actor-items dla D2-30.",
+      "confidence": "medium",
+      "needsTable": false
+    },
+    {
+      "id": "SC-03",
+      "title": "Nieudane otwarcie przy światłach (D2-28) widać w konsoli obserwatora",
+      "severity": "minor",
+      "area": "Morderstwo / Eclipse / połowa świata incydentu",
+      "where": "scripts/incident-store.mjs:150",
+      "evidence": "P1 C: p1 (nie uczestniczy) rejestruje murderState {active: true, stage: 'openingRoll'} na t=1648 ms i {} 484 ms później, w Eclipse; między nimi wiadomość szeptana do GM-a (flags drawn, rollId, supersededRoll) z czytelną treścią 'Duality: 3'. Interfejs p1 nic nie pokazał.",
+      "repro": "cd audit/harness && node cluster.mjs ../../docs/dev/v2/audit-130/probes/P1-motives-lights.mjs (część C, check FAIL)",
+      "impact": "Konsola obserwatora wie, że w tej Eclipse była nieudana próba (D2-08 mówi o powiadomieniu tylko ofiary); bez imion, ale z pozycjami tokenów (znany limit) może wskazać parę. Z założenia publiczne (PUBLIC_INCIDENT), lecz D2-28 przeniosło to w Eclipse. Przy stole także kanał czasu: światła czekają na rzut.",
+      "recommendation": "Świadomie wpisać do 'What stays open' i known-leaks.json (metadata, low) albo nie pisać połowy świata dla otwarcia przy światłach; treść szeptanej do GM-ów wiadomości rzutu rysowanego trzymać w secret.mjs.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "SC-04",
+      "title": "Prywatny kanał stoi na opcji recipients, której nikt nie zmierzył na Foundry v14",
+      "severity": "minor",
+      "area": "Sockety / założenia harnessu",
+      "where": "scripts/secret.mjs:653",
+      "evidence": "audit/harness/README.md:671-672 zakłada, że pakiet z recipients dociera tylko do adresatów; brak id LIVE w environment.unconfirmed (62 id) i w sekcji 9 audytu; 72-canary ma layers ['ci'] (72-canary.mjs:55), więc lokalna bramka nie uruchamia kanarka.",
+      "repro": "grep -rn 'recipients' audit/harness/README.md; node -e \"console.log(require('./audit/harness/results/probes/P1-motives-lights.json').environment.unconfirmed)\"",
+      "impact": "Jeśli v14 nie honoruje recipients dla zdarzeń modułu, słowa prywatnych kart, cele i obsada incydentu docierają do wszystkich. Ryzyko moim zdaniem małe, skutki bardzo duże.",
+      "recommendation": "Dodać id LIVE i pomiar na sandboksie: samotest kanarka ('a private card's words reach nobody else') na prawdziwym v14 w gate:local.",
+      "confidence": "low",
+      "needsTable": true
+    },
+    {
+      "id": "SC-05",
+      "title": "D2-06 wydłuża okno znanego przecieku '?' -> actorId zabójcy",
+      "severity": "minor",
+      "area": "Maska / znany limit Foundry (foundry-masked-token-actor)",
+      "where": "scripts/mask-gm.mjs:343",
+      "evidence": "Odczyt kodu: maskEndsAtClose zostawia maskę, gdy ofiara żyje, do końca pory dnia albo wyjścia z pokoju; token zachowuje actorId. 30-security odtwarza sam przeciek (RED*), nie drogę 'ofiara przeżyła'; wpis known-leaks (measuredAt E69, 13.11.2026) jej nie wymienia. D2-12: zamiana na '?' poza Eclipse widoczna dla stołu (przyjęte przez właściciela).",
+      "repro": "cd audit/harness && node cluster.mjs scenarios/30-security.mjs (check 'a masked token's actor is read from a player's console')",
+      "impact": "Po nieudanym zabójstwie za dnia gracz z konsolą zna zabójcę przez resztę pory dnia. Znane i przyjęte, ale okno jest dłuższe niż opisane.",
+      "recommendation": "Dopisać drogę D2-06 do wpisu foundry-masked-token-actor i do checku 30-security.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "SC-06",
+      "title": "Zdarzenia celów graczy widać jako metadane",
+      "severity": "nit",
+      "area": "Cele graczy (motives.mjs)",
+      "where": "scripts/motives.mjs:270",
+      "evidence": "P1 A: p2 ma karty speaker 'Aiko Hoshino', whisper [p1] przy nadaniu obu celów i whisper [GM, p1] przy odrzuceniu (motives.mjs:377); przy zaliczeniu Hope +3 na aktorze (motives.mjs:367), widocznym dla wszystkich. Słów nie ma.",
+      "repro": "cd audit/harness && node cluster.mjs ../../docs/dev/v2/audit-130/probes/P1-motives-lights.mjs (notatka 'p2's last cards')",
+      "impact": "Konsola wie, kiedy czyj cel nadano, oceniono i zaliczono, nie wie, co mówi.",
+      "recommendation": "Karty celów wysyłać zawoalowane, jeśli terminy mają być tajne; Hope zostaje.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "SC-07",
+      "title": "Ogłoszenie Monokumy do pokoju mówi konsoli, kto w nim stał",
+      "severity": "nit",
+      "area": "Ogłoszenia (announce.mjs)",
+      "where": "scripts/announce.mjs:94",
+      "evidence": "P3: ogłoszenie do 'Dorm A'; p2 (poza pokojem) ma nowy dokument z flags.thread 'USERP1...' i whisper [p1, GM], bez słów. Komentarz pliku mówi 'nobody learns who else stood there'.",
+      "repro": "cd audit/harness && node cluster.mjs ../../docs/dev/v2/audit-130/probes/P3-announce-room.mjs (check FAIL)",
+      "impact": "Nic ponad znany limit pozycji tokenów (foundry-hidden-tokens); niezgodność komentarza z kodem. W incydencie i przy masce karta jest woalowana automatycznie.",
+      "recommendation": "Poprawić komentarz albo wysyłać karty pokoju zawoalowane.",
+      "confidence": "high",
+      "needsTable": false
+    }
+  ]
+}
