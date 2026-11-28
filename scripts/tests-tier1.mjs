@@ -71234,7 +71234,7 @@ const INVARIANTS = [
         const reg = fnSource(voice, "registerVoice");
         const hook = bodyOf(reg, 'Hooks.on("drpgPrimaryChanged"', { until: "\n    });" });
         const ready = fnSource(bridge, "onGmReady"), wire = fnSource(bridge, "registerGmBridge");
-        const firstCall = /markGmReady\(senderId\)/.exec(ready)?.index ?? -1;
+        const firstCall = /markGmReady\(senderId[,)]/.exec(ready)?.index ?? -1;
         equal(JSON.stringify([/standDownRoomsKept\(\)/.test(hook), /to === game\.user\??\.id/.test(hook) && /scheduleReconcile\(\{ force: true \}\)/.test(hook),
             firstCall > 0 && ["resendOnGmReady(", "askForOffers(", "drpgPrimaryReady"].every(s => ready.indexOf(s) > firstCall),
             /^\s*game\.socket\.on\(SOCKET_EVENT, onGmReady\);/m.test(wire) && !/else game\.socket\.on\(SOCKET_EVENT, onGmReady\)/.test(wire)]),
@@ -71477,7 +71477,8 @@ const INVARIANTS = [
         // The old holder's browser: a claim running here with a window drawn while it runs.
         const said = [];
         let finish;
-        const app = new foundry.applications.api.DialogV2({ window: { title: "R9020" }, content: "<p>R9020</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        // On the kit, as every ruling's window: only those are a claim's since FIX-G2 (T2-GOAL-01, 28.11.2026).
+        const app = new foundry.applications.api.DialogV2({ classes: [...(await import("./ui-kit.mjs")).KIT_CLASSES], window: { title: "R9020" }, content: "<p>R9020</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
         const claims = [];
         const claim = async (id, s) => { claims.push(s); return s === "take" ? { taken: true, by: ME } : { taken: true, by: ME }; };
         const running = A.claimCard({ id: "R9020RUNNINGCARD" }, async () => {
@@ -71575,7 +71576,7 @@ const INVARIANTS = [
         equal(stableJson(read), stableJson({ table: [true, false, true, false, false, false], order: [true, true, true, true], rulings: [true, true, true, true] }),
             "{table: claimedByAnother for [another GM's claim in memory, this GM's own, this GM's row asked by another, another's run out, nobody's, no card]; order: [the yes, the difficulty and the pick ask it before they take their ask; the pick answers takenOver]; rulings: [the difficulty, Reply and an item's effect read the lost mark; the mark is card-takeover.mjs claimLostHere]}");
     }],
-    ["R9070 - a press on a card another GM holds asks whether to take it over: bridge-asks.mjs `claimCard` answers a \"busy\" of another GM by asking this GM (card-takeover.mjs `askTakeOver`, naming the GM and since when; Cancel on the left and the default, Take over `data-action=\"take\"`), Cancel rules nothing and says nothing, and the question closes itself once that GM no longer holds the card; yes asks \"takeover\" and runs the ruling, a takeover the primary finds free is a take; an end the primary answers \"busy\" by another GM answers null; the card's own Take over (card-takeover.mjs `takeOverFromCard`) takes over and lets go at once (2.0 line T2, CALLS-01, EXP-GM-05, 27.11.2026)", async () => {
+    ["R9070 - a press on a card another GM holds asks whether to take it over: bridge-asks.mjs `claimCard` answers a \"busy\" of another GM by asking this GM (card-takeover.mjs `askTakeOver`, naming the GM and since when; Cancel on the left and the default, Take over `data-action=\"take\"`), Cancel rules nothing and says nothing, and the question closes itself once that GM no longer holds the card; yes asks \"takeover\" and runs the ruling, a takeover the primary finds free is a take; an end the primary answers \"busy\" by another GM answers null; the card's own Take over (card-takeover.mjs `takeOverFromCard`) takes over and keeps the claim, no \"drop\" (2.0 line T2, CALLS-01, EXP-GM-05, 27.11.2026; FIX-G2 T2-GOAL-05, 28.11.2026)", async () => {
         /* CALLS-01's GM B: until 2.0 a busy card said only `DRPG.Bridge.claimBusy`. S2 B1 on Forge presses, in a window it
            does not know, the first of yes, take, takeOver, takeover, confirm or ok, then expects the difficulty window: this
            question is that road. Driven with the claim's roads handed in; the window's shape read in the source. Red before
@@ -71608,7 +71609,7 @@ const INVARIANTS = [
             yes: { steps: ["take", "takeover", "done"], asked: [[true, 1234]], said: 0, worked: true, out: ["settled"] },
             free: { steps: ["take", "takeover", "take", "done"], asked: [[true, 1234]], said: 0, worked: true, out: ["settled"] },
             lostAtEnd: { steps: ["take", "done"], asked: [], said: 0, worked: true, out: null },
-            card: [true, ["takeover", "drop"]], window: [true, true, true, true, true, true]
+            card: [true, ["takeover"]], window: [true, true, true, true, true, true]
         }), "{cancel, yes, free: a card another GM holds - [the claim's steps asked, the question (another GM named, since when), notices, the ruling ran, what claimCard answered]; lostAtEnd: a ruling whose done the primary answers busy by another GM; card: the card's Take over [answered, its steps]; window: [Take over is data-action take, Cancel the default, Cancel's role, the question's words, naming the GM and the time, it closes itself once the GMs' row no longer says that GM holds the card]}");
     }],
     ["R9023 - every GM's copy of a card says who is ruling on it: messenger-app.mjs `paintClaimSign` draws in the card's answers' block, for a pending claim of another GM who is here, `DRPG.Bridge.claimedBy` naming that GM and the time and a Take over button, and nothing for this GM's own claim, one run out, a ruled row or none; `wireCallActions` draws it after a player's copy has lost the block, and draws it again when the GMs' `ruledCardStore` changes (2.0 line T2, EXP-GM-05, 27.11.2026)", async () => {
@@ -71659,7 +71660,8 @@ const INVARIANTS = [
         const A = await import("./bridge-asks.mjs");
         const ME = game.user.id;
         let finish;
-        const app = new foundry.applications.api.DialogV2({ window: { title: "R9024" }, content: "<p>R9024</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        // On the kit, as every ruling's window: only those are a claim's since FIX-G2 (T2-GOAL-01, 28.11.2026).
+        const app = new foundry.applications.api.DialogV2({ classes: [...(await import("./ui-kit.mjs")).KIT_CLASSES], window: { title: "R9024" }, content: "<p>R9024</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
         const first = A.claimCard({ id: "R9024CARDAAAAAAA" }, async () => {
             await app.render({ force: true });
             return new Promise(resolve => { finish = resolve; });
@@ -72205,7 +72207,7 @@ const INVARIANTS = [
         const bridge = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText));
         const wire = fnSource(bridge, "registerGmBridge");
         const gmBranch = bodyOf(wire, "if (game.user.isGM) {", { until: "\n    }\n" });
-        read.wired = [/if \(game\.user\.isGM\) game\.socket\.emit\(SOCKET_EVENT, \{ action: ACTION_GM_READY \}\);\s*else tellGmsPlayerReady\(\);/.test(wire),
+        read.wired = [/if \(game\.user\.isGM\) sayGmReady\(\);\s*else tellGmsPlayerReady\(\);/.test(wire),
             /game\.socket\.on\(SOCKET_EVENT, onPlayerReady\);/.test(gmBranch)];
         read.label = [];
         for (const lang of ["en", "pl"]) {
@@ -74281,6 +74283,335 @@ const INVARIANTS = [
         stableJson({ shown: [true, false, false], setting: ["client", false], key: "w1.u1", offBrowser: false, tooLong: false, wrote: 0, tab: true }),
         "{shown: My notes on [a player's own window, a GM's view of it, another player's thread]; setting: [its scope, in the settings window]; key: the row of a world and user; offBrowser: the notes' roads reach past this browser; tooLong: a text over the cap saved; wrote: writes made for it; tab: the tab bar draws My notes by the gate}");
         ok(["DRPG.Note.privateTab", "DRPG.Note.privateIntro", "DRPG.Note.privateSaved"].every(k => game.i18n.localize(k) !== k), "the tab's keys have words");
+    }],
+    ["R9059 - a safeword card pauses the game on every GM's browser that sees it while the game runs, not on the primary's alone: safeword.mjs `safewordPauses` answers true for a GM who is not the primary with the game running, false with it paused and false for a player, and asks nothing of who the primary is; the `createChatMessage` hook in `registerSafeword` pauses on its answer and reads no `isPrimaryGm` (2.0 line T2, PRIM-09, 28.11.2026)", async () => {
+        /* F1-infra PRIM-09 (TRIAGE-3: fix): the hook paused only where `isPrimaryGm()`, so in PRIM-03's window - the primary
+           reloaded, connected and not yet ready - or with the primary's page not listening, the card landed, a second GM
+           was present, and the game did not stop; handbook 19 told the GM to pause it by hand. Driven on stand-in users
+           (a Gamemaster whose id is nobody's here, so no reading of the primary can make it one; a player), and the
+           hook's own source cut from `registerSafeword`, which the suite cannot fire without pausing the table (tier 2's
+           E132 PRIM-09 fires it on a GM that is not the primary). Red before PRIM-09: there is no `safewordPauses`, and the
+           hook's condition reads `isPrimaryGm()`. */
+        const S = await import("./safeword.mjs");
+        const U = await import("./utils.mjs");
+        const pauses = typeof S.safewordPauses === "function" ? S.safewordPauses : () => "missing";
+        const gm = { id: "R9059GmNotThePrim", name: "R9059 GM", isGM: true };
+        const player = { id: "R9059PlayerPlayer", name: "R9059 Player", isGM: false };
+        const cases = [pauses(gm, false), pauses(gm, true), pauses(player, false), pauses(null, false)];
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/safeword.mjs`).then(lfText).then(stripComments);
+        const own = /export function safewordPauses\(/.test(src) ? fnSource(src, "safewordPauses") : "";
+        const hook = bodyOf(fnSource(src, "registerSafeword"), 'Hooks.on("createChatMessage"', { until: 'Hooks.on("renderChatMessageHTML"' });
+        equal(stableJson({ cases, notPrimary: U.primaryGmId() !== gm.id, own: own !== "" && !/isPrimaryGm|primaryGmId/.test(own), hook: [
+            /if \(safewordPauses\(\)\) \{?\s*game\.togglePause\(true, \{ broadcast: true \}\)/.test(hook),
+            /isPrimaryGm|primaryGmId/.test(hook)
+        ] }), stableJson({ cases: [true, false, false, false], notPrimary: true, own: true, hook: [true, false] }),
+        "cases: safewordPauses [a GM not the primary, game running; the same GM, game paused; a player, running; nobody]; notPrimary: the stand-in GM is not the primary here; own: the function reads no primary; hook: [the createChatMessage hook pauses on safewordPauses(), it reads the primary]");
+    }],
+
+    ["R9035 - a Monocub's Ask for Hope says to the GMs whose pool Give pays from, and a Give from a pool that can spend nothing is refused with the pool's name before any Despair moves: monocub.mjs `hopeAskCard` puts `DRPG.Monocub.askFromYourPool` in the card's GM-only block and not in the words its player reads; `askPoolEmptyLine` answers `DRPG.Monocub.askPoolEmpty` naming the pool when the pool can spend 0 and null when it can spend 1; `answerHopeAsk` asks it once the owed rows are in, before `convertDespairToHope`, warns it and answers null, so the card stays open (2.0 line T2, CALLS-07, 28.11.2026)", async () => {
+        /* F1-calls CALLS-07 (TRIAGE-3: a message or a hint): Give pays from the pool of the GM who presses it
+           (`convertDespairToHope(game.user.id, ...)`), nothing on the card said so, and a second GM with an empty pool
+           was told only despair.mjs's "That pool has no Despair to give." - the card stayed open and nobody was told why.
+           The card is built here as `postHopeAsk` builds it, for a stand-in character (no world read or write), and drawn
+           by call-gm.mjs `callCardHtml`, which `callGm` posts; the refusal's words are read off the pure helper, and its
+           place in `answerHopeAsk` off the source, cut with the kit (tier 1 writes nothing: tier 2's E132 CALLS-07 presses
+           the card with an empty pool and then a full one). Red before CALLS-07: there is no `hopeAskCard` and no
+           `askPoolEmptyLine`, and `answerHopeAsk` goes straight to `convertDespairToHope`. */
+        const M = await import("./monocub.mjs");
+        const { callCardHtml } = await import("./call-gm.mjs");
+        const cub = { id: "R9035CubCubCubCu", name: "R9035 Cub" };
+        const fromPool = game.i18n.localize("DRPG.Monocub.askFromYourPool");
+        const read = {};
+        if (typeof M.hopeAskCard === "function") {
+            const root = document.createElement("div");
+            root.innerHTML = callCardHtml(cub, M.hopeAskCard(cub));
+            const gmOnly = [...root.querySelectorAll(".drpg-gm-only")].map(el => el.textContent).join(" ");
+            root.querySelectorAll(".drpg-gm-only").forEach(el => el.remove());
+            read.card = { gmBlock: gmOnly.includes(fromPool), playerReads: root.textContent.includes(fromPool),
+                buttons: [...root.querySelectorAll("[data-drpg-call]")].map(b => `${b.dataset.drpgCall}:${b.dataset.n ?? ""}:${b.dataset.actor === cub.id}`) };
+        } else read.card = "missing";
+        const line = typeof M.askPoolEmptyLine === "function" ? M.askPoolEmptyLine : () => "missing";
+        read.refusal = [line(0, "R9035 Pool") === game.i18n.format("DRPG.Monocub.askPoolEmpty", { pool: "R9035 Pool" }),
+            String(line(0, "R9035 Pool")).includes("R9035 Pool"), line(1, "R9035 Pool")];
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/monocub.mjs`).then(lfText).then(stripComments);
+        const own = fnSource(src, "answerHopeAsk");
+        const at = text => own.indexOf(text);
+        const asked = at("askPoolEmptyLine(spendableDespair(game.user.id)");
+        const between = asked >= 0 && at("convertDespairToHope(game.user.id") > asked
+            ? bodyOf(own, "askPoolEmptyLine(spendableDespair(game.user.id)", { until: "convertDespairToHope(game.user.id" }) : "";
+        read.order = [at("despairOwedStore.whenHydrated()") >= 0 && at("despairOwedStore.whenHydrated()") < asked, asked >= 0,
+            /ui\.notifications\.warn\(empty\);\s*return null;/.test(between)];
+        equal(stableJson(read), stableJson({
+            card: { gmBlock: true, playerReads: false, buttons: ["cubGiveHope:1:true", "cubGiveHope:2:true", "cubNotNow::true"] },
+            refusal: [true, true, null], order: [true, true, true]
+        }), "card: {the GMs' block says Give pays from the presser's pool, a player's words say it, the buttons [action:n:the character]}; refusal: [askPoolEmptyLine at 0 is DRPG.Monocub.askPoolEmpty, it names the pool, at 1]; order: [answerHopeAsk waits for the owed rows before it asks, it asks the presser's spendable pool, a refusal warns and answers null before convertDespairToHope]");
+    }],
+    ["R9119 - a GM whose socket comes back without a reload says again that its world has loaded, and a word that comes before its connect is kept for it: gm-bridge.mjs `gmSocketBack` sends `bridge.gmReady` on a GM's browser past its `ready` and nothing on a player's or before the `ready`, and `registerGmBridge` puts it on the socket's \"connect\"; utils.mjs `gmConnectSeen` marks a GM seen connecting as loading, and not when its `bridge.gmReady` came while it was away (`markGmReady` `away`), once; `onGmReady` says whether the sender was away (2.0 line T2, PRIM-03, the end review's T2-COR-01, 28.11.2026)", async () => {
+        /* T2-COR-01: a GM whose socket dropped and came back with its page loaded was marked loading by every other browser
+           at its `userConnected(true)`, and only a page load sends `bridge.gmReady`: for `TIMING.gmReadyWaitMs` the others
+           passed it by while it counted itself the primary, so two browsers ran the table. The sender is driven on a socket
+           of the test's own (nothing goes out); the registry on a stand-in id nobody here has, put back in the `finally`
+           (a leave clears the kept word, a `markGmReady` the mark); the wiring read in the sources. Tier 2's E132 PRIM-03
+           "a GM whose socket comes back" fires this GM's own "connect" listeners and drives the order on a stand-in.
+           Red before the fix: there is no `gmSocketBack` and no `gmConnectSeen`. */
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { SOCKET_EVENT, ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const read = {};
+        if (typeof Br.gmSocketBack === "function") {
+            const said = opts => {
+                const sent = [];
+                const answer = Br.gmSocketBack({ socket: { emit: (...args) => sent.push(args) }, ...opts });
+                return [answer, sent.map(([event, packet, options]) => [event === SOCKET_EVENT, stableJson(packet), options ?? null])];
+            };
+            read.sent = [said({ isGM: true, ready: true }), said({ isGM: false, ready: true }), said({ isGM: true, ready: false })];
+        } else read.sent = "missing";
+        const A = { id: "R9119AAAAAAAAAAA", isGM: true }, P = { id: "R9119PPPPPPPPPPP", isGM: false };
+        if (typeof U.gmConnectSeen === "function") {
+            const seen = (user, connected, ready = true) => U.gmConnectSeen(user, connected, { ready });
+            const steps = [];
+            try {
+                seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id); steps.push(U.gmLoading(A.id));
+                seen(A, false); seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id);
+                seen(A, false); U.markGmReady(A.id, { away: true }); seen(A, true); steps.push(U.gmLoading(A.id));
+                seen(A, false); seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id);
+                U.markGmReady(A.id, { away: true }); seen(A, false); seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id);
+                seen(A, false); seen(A, true, false); steps.push(U.gmLoading(A.id));
+                seen(P, true); steps.push(U.gmLoading(P.id));
+            } finally {
+                U.markGmReady(A.id);
+                U.gmConnectSeen(A, false);
+            }
+            read.steps = steps;
+        } else read.steps = "missing";
+        const [utils, bridge] = await Promise.all(["utils.mjs", "gm-bridge.mjs"].map(f => fetch(`/modules/${MODULE_ID}/scripts/${f}`).then(lfText).then(stripComments)));
+        const wire = fnSource(bridge, "registerGmBridge");
+        const gmBranch = bodyOf(wire, "if (game.user.isGM) {", { until: "game.socket.on(SOCKET_EVENT, onSocket);" });
+        read.wired = [/game\.socket\.on\("connect", gmSocketBack\);/.test(gmBranch), (wire.match(/gmSocketBack/g) ?? []).length,
+            /markGmReady\(senderId, \{ away: !game\.users\.get\(senderId\)\?\.active \}\)/.test(fnSource(bridge, "onGmReady")),
+            /Hooks\?\.on\?\.\("userConnected", \(user, connected\) => gmConnectSeen\(user, connected\)\)/.test(utils)];
+        equal(stableJson(read), stableJson({
+            sent: [[true, [[true, stableJson({ action: ACTION_GM_READY }), null]]], [false, []], [false, []]],
+            steps: [true, false, true, false, true, true, false, false],
+            wired: [true, 1, true, true]
+        }), "sent: gmSocketBack [a GM past its ready, a player, a GM before its ready] as [its answer, what went out: [the module's socket, the packet, options]]; steps: loading after [a connect; its gmReady; a leave and a connect; a leave, its gmReady away, a connect; the next leave and connect; a word kept before the leave; a connect while this browser loads; a player's connect]; wired: [registerGmBridge's GM branch listens on connect, named once, onGmReady tells away, the userConnected hook is gmConnectSeen]");
+    }],
+    ["R9118 - a GM who stops being the primary forgets the claims it held as the primary: gm-bridge.mjs `forgetClaimsOnPrimaryMove` empties the claims in memory when the role moves from this GM to another, answers the cards it let go, and keeps them for any other change; a claim so forgotten holds the card no longer (`underClaim`); `registerGmBridge` hangs it on `drpgPrimaryChanged` (2.0 line T2, PRIM-03, CALLS-01, the end review's T2-COR-03, 28.11.2026)", async () => {
+        /* T2-COR-03: `claimsInProgress` is the primary's memory, and nothing emptied it when this browser stopped being the
+           primary. A claim taken while it was and ended after the role moved (its "drop" goes to the new primary) stayed,
+           held by no row, so it never ran out (`claimRanOut` needs the row): back as the primary, this GM read "You already
+           have this card's window open" with no window, and the card's end waited on a claim's end that never came. Driven on
+           maps of the test's own and a store with no rows; the hook read in the source. Red before the fix: there is no
+           `forgetClaimsOnPrimaryMove`, and the claim held in memory holds the card. */
+        const C = await import("./call-gm.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const me = "R9118MeMeMeMeMeM", other = "R9118OtherOtherO", ONE = "R9118CardOneOneO", TWO = "R9118CardTwoTwoT";
+        const forget = typeof Br.forgetClaimsOnPrimaryMove === "function" ? Br.forgetClaimsOnPrimaryMove : () => "missing";
+        const store = { get: () => undefined };
+        const held = () => new Map([[ONE, me], [TWO, other]]);
+        const step = async change => {
+            const map = held();
+            const freed = forget(change, { me, held: map });
+            return [freed, map.size, await C.underClaim(ONE, { store, held: map })];
+        };
+        const cases = [await step({ from: me, to: other }), await step({ from: other, to: me }), await step({ from: null, to: me }),
+            await step({ from: other, to: "R9118ThirdThirdT" }), await step({ from: me, to: null }), await step(null)];
+        const bridge = await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText).then(stripComments);
+        const wire = fnSource(bridge, "registerGmBridge");
+        equal(stableJson({ cases, hooked: /Hooks\.on\("drpgPrimaryChanged", (\w+) => forgetClaimsOnPrimaryMove\(\1\)\);/.test(wire) }), stableJson({
+            cases: [[[ONE, TWO], 0, false], [[], 2, true], [[], 2, true], [[], 2, true], [[ONE, TWO], 0, false], [[], 2, true]], hooked: true
+        }), "cases: [the role moves from this GM to another; from another to this GM; the first reading; between two others; from this GM to nobody; no change] as [the cards let go, the claims left, the first card held]; hooked: registerGmBridge forgets on drpgPrimaryChanged");
+    }],
+    ["R9117 - a GM whose claim of a card already runs here is told so on a second press, and the primary is not asked: bridge-asks.mjs `claimCard` answers a press on a card whose claim runs on this browser (card-takeover.mjs `raiseRunningClaim`) with `DRPG.Bridge.claimOwnOpen` and that window brought to the front, before any step goes to the primary, so a claim of this GM's that has run out there (`claimRanOut`) opens no second window; a claim taken over meanwhile holds nothing here (2.0 line T2, CALLS-12, FIX-G2 T2-COR-02, 28.11.2026)", async () => {
+        /* T2-COR-02: once this GM's own claim ran out on the primary (120 s, `claimRanOut`), the primary read the card as
+           free, and a second press from the other copy of the card (the chat log's or the messenger's) was a plain take:
+           `from` was the GM itself, so nobody was told, and a second window opened under one card. Both could rule, and the
+           card got two lines. A first claim runs here with a kit window drawn under it; the second press is handed a
+           primary that grants the take, as one whose claim ran out does. Then the first claim is taken over by another
+           GM, and a third press asks the primary as usual. Red before the fix: the second press asked "take", ran its
+           ruling and answered it. */
+        const A = await import("./bridge-asks.mjs");
+        const T = await import("./card-takeover.mjs");
+        const { KIT_CLASSES } = await import("./ui-kit.mjs");
+        const ME = game.user.id, OTHER = "R9117OTHERGMAAAA", CARD = "R9117CARDAAAAAAA";
+        let finish;
+        const app = new foundry.applications.api.DialogV2({ classes: [...KIT_CLASSES], window: { title: "R9117" }, content: "<p>R9117</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        const first = A.claimCard({ id: CARD }, async () => {
+            await app.render({ force: true });
+            return new Promise(resolve => { finish = resolve; });
+        }, { claim: async () => ({ taken: true, by: ME }), say: () => {} });
+        await until(() => app.rendered && typeof finish === "function", 3000);
+        let raised = 0;
+        const front = app.bringToFront;
+        app.bringToFront = function (...args) { raised++; return front?.apply(this, args); };
+        const press = async answer => {
+            const steps = [], said = [], asked = [];
+            let worked = false;
+            const out = await A.claimCard({ id: CARD }, async () => { worked = true; return { settled: "R9117" }; },
+                { claim: async (id, s) => { steps.push(s); return s === "take" ? answer : { taken: true, by: answer.by }; }, ask: async () => { asked.push(1); return false; }, say: t => said.push(t) });
+            return { out: out ? Object.keys(out) : null, steps, said, asked: asked.length, worked };
+        };
+        const read = {};
+        try {
+            read.ranOut = await press({ taken: true, by: ME });
+            read.raised = raised;
+            T.cardTakenOverHere(CARD, OTHER, { say: () => {} });
+            read.afterTakeover = await press({ taken: false, why: "busy", by: OTHER, at: 1 });
+        } finally {
+            finish?.(null);
+            await first;
+            if (app.rendered) await app.close();
+        }
+        equal(stableJson(read), stableJson({
+            ranOut: { out: null, steps: [], said: [game.i18n.localize("DRPG.Bridge.claimOwnOpen")], asked: 0, worked: false }, raised: 1,
+            afterTakeover: { out: null, steps: ["take"], said: [], asked: 1, worked: false }
+        }), "{ranOut: a second press while this GM's claim runs here and the primary would grant the take [what claimCard answered, the steps asked of the primary, notices, take-over questions, the ruling ran]; raised: the running claim's window brought to the front; afterTakeover: a press once another GM took that claim over}");
+    }],
+    ["R9116 - the card's own Take over keeps the claim for the GM who pressed it, and that GM's next press rules under it: card-takeover.mjs `takeOverFromCard` asks the claim's \"takeover\" alone, no \"drop\", and keeps the card as taken from the card on this browser; bridge-asks.mjs `claimCard` answers the primary's \"busy\" by this GM for such a card by running the ruling, once; a claim of this GM's not taken from the card is still CALLS-12's answer, and one taken over by a third GM meanwhile, or a take-over the primary refused, keeps nothing (2.0 line T2, EXP-GM-05, FIX-G2 T2-GOAL-05, 28.11.2026)", async () => {
+        /* T2-GOAL-05, the spec of the line 2.1 point 4: Take over on the card "only takes the claim over and closes A's
+           window"; B then presses an answer as usual. It asked "takeover" and at once "drop", so the card was left free,
+           and A could take it again before B pressed. Kept now: the claim is B's until B rules, lets go or it runs out
+           (`TIMING.claimHoldMs`). The claim's roads are handed in. Red before the fix: Take over asked ["takeover",
+           "drop"], and the next press read "You already have this card's window open" and ruled nothing. */
+        const A = await import("./bridge-asks.mjs");
+        const T = await import("./card-takeover.mjs");
+        const ME = game.user.id, OTHER = "R9116OTHERGMAAAA";
+        const take = async (card, answer = { taken: true, by: ME }) => {
+            const steps = [];
+            const ok = await T.takeOverFromCard(card, { claim: async (id, s) => { steps.push(s); return answer; }, say: () => {} });
+            return [ok, steps];
+        };
+        const press = async card => {
+            const steps = [], said = [];
+            let worked = 0;
+            const out = await A.claimCard({ id: card }, async () => { worked++; return { settled: "R9116" }; },
+                { claim: async (id, s) => { steps.push(s); return s === "take" ? { taken: false, why: "busy", by: ME, at: 1 } : { taken: true, by: ME }; }, ask: async () => true, say: t => said.push(t) });
+            return { out: out ? Object.keys(out) : null, steps, said: said.length, worked };
+        };
+        const own = { out: null, steps: ["take"], said: 1, worked: 0 };
+        const read = {};
+        read.card = await take("R9116CARDONEAAAA");
+        read.next = await press("R9116CARDONEAAAA");
+        read.again = await press("R9116CARDONEAAAA");
+        read.notFromCard = await press("R9116CARDTWOAAAA");
+        await take("R9116CARDTHREEAA");
+        T.cardTakenOverHere("R9116CARDTHREEAA", OTHER, { say: () => {} });
+        read.takenFromMe = await press("R9116CARDTHREEAA");
+        read.refused = (await take("R9116CARDFOURAAA", { taken: false, why: "ruled", by: OTHER }))[0];
+        read.afterRefused = await press("R9116CARDFOURAAA");
+        equal(stableJson(read), stableJson({
+            card: [true, ["takeover"]], next: { out: ["settled"], steps: ["take", "done"], said: 0, worked: 1 }, again: own, notFromCard: own,
+            takenFromMe: own, refused: false, afterRefused: own
+        }), "{card: Take over on the card [answered, the claim's steps]; next: the press after it, the primary answering busy by this GM [what claimCard answered, steps, notices, rulings run]; again: a second press after that; notFromCard: a press on a card this GM holds and did not take from the card; takenFromMe: one taken from the card and then over by a third GM; refused, afterRefused: a Take over the primary refused, and the press after it}");
+    }],
+    ["R9115 - a take-over closes the windows the claim's ruling opened, not every window this GM opened meanwhile: card-takeover.mjs keeps with a running claim only the kit's question windows (`drpgWindow`, a DialogV2 with the kit's classes), so a sheet, a journal or the module's own panels opened while the ruling's window stood open stay open when another GM takes the card over (2.0 line T2, CALLS-01, FIX-G2 T2-GOAL-01, 28.11.2026)", async () => {
+        /* T2-GOAL-01: every ApplicationV2 first drawn on this browser while a claim's ruling ran was kept with the claim,
+           and `cardTakenOverHere` closed them all: a GM who opened a character sheet or a journal page while the difficulty
+           window waited lost it, with any unsaved text, when another GM took the card over. The spec of the line (2.1
+           point 3) closes "the decision window of that card". Every ruling of messenger-app.mjs `CARD_ACTIONS` that opens
+           a window opens it through `drpgWindow` (read 28.11.2026: the difficulty, an item's effect, Reply, the project,
+           the murder, the trap's plant, the target's pick, the item tables, Give an item, a Key Remnant). Four windows
+           drawn under one claim: a kit question, a plain DialogV2, an ApplicationV2 standing in for a sheet, and a window
+           on the kit's frame that is no question (the GM panel's kind); then the claim is taken over. Red before the fix:
+           all four closed. */
+        const A = await import("./bridge-asks.mjs");
+        const T = await import("./card-takeover.mjs");
+        const K = await import("./ui-kit.mjs");
+        const { ApplicationV2, DialogV2 } = foundry.applications.api;
+        const CARD = "R9115CARDAAAAAAA";
+        class R9115Sheet extends ApplicationV2 {
+            async _renderHTML() { return "<p>R9115</p>"; }
+            _replaceHTML(result, content) { const box = content.querySelector?.(".window-content") ?? content; box.innerHTML = result; }
+        }
+        class R9115Panel extends K.DrpgApp() {
+            async _renderHTML() { return "<p>R9115 panel</p>"; }
+            _replaceHTML(result, content) { const box = content.querySelector?.(".window-content") ?? content; box.innerHTML = result; }
+        }
+        const button = [{ action: "ok", label: "OK", default: true }];
+        const wins = {
+            question: new DialogV2({ classes: [...K.KIT_CLASSES], window: { title: "R9115 question" }, content: "<p>R9115</p>", buttons: button }),
+            plainDialog: new DialogV2({ window: { title: "R9115 plain" }, content: "<p>R9115</p>", buttons: button }),
+            sheet: new R9115Sheet({ id: `r9115-sheet-${foundry.utils.randomID(6)}`, window: { title: "R9115 sheet" } }),
+            panel: new R9115Panel({ id: `drpg-r9115-panel-${foundry.utils.randomID(6)}`, window: { title: "R9115 panel" } })
+        };
+        let finish;
+        const claimed = A.claimCard({ id: CARD }, async () => {
+            for (const app of Object.values(wins)) await app.render({ force: true });
+            return new Promise(resolve => { finish = resolve; });
+        }, { claim: async () => ({ taken: true, by: game.user.id }), say: () => {} });
+        const read = {};
+        try {
+            await until(() => typeof finish === "function" && Object.values(wins).every(app => app.rendered), 3000);
+            read.drawn = Object.values(wins).every(app => app.rendered);
+            read.lost = T.cardTakenOverHere(CARD, "R9115OTHERGMAAAA", { say: () => {} });
+            await until(() => !wins.question.rendered, 3000);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            read.open = Object.fromEntries(Object.entries(wins).map(([k, app]) => [k, app.rendered]));
+        } finally {
+            finish?.(null);
+            read.answered = await claimed;
+            for (const app of Object.values(wins)) if (app.rendered) await app.close().catch(() => null);
+        }
+        equal(stableJson(read), stableJson({ drawn: true, lost: true, open: { question: false, plainDialog: true, sheet: true, panel: true }, answered: null }),
+            "{drawn: the four windows drawn under the claim; lost: the take-over found the claim running; open: which stayed open after it [the kit's question, a DialogV2 not on the kit, a sheet's stand-in, a kit window that is no question]; answered: what the claim answered}");
+    }],
+    ["R9114 - a GM who rules from a window on an ask whose card has ended meanwhile is told nothing was sent: messenger-app.mjs `askNotHeld` warns `DRPG.Bridge.askNotHeld` for a card already settled - withdrawn by its player, ended by a reload or by its time - as for one that is not, and writes no second line on it (2.0 line T2, EXP-PL-12, CALLS-14, FIX-G2 T2-GOAL-04, 28.11.2026)", async () => {
+        /* T2-GOAL-04, the spec of the line 2.3 point 3: a GM's ruling made after the player withdrew goes into `askNotHeld`
+           (CALLS-14), which tells the GM "Nothing was sent.". EXP-PL-12 returned before the warning for a settled card, so
+           a GM whose difficulty window was open when the player withdrew pressed OK and saw nothing happen. On this
+           primary, Approve on a Call and Refuse on a Dynamic action pressed through `runCallAction` with an ask no primary
+           holds, on a stand-in card already settled and on one that is not (the primary answers at once, before any write,
+           as R8281 reads). Red before the fix: no notice for the settled card. */
+        const { isPrimaryGm } = await import("./utils.mjs");
+        must(isPrimaryGm(), "this browser is not the primary GM - the ask would travel, and this would measure nothing");
+        needs(world.atLeast("playerAccounts", 1), "an asker");
+        const M = await import("./messenger-app.mjs");
+        const player = game.users.find(u => !u.isGM);
+        const data = { rid: "R9114NoSuchAsk00", asker: player.id };
+        const card = settled => ({ id: settled ? "R9114CARDSETTLED" : "R9114CARDOPENAAA", flags: { [MODULE_ID]: settled ? { settled: true } : {} } });
+        const warns = [], realWarn = ui.notifications.warn;
+        ui.notifications.warn = text => { warns.push(String(text)); };
+        const notice = game.i18n.localize("DRPG.Bridge.askNotHeld");
+        const read = {};
+        try {
+            for (const settled of [true, false]) {
+                const row = [];
+                for (const action of ["approveCall", "refuseDynamic"]) {
+                    const before = warns.filter(w => w === notice).length;
+                    const out = await M.runCallAction(action, data, card(settled));
+                    row.push([out?.settled?.key ?? out, warns.filter(w => w === notice).length - before]);
+                }
+                read[settled ? "settled" : "open"] = row;
+            }
+        } finally {
+            ui.notifications.warn = realWarn;
+        }
+        equal(stableJson(read), stableJson({
+            settled: [[null, 1], [null, 1]], open: [["DRPG.Bridge.settledExpired", 1], ["DRPG.Bridge.settledExpired", 1]]
+        }), "{settled, open: on a card already settled and on one that is not, [Approve on a Call, Refuse on a Dynamic action] as [the card's new line, or null for none, the askNotHeld notices]}");
+    }],
+    ["R9113 - a card ended by its player's withdrawal reads in each reader's own language: secret.mjs `readersLines` writes `DRPG.Bridge.settledWithdrawn` again in this reader's words, as it does every end of an ask line T2 writes by key (`settledReloaded`, `settledUnconfirmed`) (2.0 line T2, EXP-PL-12, FIX-G2 T2-COR-05, 28.11.2026)", async () => {
+        /* T2-COR-05: ask-withdraw.mjs `withdrawnOnPrimary` ends the card with `settleCall(message, { key:
+           "DRPG.Bridge.settledWithdrawn" })`, written in the primary's language with the key in `data-drpg-line`, and
+           `readersLines` rewrites only the keys in `CARD_LINES`: a Polish player of an English primary read "Request
+           withdrawn.". Lines drawn as another language's primary wrote them, through `readersLines`, against this
+           reader's words; the keys the line's `settleCall` calls write, read in the sources. Red before the fix:
+           settledWithdrawn kept the primary's words. */
+        const S = await import("./secret.mjs");
+        const keys = ["DRPG.Bridge.settledWithdrawn", "DRPG.Bridge.settledReloaded", "DRPG.Bridge.settledUnconfirmed"];
+        const wrap = document.createElement("template");
+        wrap.innerHTML = keys.map(key => `<p class="drpg-call-settled" data-drpg-line="${key}" data-drpg-name="R9113 GM">R9113 the primary's words</p>`).join("");
+        S.readersLines(wrap.content);
+        const drawn = [...wrap.content.querySelectorAll("[data-drpg-line]")].map(el => el.textContent);
+        const sources = new Map(await moduleSources());
+        const written = ["ask-withdraw.mjs", "call-gm.mjs"].flatMap(file => [...stripComments(sources.get(file) ?? "").matchAll(/settleCall\([^;]*?key:\s*"(DRPG\.Bridge\.settled\w+)"/g)].map(m => m[1]));
+        equal(stableJson({ drawn, written: [...new Set(written)].sort().filter(key => keys.includes(key)) }), stableJson({
+            drawn: keys.map(key => game.i18n.format(key, { name: "R9113 GM" })), written: ["DRPG.Bridge.settledReloaded", "DRPG.Bridge.settledWithdrawn"]
+        }), "{drawn: [settledWithdrawn, settledReloaded, settledUnconfirmed] as a reader draws lines another language's primary wrote; written: line T2's ends of an ask settleCall writes by key, read in the sources}");
     }],
 ];
 

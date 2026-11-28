@@ -1442,7 +1442,9 @@
       "meddleCostShort": { "one": "{hope} Hope, {actions} action", "other": "{hope} Hope, {actions} actions" },
       "silencedBadge": "Can't discuss the crime",
       "silencedTooltip": "You're a witness: you can't discuss the crime until this chapter ends; Confusion still works.",
-      "invite": "Invite as a Monocub"
+      "invite": "Invite as a Monocub",
+      "askFromYourPool": "Give pays from the Despair pool of the GM who presses it.",
+      "askPoolEmpty": "Your Despair pool ({pool}) has no Despair to give, and Give pays from the pool of the GM who presses it. The card stays open: a GM with Despair can press Give, or you can press Not now."
     },
     "Mastermind": {
       "lair": {
@@ -5361,7 +5363,7 @@
       "settledGone": "The player was no longer waiting.",
       "settledUnconfirmed": "Answered by {name}, but nothing confirms that the answer arrived.",
       "alreadyRuled": "{gm} already ruled on this card.",
-      "askNotHeld": "The player is no longer waiting on this card: they reloaded and asked again, or its time ran out. Nothing was sent.",
+      "askNotHeld": "The player is no longer waiting on this card: they withdrew the request, reloaded, or its time ran out. Nothing was sent.",
       "notTheirCharacter": "This card names a character its writer does not own. Nothing was ruled, and the card is closed.",
       "claimBusy": "{gm} is ruling on this card right now.",
       "alreadySettled": "This card has already been answered.",
@@ -5383,7 +5385,7 @@
       "takeOverAsk": "{gm} has been ruling on this card since {time}. Take it over? Their window for this card will close.",
       "claimTakenOver": "{gm} took over this card. Your window for it is closed, and nothing from it was sent.",
       "claimOwnOpen": "You already have this card's window open. Finish it or close it.",
-      "takeOverTooltip": "Closes the other GM's window of this card and frees the card. Then pick an answer on it.",
+      "takeOverTooltip": "Closes the other GM's window of this card and holds the card for you. Then pick an answer on it.",
       "takeOverNowTooltip": "Closes the other GM's window of this card and opens yours for this answer.",
       "timeLeft": "Time to rule: {time}.",
       "timeUp": "Time is up: the player is no longer waiting for this ruling.",
@@ -5657,9 +5659,9 @@
       },
       "primaryGm": "Primary GM: {name}",
       "primaryGmYou": "Primary GM: {name} (you)",
-      "primaryGmTooltip": "The primary GM's browser runs the table's automation: voice, players' rolls, the sheet audit and the fog.",
+      "primaryGmTooltip": "The primary GM's browser runs the table's automation: the voice, the players' rolls, the sheet audit, and the fog.",
       "primaryTitle": "Primary GM",
-      "primaryNowYou": "You are now the primary GM: your browser runs the table's automation (voice, players' rolls, the sheet audit, the fog). Keep this browser tab open.",
+      "primaryNowYou": "You are now the primary GM: your browser runs the table's automation (the voice, the players' rolls, the sheet audit, and the fog). Keep this browser tab open.",
       "primaryNow": "{name} is now the primary GM.",
       "primaryBack": "{name} is now the primary GM. Your browser no longer runs the table's automation.",
       "reviveAskTitle": "Bring back to life?",

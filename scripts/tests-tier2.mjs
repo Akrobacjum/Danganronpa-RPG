@@ -123883,6 +123883,214 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             tooLong: [true, true], roads: { emitted: [], created: 0, worldWrites: [] } }),
         "{kept: the notes read back; row: kept under this world and user; status: the box's line after the save; tooLong: [the last notes kept, the line says why] over the cap; roads: [module packets sent, chat messages made, world settings written] while it ran}");
     }],
+    ["E132 PRIM-09 - a safeword pauses the game on a GM who is not the primary: with a full Gamemaster who sorts first connected and ready, so the primary is another GM, a safeword card that lands on this GM's browser with the game running pauses it here; the card is the only one posted (safeword.mjs `registerSafeword`, `safewordPauses`; 2.0 line T2, PRIM-09, 28.11.2026)", async () => {
+        /*
+         * F1-infra PRIM-09: only the primary's browser paused, so in PRIM-03's window (the primary reloaded, connected and
+         * not ready) or with the primary's page not listening, a second GM was present and the game did not stop. E132
+         * PRIM-03's stand-in (tests-kit `standInUser`, sorts first), announced as Foundry announces a socket that comes up
+         * and then ready through the bridge's own listener (`onGmReady`), takes the role from this GM; the game is set
+         * running, and a GM's safeword card is posted as a GM's press posts it (`announce(safewordCard())`). Read: whether
+         * this GM was the primary when the card landed, the game's pause after it, and the cards posted. `safewordRun`
+         * deletes the card and puts the pause back; the stand-in is taken out of the list and the registry, and the
+         * observer asked again, in the `finally`. Red before PRIM-09: the card landed and the game ran on.
+         */
+        needs(env.primaryGm());
+        const S = await import("./safeword.mjs");
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const primary = standInUser({ name: "E132 PRIM-09 primary GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const read = {};
+        game.users.set(primary.id, primary);
+        try {
+            Hooks.callAll("userConnected", primary, true);
+            Br.onGmReady?.({ action: ACTION_GM_READY }, primary.id);
+            read.primary = [U.primaryGmId() === primary.id, U.isPrimaryGm()];
+            const run = await safewordRun(S, game.user, async () => {
+                if (game.paused) await game.togglePause(false);
+                read.running = !game.paused;
+                await U.announce(S.safewordCard());
+            }, cards => ({ cards: cards.length, mine: cards.every(m => m.author?.id === game.user.id) }));
+            read.card = { cards: run.cards, mine: run.mine, paused: run.paused };
+        } finally {
+            game.users.delete(primary.id);
+            U.markGmReady?.(primary.id);
+            Br.notePrimary?.();
+        }
+        read.after = U.isPrimaryGm();
+        equal(stableJson(read), stableJson({ primary: [true, false], running: true, card: { cards: 1, mine: true, paused: true }, after: true }),
+            "primary: [the stand-in is the primary, this GM is]; running: the game ran before the card; card: {cards posted, all by this GM, the game paused once it landed}; after: this GM the primary again");
+    }],
+
+    ["E132 CALLS-07 - a Give on a Monocub's Ask for Hope from a GM whose pool can spend nothing is refused with the pool's name and the card stays open; a Give from the same GM once the pool holds Despair pays and settles it: the card's GM block says Give pays from the presser's pool (monocub.mjs `hopeAskCard`, `answerHopeAsk`, `askPoolEmptyLine`; messenger-app.mjs `pressCard`, `ruleCubHope`; 2.0 line T2, CALLS-07, 28.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-07: Give pays from the pool of the GM who presses it, nothing on the card said so, and a GM with an
+         * empty pool was told only "That pool has no Despair to give." (despair.mjs `convertDespairToHope`). On this GM, as
+         * E72 C5's test sets it up: a Monocub with no Hope asks (`performCubAbility`), this GM's pool is set to 0 with none
+         * owed, and Give 1 is pressed on the card by the road a GM's click takes (`pressCard`: the claim, `runCallAction`,
+         * `ruleCubHope`); then the pool is set to 2 and Give 1 pressed again. Read: the card's GM block, the notices this
+         * GM was given, the card's settled mark, the Monocub's Hope and the ask's open mark after each press. Red before
+         * CALLS-07: no GM block, and the notice was despair.mjs's poolEmpty, naming no pool.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 1), "a Monocub with a player whose thread the card goes to");
+        const M = await import("./monocub.mjs");
+        const D = await import("./despair.mjs");
+        const { pressCard } = await import("./messenger-app.mjs");
+        const { cubStore, despairOwedStore } = await import("./gm-stores.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const { contentOf, cardFlag } = await import("./secret.mjs");
+        const { trustedWrite } = await import("./resource-guard.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [cub] = livingStudents().filter(player);
+        ok(D.monokumas().some(u => u.id === game.user.id), "this GM holds no Despair pool to give from - this would measure nothing");
+        const was = [cub.system.resources.actions.value, cub.system.resources.hope.value];
+        const despairWas = D.getDespair(game.user.id);
+        const rowWas = foundry.utils.deepClone(cubStore?.get(cub.id) ?? null);
+        const had = new Set(game.messages.contents.map(m => m.id));
+        const warns = [], warned = ui.notifications.warn;
+        const read = {};
+        try {
+            await cub.setFlag(MODULE_ID, FLAGS.monocub, true);
+            await trustedWrite(cub, { "system.resources.hope.value": 0 }, { reason: "gmRuling" });
+            if (cubStore?.has(cub.id)) await cubStore.drop(cub.id);
+            await despairOwedStore.drop(game.user.id);
+            await D.setDespair(game.user.id, 0);
+            await settle();
+            ui.notifications.warn = text => { warns.push(String(text)); };
+            const asked = await M.performCubAbility(cub, "askHope", { targetId: cub.id, choice: "ask" });
+            await settle();
+            must(asked?.done, "the Monocub's Ask for Hope posted no card - this would measure nothing");
+            const card = game.messages.contents.find(m => !had.has(m.id) && String(contentOf(m) ?? "").includes('data-drpg-call="cubGiveHope"'));
+            must(card, "no Ask for Hope card with a Give button - this would measure nothing");
+            const wrap = document.createElement("template");
+            wrap.innerHTML = contentOf(card);
+            read.gmBlock = [...wrap.content.querySelectorAll(".drpg-gm-only")].some(el => el.textContent.includes(game.i18n.localize("DRPG.Monocub.askFromYourPool")));
+            const give1 = wrap.content.querySelector('[data-drpg-call="cubGiveHope"][data-n="1"]');
+            must(give1, "the card carries no Give 1 - this would measure nothing");
+            const empty = await pressCard(card, "cubGiveHope", { ...give1.dataset });
+            await settle();
+            read.empty = { settledLine: Boolean(empty?.settled), told: warns.includes(game.i18n.format("DRPG.Monocub.askPoolEmpty", { pool: D.poolLabel(game.user) })),
+                oldLine: warns.includes(game.i18n.localize("DRPG.Despair.poolEmpty")), settled: Boolean(cardFlag(game.messages.get(card.id), "settled")),
+                hope: cub.system.resources.hope.value, open: Boolean(cubStore.get(cub.id)?.askOpen) };
+            await D.setDespair(game.user.id, 2);
+            await settle();
+            const paid = await pressCard(card, "cubGiveHope", { ...give1.dataset });
+            await until(() => Boolean(cardFlag(game.messages.get(card.id), "settled")), 3000);
+            read.paid = { settledLine: typeof paid?.settled === "string", settled: Boolean(cardFlag(game.messages.get(card.id), "settled")),
+                hope: cub.system.resources.hope.value, open: Boolean(cubStore.get(cub.id)?.askOpen) };
+        } finally {
+            ui.notifications.warn = warned;
+            await cub.unsetFlag(MODULE_ID, FLAGS.monocub);
+            await cub.update({ "system.resources.actions.value": was[0], "system.resources.hope.value": was[1] });
+            await despairOwedStore.drop(game.user.id);
+            await D.setDespair(game.user.id, despairWas);
+            if (cubStore) {
+                if (rowWas) await cubStore.patch(cub.id, rowWas);
+                else if (cubStore.has(cub.id)) await cubStore.drop(cub.id);
+            }
+            for (const m of game.messages.contents.filter(m => !had.has(m.id))) await m.delete();
+        }
+        equal(stableJson(read), stableJson({
+            gmBlock: true,
+            empty: { settledLine: false, told: true, oldLine: false, settled: false, hope: 0, open: true },
+            paid: { settledLine: true, settled: true, hope: 1, open: false }
+        }), "gmBlock: the card's GM block says Give pays from the presser's pool; empty: Give 1 from a pool of 0 {a settled line, DRPG.Monocub.askPoolEmpty naming the pool told, despair.mjs's poolEmpty told, the card settled, the Monocub's Hope, the ask open}; paid: Give 1 from a pool of 2 {a settled line, the card settled, Hope, open}");
+    }],
+    ["E132 PRIM-03 - a GM whose socket comes back without a reload is the primary again at its word, not at the bound: this GM's socket's \"connect\" sends `bridge.gmReady` once; a full Gamemaster who sorts first and was the primary, seen leaving and connecting again, is passed by until its `bridge.gmReady` and is the primary at it, and one whose `bridge.gmReady` lands while it is still away is the primary at its connect (gm-bridge.mjs `gmSocketBack`, `onGmReady`; utils.mjs `gmConnectSeen`; 2.0 line T2, PRIM-03, the end review's T2-COR-01, 28.11.2026)", async () => {
+        /*
+         * T2-COR-01. A GM's socket that drops and comes back with the page loaded: the other browsers saw it leave and
+         * connect, marked it loading at the connect, and only a page load sent `bridge.gmReady`, so for
+         * `TIMING.gmReadyWaitMs` they passed it by while it counted itself the primary - two browsers ran the table. The
+         * harness drops no socket of a client that stays up (cluster.mjs `disconnect` ends the client), so both halves are
+         * driven here. This GM's half: every listener of its own socket's "connect" called as socket.io calls them (with
+         * nothing), the module's socket's sends caught and put back (frisk.mjs `friskSocketBack` and gm-store.mjs's hello
+         * listen there too; nothing goes out). The others' half, on this browser: E132 PRIM-03's stand-in (tests-kit
+         * `standInUser`, sorts first) never seen connecting, so the primary; its leave as utils.mjs and the observer read
+         * one (`gmConnectSeen`, `notePrimary` with `leaving` - not the `userConnected` hook, whose leave sweeps this
+         * world's ask cards), its connect as Foundry announces one, its word handed to the bridge's own listener
+         * (`onGmReady`); then the same with the word before the connect, an order v14's is not read for (LIVE-E132-21).
+         * The stand-in is taken out of the list and the registry, and the observer asked again, in the `finally`. Red
+         * before the fix: the "connect" sent nothing, and the GM whose word came first was passed by at its connect.
+         */
+        needs(env.primaryGm());
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { SOCKET_EVENT, ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const me = game.user.id;
+        const socket = game.socket;
+        const own = Object.getOwnPropertyDescriptor(socket, "emit");
+        const sent = [];
+        const read = {};
+        Object.defineProperty(socket, "emit", { configurable: true, writable: true, value: (event, packet) => { sent.push([event === SOCKET_EVENT, packet?.action ?? null]); } });
+        try {
+            for (const fn of [...(socket.listeners?.("connect") ?? [])]) await fn();
+        } finally {
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+        }
+        read.connect = sent.filter(([ours, action]) => ours && action === ACTION_GM_READY).length;
+        const back = standInUser({ name: "E132 PRIM-03 socket back", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const who = id => (id === me ? "me" : id === back.id ? "back" : id ?? null);
+        const primary = () => [who(U.primaryGmId()), U.isPrimaryGm()];
+        const leaves = () => { back.active = false; U.gmConnectSeen?.(back, false); Br.notePrimary?.({ leaving: back.id }); };
+        const connects = () => { back.active = true; Hooks.callAll("userConnected", back, true); };
+        const says = () => Br.onGmReady?.({ action: ACTION_GM_READY }, back.id);
+        game.users.set(back.id, back);
+        try {
+            read.before = primary();
+            leaves(); read.away = primary();
+            connects(); read.connected = primary();
+            says(); read.ready = primary();
+            leaves(); says(); read.wordAway = primary();
+            connects(); read.wordFirst = primary();
+        } finally {
+            game.users.delete(back.id);
+            U.markGmReady?.(back.id);
+            U.gmConnectSeen?.(back, false);
+            Br.notePrimary?.();
+        }
+        read.after = primary();
+        equal(stableJson(read), stableJson({ connect: 1, before: ["back", false], away: ["me", true], connected: ["me", true], ready: ["back", false],
+            wordAway: ["me", true], wordFirst: ["back", false], after: ["me", true] }),
+            "connect: bridge.gmReady sent by this GM's socket's connect; before: the stand-in, found here; away: once it left; connected: once it connected again; ready: after its bridge.gmReady; wordAway: it left again and its word came while away; wordFirst: its connect after it; after: once it is gone - each [the primary here, this GM is it]");
+    }],
+    ["E132 CALLS-01 - a GM who stops being the primary forgets the claims it held as the primary: a claim in this primary's memory on a card with no row holds the card; when a full Gamemaster who sorts first connects and says its world has loaded, the role moves and the claim is gone, and once this GM is the primary again the card is held by nobody (gm-bridge.mjs `forgetClaimsOnPrimaryMove`, `registerGmBridge`; call-gm.mjs `claimsInProgress`, `underClaim`; 2.0 line T2, PRIM-03, CALLS-01, the end review's T2-COR-03, 28.11.2026)", async () => {
+        /*
+         * T2-COR-03. The failing case's last state, set here: a claim this GM held as the primary whose "drop" went to the
+         * GM who had the role meanwhile, which left the row off and this GM's memory as it was. Set straight into
+         * `claimsInProgress` on a card id nobody has (no card, no row: no claim of a real card is touched), then the role
+         * moved by E132 PRIM-03's stand-in (tests-kit `standInUser`, sorts first) connecting and saying it has loaded
+         * (`onGmReady`), and back by its leave from the list in the `finally`. Read: whether the card is held, as the
+         * primary's end of an ask asks it (`underClaim`), and the memory. Red before the fix: the claim outlived the move,
+         * and the card was held again once this GM was the primary.
+         */
+        needs(env.primaryGm());
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const { ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const CARD = `E132COR03${foundry.utils.randomID(7)}`;
+        const back = standInUser({ name: "E132 CALLS-01 primary for a while", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const read = {};
+        C.claimsInProgress.set(CARD, game.user.id);
+        try {
+            read.held = [U.isPrimaryGm(), await C.underClaim(CARD)];
+            game.users.set(back.id, back);
+            try {
+                Hooks.callAll("userConnected", back, true);
+                Br.onGmReady?.({ action: ACTION_GM_READY }, back.id);
+                read.moved = [U.primaryGmId() === back.id, C.claimsInProgress.has(CARD)];
+            } finally {
+                game.users.delete(back.id);
+                U.markGmReady?.(back.id);
+                Br.notePrimary?.();
+            }
+            read.back = [U.isPrimaryGm(), C.claimsInProgress.has(CARD), await C.underClaim(CARD)];
+        } finally {
+            C.claimsInProgress.delete(CARD);
+        }
+        equal(stableJson(read), stableJson({ held: [true, true], moved: [true, false], back: [true, false, false] }),
+            "held: before [this GM is the primary, the card is held]; moved: after the stand-in's word [it is the primary, the claim is in memory]; back: once it is gone [this GM is the primary, the claim is in memory, the card is held]");
+    }],
 ];
 
 // `drawnForPlayer` for the grid (E33 C7): a drawn crisis roll goes through the suite's one road to a draw (tests-grid.mjs `drawnAct`).
