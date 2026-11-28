@@ -1,0 +1,741 @@
+{
+ "about": "E102, swept in 1.2.115: the controls drawn with neither a tooltip nor a hint line, by file, top-level unit, kind and key (tools/tooltip-census.mjs; node tools/check.mjs tooltips). Each row gives one of six reasons: \"label is enough: ...\", \"hint: ...\" and \"help in code: ...\" (each with a held { fn, pattern } the gate reads in that function), \"not met: ...\", \"conditional: ...\", or \"E<stage> C<n>: ...\" for a commit that gives it a tooltip and cuts the row. \"none needed\" is retired (the owner's answer to Q-E57-8, 14.11.2026; R7300). The baseline only shrinks.",
+ "rows": [
+  {
+   "file": "scripts/call-gm.mjs",
+   "unit": "callCardHtml",
+   "kind": "button",
+   "key": null,
+   "count": 1,
+   "why": "label is enough: each caller hands in its own ruling words (Approve, Refuse, Approve: {stat}, Change to: {stat}) under the card's request and roll, and this shared renderer writes the markup into a posted chat card, so words written here would be frozen in the poster's language"
+  },
+  {
+   "file": "scripts/call-pickers.mjs",
+   "unit": "pickMotive",
+   "kind": "textarea",
+   "key": "DRPG.Motive.demandPlaceholder",
+   "count": 1,
+   "why": "hint: the note at the foot of the same form (DRPG.Motive.publicNote) says the demand must be filled to go on and is announced word for word to the whole table",
+   "held": {
+    "fn": "pickMotive",
+    "pattern": "DRPG\\.Motive\\.publicNote"
+   }
+  },
+  {
+   "file": "scripts/case-map.mjs",
+   "unit": "nodeButton",
+   "kind": "button",
+   "key": null,
+   "count": 1,
+   "why": "conditional: editable, true only on the Investigation window's Map (caseGraphHtml given its editors); the Class Trial console draws the same face read only, where a press opens nothing (case-trial.mjs liveSchema), so it has no tooltip there"
+  },
+  {
+   "file": "scripts/case-map.mjs",
+   "unit": "caseGraphHtml",
+   "kind": "button",
+   "key": "DRPG.CaseTrial.startLabel",
+   "count": 1,
+   "why": "help in code: the Start button's title, its mode and node, or why it is greyed (caseGraphHtml)",
+   "held": {
+    "fn": "caseGraphHtml",
+    "pattern": "title=\"\\$\\{esc\\(c\\.start\\.disabled"
+   }
+  },
+  {
+   "file": "scripts/case-map.mjs",
+   "unit": "caseGraphHtml",
+   "kind": "button",
+   "key": null,
+   "count": 1,
+   "why": "conditional: editors, only on the Investigation window's Map; the Class Trial console's graph is always folded and its press folds nothing (case-trial.mjs liveSchema wires no onFold), so the fold has no tooltip there"
+  },
+  {
+   "file": "scripts/death.mjs",
+   "unit": "openDeathDialog",
+   "kind": "checkbox",
+   "key": null,
+   "count": 1,
+   "why": "hint: the note under the two boxes (DRPG.Chapter.deathNote) says the Truth Bullets, carried and stashed, are destroyed for good unless this is ticked",
+   "held": {
+    "fn": "openDeathDialog",
+    "pattern": "DRPG\\.Chapter\\.deathNote"
+   }
+  },
+  {
+   "file": "scripts/body.mjs",
+   "unit": "promoteFaintPrep",
+   "kind": "checkbox",
+   "key": null,
+   "count": 1,
+   "why": "hint: the note right under the list (DRPG.Chapter.promoteNote) says a ticked Remnant stops being Faint, is tied to the crime and survives the chapter's end",
+   "held": {
+    "fn": "promoteFaintPrep",
+    "pattern": "DRPG\\.Chapter\\.promoteNote"
+   }
+  },
+  {
+   "file": "scripts/gm-campaign.mjs",
+   "unit": "endChapterPart",
+   "kind": "kit:roleButton",
+   "key": "DRPG.Chapter.endTitle",
+   "count": 1,
+   "why": "hint: the warning box the button sits in draws DRPG.Clock.endChapterNote, which says what End the chapter reveals, sweeps and names, that it asks first and that nothing typed above is applied",
+   "held": {
+    "fn": "endChapterPart",
+    "pattern": "DRPG\\.Clock\\.endChapterNote"
+   }
+  },
+  {
+   "file": "scripts/gm-campaign.mjs",
+   "unit": "confirmCorrection",
+   "kind": "footer",
+   "key": null,
+   "count": 1,
+   "why": "hint: the window's one paragraph, drawn from the textKey it is handed (DRPG.Clock.chapterCorrect or DRPG.Clock.trialFromEdit), says what the yes does and what Cancel keeps",
+   "held": {
+    "fn": "confirmCorrection",
+    "pattern": "localize\\(textKey\\)"
+   }
+  },
+  {
+   "file": "scripts/gm-items.mjs",
+   "unit": "bulletCreatePane",
+   "kind": "input",
+   "key": "DRPG.TruthBullet.namePlaceholder",
+   "count": 1,
+   "why": "label is enough: the label says the player sees it, the placeholder gives an example, and nothing is written until Give"
+  },
+  {
+   "file": "scripts/gm-items.mjs",
+   "unit": "giveChoiceBar",
+   "kind": "kit:modeBar",
+   "key": null,
+   "count": 1,
+   "why": "help in code: the Give bars' modes each carry their own tooltip, handed to the kit's modeBar as each mode's tooltip (hubGivePane)",
+   "held": {
+    "fn": "hubGivePane",
+    "pattern": "tooltip: tipText\\(\"DRPG\\.Tips\\.Sweep\\.Gm\\.giveFromCreateTooltip\"\\)"
+   }
+  },
+  {
+   "file": "scripts/gm-panel.mjs",
+   "unit": "nextLineHtml",
+   "kind": "button",
+   "key": "DRPG.Panel.nextLabel",
+   "count": 1,
+   "why": "label is enough: the button names the step it runs (Start the Eclipse, Announce the body, Open the trial console ...), the line beside it says why it is next, and each step differs, so one tooltip would say nothing true of all"
+  },
+  {
+   "file": "scripts/gm-stores.mjs",
+   "unit": "openRestoreDialog",
+   "kind": "checkbox",
+   "key": null,
+   "count": 1,
+   "why": "label is enough: each tick's label is a full sentence saying what ticking it takes from the file, and the note under them says what a restore never takes"
+  },
+  {
+   "file": "scripts/gm-stores.mjs",
+   "unit": "runHealthCheck",
+   "kind": "footer",
+   "key": "DRPG.Case.continue",
+   "count": 1,
+   "why": "hint: the note under the rows (DRPG.Case.healthNote, or DRPG.Case.moveNote when only traces need moving) says that without a repair the GM panel keeps saying so until the case is whole",
+   "held": {
+    "fn": "healthBody",
+    "pattern": "DRPG\\.Case\\.(healthNote|moveNote)"
+   }
+  },
+  {
+   "file": "scripts/gm-stores.mjs",
+   "unit": "chooseCaseFile",
+   "kind": "dom:input",
+   "key": null,
+   "count": 1,
+   "why": "not met: chooseCaseFile makes a file input it never adds to the page and clicks it in code to open the file picker"
+  },
+  {
+   "file": "scripts/handbooks.mjs",
+   "unit": "HandbookApp",
+   "kind": "kit:kitTabBar",
+   "key": null,
+   "count": 1,
+   "why": "help in code: each handbook's tab carries its book's tooltip, chosen by bookTip(id) and passed as the tab section's tooltip",
+   "held": {
+    "fn": "bookTip",
+    "pattern": "DRPG\\.Tips\\.Sweep\\.More\\.gmBookTabTooltip"
+   }
+  },
+  {
+   "file": "scripts/hud.mjs",
+   "unit": "objectionControl",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: whom the Objection would be aimed at, or why it is held (objectionControl, dataset[tipKey])",
+   "held": {
+    "fn": "objectionControl",
+    "pattern": "button\\.dataset\\[tipKey\\]\\s*="
+   }
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "openNewTrace",
+   "kind": "input",
+   "key": "DRPG.Investigation.traceName",
+   "count": 1,
+   "why": "hint: New Remnant's right column closes, right under its four text fields, with DRPG.Investigation.newTraceNote: the name and description are what a student reads on finding it, the analysis waits for their Analyze, only GMs read the note",
+   "held": {
+    "fn": "openNewTrace",
+    "pattern": "DRPG\\.Investigation\\.newTraceNote"
+   }
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "openNewTrace",
+   "kind": "input",
+   "key": "DRPG.Investigation.notePlaceholder",
+   "count": 1,
+   "why": "hint: the right column's closing note DRPG.Investigation.newTraceNote, right under the field, says the description is what a student reads when they find it",
+   "held": {
+    "fn": "openNewTrace",
+    "pattern": "DRPG\\.Investigation\\.newTraceNote"
+   }
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "openNewTrace",
+   "kind": "input",
+   "key": "DRPG.TruthBullet.analyzedTextPlaceholder",
+   "count": 1,
+   "why": "hint: the right column's closing note DRPG.Investigation.newTraceNote, right under the field, says what analysis reveals waits until the student Analyzes it",
+   "held": {
+    "fn": "openNewTrace",
+    "pattern": "DRPG\\.Investigation\\.newTraceNote"
+   }
+  },
+  {
+   "file": "scripts/key-remnants.mjs",
+   "unit": "openKeyRemnantHere",
+   "kind": "input",
+   "key": "DRPG.Investigation.keyNotePlaceholder",
+   "count": 1,
+   "why": "hint: the field's own placeholder DRPG.Investigation.keyNotePlaceholder reads Only GMs read this, which is what the tooltip would say",
+   "held": {
+    "fn": "openKeyRemnantHere",
+    "pattern": "DRPG\\.Investigation\\.keyNotePlaceholder"
+   }
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "caseTraceFilters",
+   "kind": "select",
+   "key": "DRPG.Investigation.filterPlayer",
+   "count": 1,
+   "why": "label is enough: a filter of Everyone and then the names of the students who left a Remnant; it only narrows the table this GM reads"
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "caseTraceFilters",
+   "kind": "select",
+   "key": "DRPG.Investigation.filterRoom",
+   "count": 1,
+   "why": "label is enough: a filter of Anywhere and then the rooms that hold a Remnant; it only narrows the table this GM reads"
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "caseKeyCells",
+   "kind": "input",
+   "key": "DRPG.Investigation.keyNoteLabel",
+   "count": 1,
+   "why": "hint: the cell's own placeholder DRPG.Investigation.keyNotePlaceholder reads Only GMs read this, which is what a tooltip would say",
+   "held": {
+    "fn": "caseKeyCells",
+    "pattern": "DRPG\\.Investigation\\.keyNotePlaceholder"
+   }
+  },
+  {
+   "file": "scripts/investigation.mjs",
+   "unit": "schemaEditor",
+   "kind": "textarea",
+   "key": "DRPG.Investigation.keyNotePlaceholder",
+   "count": 1,
+   "why": "hint: the field's own placeholder DRPG.Investigation.keyNotePlaceholder reads Only GMs read this, which is what the tooltip would say",
+   "held": {
+    "fn": "schemaEditor",
+    "pattern": "DRPG\\.Investigation\\.keyNotePlaceholder"
+   }
+  },
+  {
+   "file": "scripts/level-up.mjs",
+   "unit": "buildContent",
+   "kind": "select",
+   "key": "DRPG.Advance.whichImprovement",
+   "count": 1,
+   "why": "label is enough: its options spell each improvement out (Increase one statistic by +1 ...), the field under it asks which statistic or experience, and Apply's tooltip says when it is written"
+  },
+  {
+   "file": "scripts/level-up.mjs",
+   "unit": "da39Boxes",
+   "kind": "checkbox",
+   "key": null,
+   "count": 1,
+   "why": "hint: the window's intro (DRPG.Advance.da39.intro), drawn right above the ticks, says what ticking does, that a pick taken back becomes a point to place and that an unticked change stays",
+   "held": {
+    "fn": "offerDa39Migration",
+    "pattern": "DRPG\\.Advance\\.da39\\.intro"
+   }
+  },
+  {
+   "file": "scripts/messenger-app.mjs",
+   "unit": "ruleReply",
+   "kind": "textarea",
+   "key": "DRPG.Bridge.replyPrompt",
+   "count": 1,
+   "why": "hint: the line right above the box in the same form, DRPG.Bridge.replyPrompt, says to write the ruling in your own words and that it goes to the player's thread",
+   "held": {
+    "fn": "ruleReply",
+    "pattern": "DRPG\\.Bridge\\.replyPrompt"
+   }
+  },
+  {
+   "file": "scripts/monocub.mjs",
+   "unit": "openBribeOffer",
+   "kind": "footer",
+   "key": "DRPG.Monocub.bribeAccept",
+   "count": 1,
+   "why": "hint: the window's one line (DRPG.Monocub.bribeAsk) says who offers how much Hope, and that accepting puts it in the purse",
+   "held": {
+    "fn": "openBribeOffer",
+    "pattern": "DRPG\\.Monocub\\.bribeAsk"
+   }
+  },
+  {
+   "file": "scripts/notice-history-app.mjs",
+   "unit": "NoticeHistoryApp",
+   "kind": "dom:input",
+   "key": "DRPG.Notices.search",
+   "count": 1,
+   "why": "label is enough: a search box whose placeholder reads Search notices and whose aria-label says it searches titles and text; typing is the whole effect"
+  },
+  {
+   "file": "scripts/passages-tab.mjs",
+   "unit": "chip",
+   "kind": "kit:chip",
+   "key": null,
+   "count": 1,
+   "why": "help in code: each chip's tooltip from its caller's tip, else its title (passages-tab.mjs chip)",
+   "held": {
+    "fn": "chip",
+    "pattern": "\"data-tooltip\":\\s*tip"
+   }
+  },
+  {
+   "file": "scripts/passages-tab.mjs",
+   "unit": "chipCell",
+   "kind": "kit:chips",
+   "key": "DRPG.Passage.tab",
+   "count": 1,
+   "why": "not met: chips([]) draws an empty toolbar div with no button; the chips and the + written into it are drawn by chip() and adder(), which carry their own tooltips"
+  },
+  {
+   "file": "scripts/popup.mjs",
+   "unit": "cornerButton",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: the corner button's tooltip, the notice history with its unread count (showUnread)",
+   "held": {
+    "fn": "showUnread",
+    "pattern": "button\\.dataset\\.tooltip\\s*=\\s*name"
+   }
+  },
+  {
+   "file": "scripts/projects-tray.mjs",
+   "unit": "addCollapseControl",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: the fold's tooltip, which follows its state (applyCollapsed)",
+   "held": {
+    "fn": "applyCollapsed",
+    "pattern": "button\\.dataset\\.tooltip\\s*=\\s*label"
+   }
+  },
+  {
+   "file": "scripts/projects-ui.mjs",
+   "unit": "glyphGrid",
+   "kind": "radio",
+   "key": null,
+   "count": 1,
+   "why": "hint: the note inside the same Icon block (DRPG.Project.glyphNote) says the tray and the map token wear the icon, and what the default shows; each icon is named under it",
+   "held": {
+    "fn": "glyphGrid",
+    "pattern": "DRPG\\.Project\\.glyphNote"
+   }
+  },
+  {
+   "file": "scripts/remnant-ring.mjs",
+   "unit": "gmRemnantCard",
+   "kind": "input",
+   "key": "DRPG.TruthBullet.name",
+   "count": 1,
+   "why": "hint: the field sits in the card's What the player reads box, whose closing note DRPG.Remnant.cardEditNote says it saves when you leave the field and every copied Truth Bullet takes the change; the label says the player sees it",
+   "held": {
+    "fn": "gmRemnantCard",
+    "pattern": "DRPG\\.Remnant\\.cardEditNote"
+   }
+  },
+  {
+   "file": "scripts/remnant-ring.mjs",
+   "unit": "gmRemnantCard",
+   "kind": "textarea",
+   "key": "DRPG.TruthBullet.playerTextPlaceholder",
+   "count": 1,
+   "why": "hint: the card's What the player reads box closes with DRPG.Remnant.cardEditNote, saved on leaving the field and taken by every copied Truth Bullet; label and placeholder say who reads it",
+   "held": {
+    "fn": "gmRemnantCard",
+    "pattern": "DRPG\\.Remnant\\.cardEditNote"
+   }
+  },
+  {
+   "file": "scripts/rest.mjs",
+   "unit": "choosePicks",
+   "kind": "input",
+   "key": "DRPG.Overflow.noHopeNow",
+   "count": 1,
+   "why": "help in code: a blocked Breath's title says why - the Despair darkening, or since 1.2.112 a Relief's rest (DRPG.Rest.reliefNoBreath); the other picks' words are beside them (choosePicks)",
+   "held": {
+    "fn": "choosePicks",
+    "pattern": "title=\"\\$\\{foundry\\.utils\\.escapeHTML\\(game\\.i18n\\.localize\\(off === \"overflow\" \\? \"DRPG\\.Overflow\\.noHopeNow\""
+   }
+  },
+  {
+   "file": "scripts/room-setup.mjs",
+   "unit": "roomCells",
+   "kind": "checkbox",
+   "key": "DRPG.Vault.favours",
+   "count": 1,
+   "why": "not met: the input carries the hidden attribute; the GM clicks the category's place switch (placeToggle) drawn beside it, which ticks it"
+  },
+  {
+   "file": "scripts/room-setup.mjs",
+   "unit": "roomCells",
+   "kind": "checkbox",
+   "key": "DRPG.Vault.hinders",
+   "count": 1,
+   "why": "not met: the input carries the hidden attribute; the GM clicks the category's place switch (placeToggle) drawn beside it, which ticks it"
+  },
+  {
+   "file": "scripts/room-tile.mjs",
+   "unit": "paintRoomTile",
+   "kind": "dom:button",
+   "key": "DRPG.Room.imageOpen",
+   "count": 1,
+   "why": "help in code: Read more and read less, as the toggle's state (openProse)",
+   "held": {
+    "fn": "openProse",
+    "pattern": "more\\.dataset\\.tooltipText\\s*=\\s*label"
+   }
+  },
+  {
+   "file": "scripts/room-tile.mjs",
+   "unit": "paintRoomTile",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: Read more and read less, as the toggle's state (openProse)",
+   "held": {
+    "fn": "openProse",
+    "pattern": "more\\.dataset\\.tooltipText\\s*=\\s*label"
+   }
+  },
+  {
+   "file": "scripts/safeword.mjs",
+   "unit": "safewordDialog",
+   "kind": "footer",
+   "key": "DRPG.Safeword.stopIt",
+   "count": 1,
+   "why": "hint: the window's two lines right above the button (DRPG.Safeword.confirm, confirmNote) say the game pauses, everyone sees it, and every GM is told who",
+   "held": {
+    "fn": "safewordDialog",
+    "pattern": "DRPG\\.Safeword\\.confirmNote"
+   }
+  },
+  {
+   "file": "scripts/season-setup.mjs",
+   "unit": "contractSection",
+   "kind": "summary",
+   "key": null,
+   "count": 1,
+   "why": "hint: the fold's own line (DRPG.Contract.checksUnknown) says how many places could not be checked and to click it for the list",
+   "held": {
+    "fn": "contractSection",
+    "pattern": "DRPG\\.Contract\\.checksUnknown"
+   }
+  },
+  {
+   "file": "scripts/settings-window.mjs",
+   "unit": "controlHtml",
+   "kind": "select",
+   "key": null,
+   "count": 1,
+   "why": "hint: settingRowHtml draws each setting's own hint (reg.hint, its first sentence, the rest as that line's tooltip) right under the control in the same row",
+   "held": {
+    "fn": "settingRowHtml",
+    "pattern": "reg\\.hint"
+   }
+  },
+  {
+   "file": "scripts/settings-window.mjs",
+   "unit": "controlHtml",
+   "kind": "kit:toggle",
+   "key": null,
+   "count": 1,
+   "why": "hint: settingRowHtml draws each setting's own hint (reg.hint, its first sentence, the rest as that line's tooltip) right under the switch in the same row",
+   "held": {
+    "fn": "settingRowHtml",
+    "pattern": "reg\\.hint"
+   }
+  },
+  {
+   "file": "scripts/settings-window.mjs",
+   "unit": "controlHtml",
+   "kind": "kit:stepper",
+   "key": null,
+   "count": 1,
+   "why": "hint: settingRowHtml draws each setting's own hint (reg.hint, its first sentence, the rest as that line's tooltip) right under the stepper in the same row",
+   "held": {
+    "fn": "settingRowHtml",
+    "pattern": "reg\\.hint"
+   }
+  },
+  {
+   "file": "scripts/sheet-inventory.mjs",
+   "unit": "addPresentButton",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: Present's tooltip, or who holds the floor (paintPresentButton)",
+   "held": {
+    "fn": "paintPresentButton",
+    "pattern": "button\\.dataset\\.tooltip\\s*=\\s*tip"
+   }
+  },
+  {
+   "file": "scripts/sheet-actions.mjs",
+   "unit": "callButton",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: a Call's summary and its lock note (callButton)",
+   "held": {
+    "fn": "callButton",
+    "pattern": "button\\.dataset\\.tooltip\\s*=\\s*`\\$\\{summary\\}"
+   }
+  },
+  {
+   "file": "scripts/sheet-actions.mjs",
+   "unit": "actionButton",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: an action's head, why it is dimmed, and its bonus (actionButton)",
+   "held": {
+    "fn": "actionButton",
+    "pattern": "button\\.dataset\\.tooltip\\s*=\\s*`\\$\\{button\\.dataset\\.drpgTipHead\\}"
+   }
+  },
+  {
+   "file": "scripts/tables-entries.mjs",
+   "unit": "placeResultDialog",
+   "kind": "checkbox",
+   "key": null,
+   "count": 1,
+   "why": "hint: the window's one line right above the pool boxes (DRPG.Tables.placeIntro) says ticking copies the item there and unticking takes it out",
+   "held": {
+    "fn": "placeResultDialog",
+    "pattern": "DRPG\\.Tables\\.placeIntro"
+   }
+  },
+  {
+   "file": "scripts/tables-editor.mjs",
+   "unit": "itemPictureGrid",
+   "kind": "radio",
+   "key": null,
+   "count": 1,
+   "why": "help in code: each picture cell's title, its name (itemPictureGrid)",
+   "held": {
+    "fn": "itemPictureGrid",
+    "pattern": "title=\"\\$\\{esc\\(label\\)\\}\""
+   }
+  },
+  {
+   "file": "scripts/trial-floor-ui.mjs",
+   "unit": "askTrialExit",
+   "kind": "select",
+   "key": "DRPG.Floor.endTrialRoom",
+   "count": 1,
+   "why": "hint: the paragraph right above the select (DRPG.Floor.endTrialScene) says the living students who took part go to this room and who is not moved",
+   "held": {
+    "fn": "askTrialExit",
+    "pattern": "DRPG\\.Floor\\.endTrialScene"
+   }
+  },
+  {
+   "file": "scripts/trial-scene.mjs",
+   "unit": "hallRoomFields",
+   "kind": "input",
+   "key": null,
+   "count": 1,
+   "why": "hint: the fieldset's hint line right above (DRPG.TrialScene.hallRoom.hint) says everybody sees the name on the room tile during the Class Trial and to write nothing secret",
+   "held": {
+    "fn": "hallRoomFields",
+    "pattern": "word\\(\"hint\"\\)"
+   }
+  },
+  {
+   "file": "scripts/trial-scene.mjs",
+   "unit": "hallRoomFields",
+   "kind": "textarea",
+   "key": null,
+   "count": 1,
+   "why": "hint: the fieldset's hint line above the three fields (DRPG.TrialScene.hallRoom.hint) says everybody sees the description on the room tile and to write nothing secret",
+   "held": {
+    "fn": "hallRoomFields",
+    "pattern": "word\\(\"hint\"\\)"
+   }
+  },
+  {
+   "file": "scripts/trial-scene.mjs",
+   "unit": "scenesTabRows",
+   "kind": "select",
+   "key": null,
+   "count": 1,
+   "why": "conditional: one builder draws the School and the Trial hall selects; only School (role \"school\") takes the tooltip"
+  },
+  {
+   "file": "scripts/trial-zones-ui.mjs",
+   "unit": "pickerHtml",
+   "kind": "radio",
+   "key": null,
+   "count": 1,
+   "why": "hint: the line right under the mode radios (data-drpg-zone-hint, filled with DRPG.Zones.picker.hint.<mode>) says what the picked mode does",
+   "held": {
+    "fn": "openZonePicker",
+    "pattern": "DRPG\\.Zones\\.picker\\.hint"
+   }
+  },
+  {
+   "file": "scripts/ui-columns.mjs",
+   "unit": "choiceRowHtml",
+   "kind": "input",
+   "key": null,
+   "count": 1,
+   "why": "hint: every row draws its own line of explanation under its title in the same label (o.hint, or o.why when it cannot be picked)",
+   "held": {
+    "fn": "choiceRowHtml",
+    "pattern": "o\\.why \\?\\? o\\.hint"
+   }
+  },
+  {
+   "file": "scripts/use-items.mjs",
+   "unit": "askWhichResource",
+   "kind": "radio",
+   "key": null,
+   "count": 1,
+   "why": "hint: each choice names what it restores and its line under it (DRPG.Items.restoreN) says how much",
+   "held": {
+    "fn": "askWhichResource",
+    "pattern": "DRPG\\.Items\\.restoreN"
+   }
+  },
+  {
+   "file": "scripts/verdict.mjs",
+   "unit": "openVerdictDialog",
+   "kind": "footer",
+   "key": "DRPG.Vote.gotItRight",
+   "count": 1,
+   "why": "hint: the note right above the buttons (DRPG.Vote.verdictNote / verdictNoteKnown) spells out what a right verdict does and when",
+   "held": {
+    "fn": "openVerdictDialog",
+    "pattern": "DRPG\\.Vote\\.verdictNote"
+   }
+  },
+  {
+   "file": "scripts/verdict.mjs",
+   "unit": "openVerdictDialog",
+   "kind": "footer",
+   "key": "DRPG.Vote.gotItWrong",
+   "count": 1,
+   "why": "hint: the same note (DRPG.Vote.verdictNote / verdictNoteKnown) spells out what a wrong verdict does, with the tie's box under it",
+   "held": {
+    "fn": "openVerdictDialog",
+    "pattern": "DRPG\\.Vote\\.verdictNote"
+   }
+  },
+  {
+   "file": "scripts/verdict.mjs",
+   "unit": "askBlackenedRule",
+   "kind": "footer",
+   "key": "DRPG.Rules.addNew",
+   "count": 1,
+   "why": "hint: the note right under the field (DRPG.Vote.blackenedRuleNote) says everyone sees it as one of Monokuma's rules, unsigned, on every sheet",
+   "held": {
+    "fn": "askBlackenedRule",
+    "pattern": "DRPG\\.Vote\\.blackenedRuleNote"
+   }
+  },
+  {
+   "file": "scripts/voice-panel.mjs",
+   "unit": "deviceRow",
+   "kind": "dom:select",
+   "key": null,
+   "count": 1,
+   "why": "label is enough: a picker labelled Microphone or Sound output whose options are this computer's own device names; choosing one is all it does and only the chooser hears it"
+  },
+  {
+   "file": "scripts/voice-tile.mjs",
+   "unit": "rowButton",
+   "kind": "dom:button",
+   "key": null,
+   "count": 1,
+   "why": "help in code: the mute and block glyphs' tooltips, written as the row is painted (paintList)",
+   "held": {
+    "fn": "paintList",
+    "pattern": "mute\\.dataset\\.tooltipText\\s*=\\s*label"
+   }
+  },
+  {
+   "file": "scripts/voice-tile.mjs",
+   "unit": "listRow",
+   "kind": "dom:button",
+   "key": "DRPG.Voice.list.unhide",
+   "count": 1,
+   "why": "hint: the line drawn beside it in the same row, DRPG.Voice.list.hidden, says you hid them in the camera dock so you do not hear them; Show and listen undoes that",
+   "held": {
+    "fn": "listRow",
+    "pattern": "DRPG\\.Voice\\.list\\.hidden"
+   }
+  },
+  {
+   "file": "scripts/action-tamper.mjs",
+   "unit": "chooseTamper",
+   "kind": "select",
+   "key": "DRPG.Tamper.whichTrace",
+   "count": 2,
+   "why": "hint: each select shows under its own row, whose line says which Remnants it holds: Erase's (DRPG.Tamper.coverHint) the ones you know of here, Reshape's (DRPG.Cleanup.transformActionHint) the non-Reinforced ones",
+   "held": {
+    "fn": "chooseTamper",
+    "pattern": "DRPG\\.Tamper\\.coverHint[\\s\\S]*DRPG\\.Cleanup\\.transformActionHint"
+   }
+  },
+  {
+   "file": "scripts/trial-floor-ui.mjs",
+   "unit": "closingButton",
+   "kind": "button",
+   "key": null,
+   "count": 1,
+   "why": "conditional: one builder draws the Closing's Confirm, Pick, continue and Resume; only Confirm (op \"confirm\") takes the tooltip"
+  }
+ ]
+}
