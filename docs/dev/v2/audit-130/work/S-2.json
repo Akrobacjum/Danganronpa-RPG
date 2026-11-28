@@ -1,0 +1,11 @@
+{
+ "chunk": "S-2",
+ "files": [
+  {"path":"styles/base.css","lines":475,"readFully":true,"findings":0,"note":"1-475"},
+  {"path":"styles/narrow.css","lines":587,"readFully":true,"findings":3,"note":"1-587"},
+  {"path":"styles/motion.css","lines":151,"readFully":true,"findings":1,"note":"1-151"},
+  {"path":"styles/components.css","lines":5171,"readFully":false,"findings":1,"note":"w toku; przeczytane 1-800"}
+ ],
+ "strengths": [],
+ "findings": []
+}

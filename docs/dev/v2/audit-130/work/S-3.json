@@ -1,1 +1,21 @@
-{"chunk":"S-3","files":[{"path":"styles/stained-glass.css","lines":"1-5462","readFully":false,"findings":0,"note":"w toku"},{"path":"styles/pixel-icons.css","lines":"1-1566","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "S-3",
+ "files": [
+  {
+   "path": "styles/stained-glass.css",
+   "lines": "1-5462",
+   "readFully": false,
+   "findings": 0,
+   "note": "w toku"
+  },
+  {
+   "path": "styles/pixel-icons.css",
+   "lines": "1-1566",
+   "readFully": true,
+   "findings": 1,
+   "note": "plik generowany (tools/glyph-map.mjs); cala struktura, selektory i komentarze przeczytane; 310 ladunkow data:SVG zdekodowanych i sprawdzonych proba probes/S-3/svg.mjs (poprawne XML, viewBox, prostokaty zamkniete, w granicach viewBox: 0 bledow), tokeny probes/S-3/tokens.mjs"
+  }
+ ],
+ "strengths": [],
+ "findings": []
+}

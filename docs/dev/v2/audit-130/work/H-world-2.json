@@ -11,16 +11,16 @@
   {
    "path": "scripts/fog-doorways.mjs",
    "lines": 1945,
-   "readFully": false,
+   "readFully": true,
    "findings": 0,
-   "note": "w toku"
+   "note": "przeczytane 1-1945"
   },
   {
    "path": "scripts/movement.mjs",
    "lines": 4199,
-   "readFully": false,
+   "readFully": true,
    "findings": 0,
-   "note": "w toku, przeczytane do 3595"
+   "note": "przeczytane 1-4199"
   },
   {
    "path": "scripts/projects-ui.mjs",

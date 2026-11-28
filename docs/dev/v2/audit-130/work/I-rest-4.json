@@ -1,0 +1,17 @@
+{
+ "chunk": "I-rest-4",
+ "files": [
+  {"path":"scripts/live.mjs","lines":1255,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/settings-window.mjs","lines":612,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/foundry-windows.mjs","lines":510,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/actions.mjs","lines":616,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/sound-panel.mjs","lines":535,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/glass-close.mjs","lines":486,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/handbooks.mjs","lines":587,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/motion.mjs","lines":571,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/a11y.mjs","lines":426,"readFully":true,"findings":0,"note":""}
+ ],
+ "strengths": [],
+ "findings": [],
+ "status": "w toku"
+}

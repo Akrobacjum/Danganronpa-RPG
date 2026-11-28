@@ -1,1 +1,2 @@
-{"chunk":"S-dr-1","files":[{"path":"styles/danganronpa.css","lines":"1-11431","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{"chunk":"S-dr-1","files":[{"path":"styles/danganronpa.css","lines":"1-11431","readFully":false,"findings":0,"note":"w toku: przeczytane 1-8850"}],"strengths":[],"findings":[
+{"id":"S-dr-1-wip","title":"wstepne: stale pinFooterAcrossScroll (4918), martwe kolory 7870-7880, sprzeczne komentarze o warstwach kaskady, 'purple' po zmianie palety, sheet.mjs po podziale E54, breakpoint 1200 zamiast 1224","severity":"nit","area":"css","where":"styles/danganronpa.css","evidence":"w toku","repro":"","impact":"","recommendation":"","confidence":"medium","needsTable":false,"verified":"read","refutationTried":"w toku"}]}
