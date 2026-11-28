@@ -1,3 +1,121 @@
-{"chunk":"T2-13","files":[{"path":"scripts/tests-tier2.mjs","lines":"112221-124207","readFully":false,"findings":1,"note":"w toku; przeczytane 112226-117906"}],"strengths":[],"findings":[
-{"id":"T2-13-01","title":"r121-R-2: polowa testu o dwoch cyfrach nigdy sie nie wykonuje - warunek max >= 12 przy ustawieniu ograniczonym do 10, galaz else ustawia read.digits = true","severity":"minor","area":"testy / Room setup","where":"scripts/tests-tier2.mjs:117541-117550","evidence":"Test 'Room setup's token count typed through a redraw lands as typed' obiecuje w nazwie: 'two digits typed over a count with a redraw between them write the number'. Ta czesc jest za `if (max >= 12)`, a w przeciwnym razie `read.digits = true`. `SearchTokens.max` (search-tokens.mjs:69-73) to `searchMax(base, ...)` <= base = ustawienie searchTokensPerRoom, zarejestrowane z `range: { min: 0, max: 10 }` (settings.mjs:1624-1632), domyslnie ROOMS.searchTokensPerRoom = 3 (config.mjs:675); harness go nie zmienia (grep po audit/harness/lib). Zatem max >= 12 nie zachodzi ani w harnessie, ani przy stole o zakresie ustawienia; druga polowa jest martwa i prawdziwa z konstrukcji (wzorzec zakazany przez regule 4 kontraktu: wartosc oczekiwana wpisana w galezi). Komentarz testu cytuje blad audytu '10 over 3 wrote 8' - 10 miesci sie w zakresie, ale test zada 12.","repro":"cd audit/harness && node run-tests.mjs --tier 2 --only \"r121-R-2\" przejdzie; w kodzie testu read.digits zawsze = true, bo max = 3.","impact":"Regresja w scalaniu dwucyfrowej liczby przez redraw (oryginalny blad '10 nad 3 zapisuje 8') nie zostalaby wykryta, a test raportuje zielone dla calej obietnicy.","recommendation":"Celowac w 10 (np. start 3, wpisac '1', redraw, '10') i warunek max >= 10, albo ustawic searchTokensPerRoom na 10 na czas testu (z przywroceniem); gdy warunek nie zachodzi - needs(env/world probe) albo must(...), nie read.digits = true.","confidence":"high","needsTable":false,"verified":"read","refutationTried":"Sprawdzilem, czy max moze przekroczyc 10: searchMax zwraca base albo mniej; range ustawienia 0-10; brak zapisu searchTokensPerRoom w tescie ani w seed harnessu."}
-]}
+{
+ "chunk": "T2-13",
+ "files": [
+  {
+   "path": "scripts/tests-tier2.mjs",
+   "lines": "112221-124207",
+   "readFully": true,
+   "findings": 6,
+   "note": "Przeczytane w calosci 112221-124207 (koniec pliku; 112221-112225 to koniec testu z poprzedniej porcji, pierwszy test porcji zaczyna sie w 112226). ok. 237 testow tier 2 (bloki 1.2.110-1.2.128, E110, E58 L1, plan-119, INVEST/ITEMS/CORE/MAP/UI 1.2.122-1.2.125, E134 T4, E132 T2/T2b/T2c, T1, T3, E135 T5). Sprzatanie: kazdy test ma finally przywracajace swiat; sprawdzone helpery runnera - snapshot/restore trzyma actions.max (tests-tier2.mjs:35-135, wiec actionsReach nie zostawia sladu) i usuwa zablakane wiadomosci (tests-tier2.mjs:385, wiec karty smierci z killCharacter w S0-NOMUTE/E110-T2 sa sprzatane); sklepy GM-ow trzyma gmStoreHold."
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Straze 'this would measure nothing' na kazdym fixture",
+   "detail": "Prawie kazdy test sprawdza must(...) ze fixture naprawde powstal i ze warunek wstepny zachodzi (np. rozne tiery narzedzi, brak incydentu, faza zegara), zanim zmierzy; do tego notka 'Red at <commit>' mowi, na czym test byl czerwony.",
+   "evidence": "scripts/tests-tier2.mjs:112247-112255, 112269, 117583-117603, 122818"
+  },
+  {
+   "title": "Podmiany API przywracane deskryptorem, nie przypisaniem",
+   "detail": "Testy podmieniajace socket.emit, DialogV2.wait, Hooks.callAll, settings.set, store.drop zapamietuja Object.getOwnPropertyDescriptor i w finally przywracaja go albo usuwaja wlasna wlasnosc - nie zostawiaja kopii na instancji.",
+   "evidence": "scripts/tests-tier2.mjs:117363-117386, 118138-118157, 119529-119572, 122767-122805"
+  },
+  {
+   "title": "Uczciwosc wobec granic harnessu",
+   "detail": "Komentarze mowia wprost, czego jsdom nie zmierzy (niejawny submit na Enter, liczby podgladu, ktore nie musza sie ruszyc) i co czytane jest ze zrodla przez fnSource zamiast drogi, ktora harness wycisza.",
+   "evidence": "scripts/tests-tier2.mjs:115708-115711, 116159-116161, 115052-115074"
+  }
+ ],
+ "findings": [
+  {
+   "id": "T2-13-01",
+   "title": "r121-R-2: polowa testu o dwoch cyfrach nigdy sie nie wykonuje - warunek max >= 12 przy ustawieniu ograniczonym do 10, galaz else ustawia read.digits = true",
+   "severity": "minor",
+   "area": "testy / Room setup",
+   "where": "scripts/tests-tier2.mjs:117541-117550",
+   "evidence": "Test 'Room setup's token count typed through a redraw lands as typed' obiecuje w nazwie: 'two digits typed over a count with a redraw between them write the number'. Ta czesc jest za `if (max >= 12)`, a w przeciwnym razie `read.digits = true`. `SearchTokens.max` (search-tokens.mjs:69-73) to `searchMax(base, ...)` <= base = ustawienie searchTokensPerRoom, zarejestrowane z `range: { min: 0, max: 10 }` (settings.mjs:1624-1632), domyslnie ROOMS.searchTokensPerRoom = 3 (config.mjs:675); harness go nie zmienia (grep po audit/harness/lib). Zatem max >= 12 nie zachodzi ani w harnessie, ani przy stole o zakresie ustawienia; druga polowa jest martwa i prawdziwa z konstrukcji (wzorzec zakazany przez regule 4 kontraktu: wartosc oczekiwana wpisana w galezi). Komentarz testu cytuje blad audytu '10 over 3 wrote 8' - 10 miesci sie w zakresie, ale test zada 12.",
+   "repro": "cd audit/harness && node run-tests.mjs --tier 2 --only \"r121-R-2\" przejdzie; w kodzie testu read.digits zawsze = true, bo max = 3.",
+   "impact": "Regresja w scalaniu dwucyfrowej liczby przez redraw (oryginalny blad '10 nad 3 zapisuje 8') nie zostalaby wykryta, a test raportuje zielone dla calej obietnicy.",
+   "recommendation": "Celowac w 10 (np. start 3, wpisac '1', redraw, '10') i warunek max >= 10, albo ustawic searchTokensPerRoom na 10 na czas testu (z przywroceniem); gdy warunek nie zachodzi - needs(env/world probe) albo must(...), nie read.digits = true.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy max moze przekroczyc 10: searchMax zwraca base albo mniej; range ustawienia 0-10; brak zapisu searchTokensPerRoom w tescie ani w seed harnessu."
+  },
+  {
+   "id": "T2-13-02",
+   "title": "E110-T4: polowa 'the engine that plays a state runs on the primary alone' jest czytana tylko na primary i powtarza wzor z kodu - mutant bez straznika isPrimaryGm() przechodzi",
+   "severity": "minor",
+   "area": "testy / muzyka",
+   "where": "scripts/tests-tier2.mjs:113486",
+   "evidence": "read.primary = [isPrimaryGm(), M.musicStatus().enabled === (isPrimaryGm() && getSetting(SETTINGS.musicEnabled) === true)]. music-play.mjs:410-414 `enabled()` to dokladnie `if (!isPrimaryGm()) return false; return getSetting(musicEnabled) === true`. Test ma needs(env.primaryGm()), wiec isPrimaryGm() jest zawsze true i asercja sprowadza sie do 'enabled === ustawienie' - usuniecie linii 411 (silnik gra na kazdym GM-ie) zostawia test zielony. Grep: zaden inny test w scripts/tests-*.mjs ani scenariusz nie czyta musicStatus().enabled.",
+   "repro": "Mutant w kopii: usunac `if (!isPrimaryGm()) return false;` z music-play.mjs:411 - test E110-T4 nadal przechodzi (z czytania kodu; nie uruchamiane).",
+   "impact": "Nazwa testu obiecuje, ze silnik muzyki dziala tylko na glownym GM-ie (dwa GM-y = dwa crossfade'y), a test tego nie mierzy.",
+   "recommendation": "Zmierzyc na nie-primary: standInUser GM sortujacy sie pierwszy + onGmReady (jak E132 PRIM-03), wtedy musicStatus().enabled === false; albo usunac te polowe z nazwy.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Szukalem innego testu/scenariusza czytajacego enabled() lub musicStatus().enabled - brak trafien w tests-*.mjs i audit/harness/scenarios."
+  },
+  {
+   "id": "T2-13-03",
+   "title": "Komentarze/komunikaty niezgodne z kodem: 'Red on purpose until E131 builds it' przy tescie bez expectedRed (E131 wydany, awaitOpening istnieje); must w MOTIVES-M12 sprawdza oldMotiveFate, a mowi 'no oldMotiveGone'",
+   "severity": "nit",
+   "area": "testy / komentarze",
+   "where": "scripts/tests-tier2.mjs:120348, 123632",
+   "evidence": "Test 'T1 D2-28 - the lights wait for the opening's result' (120340) konczy sie '}],' bez expectedRed, tools/stages.json:117 ma E131 shipped 2026-11-28, eclipse.mjs:1154/1196 wywoluje awaitOpening - test jest zwyklym zielonym testem, a komentarz mowi, ze jest czerwony celowo. W 123632: `must(typeof G.oldMotiveFate === \"function\", \"migrate.mjs has no oldMotiveGone - M12 is not there\")`.",
+   "repro": "Czytanie: grep 'Red on purpose until E131' -> jedno trafienie, brak expectedRed w krotce.",
+   "impact": "W tym repo komentarz jest zrodlem prawdy o pomiarze; czytelnik uzna test za expectedRed i zignoruje jego wynik.",
+   "recommendation": "Zastapic zdanie 'Red on purpose until E131 builds it' informacja, ze E131 to zbudowal (green od 18aa599c); w M12 ujednolicic nazwe w komunikacie.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy test nie jest owiniety expectedRed w innym miejscu (krotka konczy sie w 120412) i czy E131 nie jest planowany - stages.json mowi shipped."
+  },
+  {
+   "id": "T2-13-04",
+   "title": "CTRL-35: 'Enter ... and the window stays' - windowStays jest w jsdom prawdziwe z konstrukcji (brak niejawnego submitu), a test nie czyta defaultPrevented wyslanego zdarzenia",
+   "severity": "nit",
+   "area": "testy / Students window",
+   "where": "scripts/tests-tier2.mjs:115748-115750",
+   "evidence": "Zdarzenie keydown Enter jest cancelable, ale test czyta tylko efekt Give i alive().length === 1. Komentarz (115708-115711) przyznaje, ze jsdom nie wykonuje niejawnego submitu, wiec okno w harnessie nie zamknie sie niezaleznie od kodu. utils.mjs guardTextFields (ok. 1201-1204) robi ev.preventDefault() na Enter - to wlasnie mozna zmierzyc.",
+   "repro": "Mutant: usunac ev.preventDefault() z guardTextFields - enterGives i windowStays dalej true w harnessie (z czytania).",
+   "impact": "Regresja, w ktorej Enter znow wysyla formularz (zamyka okno, zapisuje Apply), nie bylaby wykryta w harnessie.",
+   "recommendation": "const ev = new KeyboardEvent(...); amount.dispatchEvent(ev); read.blocked = ev.defaultPrevented.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Komentarz testu uczciwie opisuje ograniczenie, wiec to nie klamstwo - tylko brakujacy tani pomiar."
+  },
+  {
+   "id": "T2-13-05",
+   "title": "Galezie zapasowe wpisujace wartosc oczekiwana (wzorzec reguly 4), martwe w harnessie, ale prawdziwe z konstrukcji gdzie indziej",
+   "severity": "nit",
+   "area": "testy / kontrakt",
+   "where": "scripts/tests-tier2.mjs:116733, 123913, 123924",
+   "evidence": "116733: `} else seen.moved = true;` gdy na scenie nie ma tokenu bez Remnantu (czesc 'a token that is no Remnant moved redraws nothing' z nazwy nic nie mierzy). 123913/123924 (EXP-GM-14): `monokuma ? ... : true`, `poolBack: read.poolBack ?? true, pressed: read.pressed ?? true` - bez puli Monokumy czesc 'five presses on a pool make one card' przechodzi bez pomiaru. W harnessie oba fixture'y istnieja, ale przy stole (tier 2 na Foundry) mogloby ich zabraknac. R157 tego nie lapie (nie jest to literalne `|| true`).",
+   "repro": "Czytanie kodu.",
+   "impact": "Na swiecie bez takich fixture'ow test raportuje zielone za pomiar, ktorego nie bylo.",
+   "recommendation": "Zamiast wartosci oczekiwanej: must(other, ...) / needs(world.atLeast(...)) przed zapisami, albo wyrzucic polowe z oczekiwanego wyniku jawnie.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, ze w harnessie GM ma pule (D.monokumas() to GM-y) i scena ma tokeny studentow - dlatego nit, a nie minor."
+  },
+  {
+   "id": "T2-13-06",
+   "title": "Pomiary powtorzone: trzy testy uruchamiaja ten sam pelny przebieg lightsOnOne(killer, victim, {answer:'no'}) dla roznych pol; dwa testy Sound window mierza to samo (UI-17 i wariant z pointerdown)",
+   "severity": "nit",
+   "area": "testy / koszt",
+   "where": "scripts/tests-tier2.mjs:121017-121075, 115391-115437 vs 116505-116554",
+   "evidence": "EXP-PL-02 (x2) i DAY-04 wywoluja identyczne lightsOnOne(...{answer:'no'}) i czytaja kolejno veiled/flagged/told, atWindow.eclipse, row/verdict - trzy pelne Eclipse'y na jeden przebieg. UI-17 i 'the Sound window's Music row picked with the pointer' oba: wybor wiersza, zapis klucza, mapowanie innego GM-a, fokus; drugi rozni sie tylko pointerdown (jest nadzbiorem).",
+   "repro": "Czytanie kodu.",
+   "impact": "Dluzszy tier 2 (kazdy Eclipse to sekundy) bez dodatkowej informacji; przy zmianie zachowania trzy testy pekaja razem.",
+   "recommendation": "Jeden test lightsOnOne z jedna asercja na caly odczyt (lub wspolny wynik w pamieci); UI-17 i wariant z pointerdown scalic albo opisac, czym roznia sie ich obietnice.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem argumenty lightsOnOne we wszystkich trzech - identyczne."
+  }
+ ]
+}
