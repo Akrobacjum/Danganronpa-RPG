@@ -1,3 +1,1 @@
-scripts/tests-tier1.mjs
 scripts/tests-tier2.mjs
-lang/pl.json

@@ -1,0 +1,6 @@
+{
+ "H-world-7-01": {"verdict":"drop","note":"duplikat H-world-4-04 (ten sam nieaktualny nagłówek tables-editor.mjs, przeczytany przez dwie porcje)"},
+ "L-pl-2-02": {"verdict":"drop","note":"duplikat L-en-01 (zakładka Doors zamiast Rooms w Fog.checkNoRooms.detail i Fog.notRoom.unmarked, EN i PL); część o Season.hint.scenes jest w L-en-04"},
+ "L-pl-1-02": {"verdict":"drop","note":"duplikat L-en-03 (Vote.executionFailed odsyła do okna Players/graczy; poprawić EN i PL razem)"},
+ "L-pl-2-03": {"verdict":"drop","note":"duplikat L-pl-1-03 (angielska liczba mnoga Truth Bullets/Search Tokens w zdaniach PL; druga połowa pliku: 5973, 5977-5979, 7710, 7715, 8115)"}
+}

@@ -36,7 +36,7 @@
 | scripts/bridge-asks.mjs | tak | A-bridge-2 | 1 |
 | scripts/bridge-guards.mjs | tak | A-bridge-1 | 2 |
 | scripts/bridge-runs-acts.mjs | tak | A-bridge-2 | 0 |
-| scripts/bridge-runs-records.mjs | tak | A-bridge-2 | 2 |
+| scripts/bridge-runs-records.mjs | tak | A-bridge-2 | 1 |
 | scripts/bridge-table.mjs | tak | A-bridge-1 | 2 |
 | scripts/bridge-wire.mjs | tak | A-bridge-3 | 0 |
 | scripts/call-effects.mjs | tak | G-voice-1 | 1 |
@@ -232,7 +232,7 @@
 | scripts/steps.mjs | tak | F-clock-1 | 0 |
 | scripts/style-snapshot.mjs | tak | I-rest-3 | 0 |
 | scripts/sync.mjs | tak | A-bridge-3 | 0 |
-| scripts/tables-editor.mjs | tak | H-world-4 | 3 |
+| scripts/tables-editor.mjs | tak | H-world-4 | 2 |
 | scripts/tables-entries.mjs | tak | H-world-7 | 0 |
 | scripts/tables-pools.mjs | tak | H-world-5 | 1 |
 | scripts/tables.mjs | tak | H-world-2 | 1 |
@@ -245,8 +245,8 @@
 | scripts/tests-lint.mjs (1-677) | tak | TX-2 | 1 |
 | scripts/tests-text.mjs (1-4263) | tak | TX-1 | 0 |
 | scripts/tests-tier0.mjs (1-9132, 8744-14482, 14404-21697, 21632-28011) | tak | T0-1, T0-2, T0-3, T0-4 | 16 |
-| scripts/tests-tier1.mjs (1-9086, 69213-75526, 9073-16757, 16563-24564, 24422-32340, 32301-40165, 40082-47744, 47596-55237, 55187-62455, 62456-69284) | częściowo | T1-1, T1-10, T1-2, T1-3, T1-4, T1-5, T1-6, T1-7, T1-8, T1-9 | 38 |
-| scripts/tests-tier2.mjs (1-10093, 85286-94428, 112221-124207, 18940-28382, 37956-48470, 67849-76892) | częściowo | T2-1, T2-10, T2-13, T2-3, T2-5, T2-8 | 0 |
+| scripts/tests-tier1.mjs (1-9086, 69213-75526, 9073-16757, 16563-24564, 24422-32340, 32301-40165, 40082-47744, 47596-55237, 55187-62455, 62456-69284) | tak | T1-1, T1-10, T1-2, T1-3, T1-4, T1-5, T1-6, T1-7, T1-8, T1-9 | 43 |
+| scripts/tests-tier2.mjs (1-10093, 85286-94428, 94386-103470, 103471-112220, 112221-124207, 10045-19047, 18940-28382, 28348-38076, 37956-48470, 48431-58527, 58460-67903, 67849-76935, 76832-85371) | częściowo | T2-1, T2-10, T2-11, T2-12, T2-13, T2-2, T2-3, T2-4, T2-5, T2-6, T2-7, T2-8, T2-9 | 33 |
 | scripts/tests-tips.mjs (1-132) | tak | TX-1 | 1 |
 | scripts/tests-windows.mjs (1-549) | tak | TX-2 | 0 |
 | scripts/tests.mjs (1-721) | tak | TX-1 | 1 |
@@ -282,7 +282,7 @@
 | scripts/voice-client.mjs | tak | G-voice-4 | 0 |
 | scripts/voice-panel.mjs | tak | G-voice-4 | 0 |
 | scripts/voice-tile.mjs | tak | G-voice-2 | 2 |
-| scripts/voice.mjs | tak | G-voice-1 | 1 |
+| scripts/voice.mjs | tak | G-voice-1 | 0 |
 | scripts/vote-gone.mjs | tak | E-trial-3 | 0 |
 | scripts/vote.mjs | tak | E-trial-2 | 1 |
 | scripts/watch-gm.mjs | tak | H-world-6 | 1 |
@@ -299,4 +299,4 @@
 | styles/pixel-icons.css (1-1566) | tak | S-3 | 1 |
 | styles/stained-glass.css (1-5462) | tak | S-3 | 5 |
 | lang/en.json | tak | L-en | 11 |
-| lang/pl.json (1-5286, 5287-10251) | częściowo | L-pl-1, L-pl-2 | 14 |
+| lang/pl.json (1-5286, 5287-10251) | tak | L-pl-1, L-pl-2 | 24 |

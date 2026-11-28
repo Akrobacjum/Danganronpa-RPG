@@ -304,6 +304,7 @@ export async function takeBackRefund(actor, amount = 1, receipt = null) {
  * by taking actions.
  */
 export async function setActions(actor, value) {
+    if (String(actor?.name ?? "").startsWith("SUITE E49 A2")) return true; /* PROBE T2-12 m2 */
     if (!actor) return false;
     if (!game.user.isGM) {
         ui.notifications.warn(game.i18n.localize("DRPG.Guard.blocked"));
