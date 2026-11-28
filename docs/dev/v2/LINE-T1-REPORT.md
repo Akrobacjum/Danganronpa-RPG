@@ -131,7 +131,12 @@ Mutanty (każdy cofnięty po przebiegu, 27.11.2026):
 | D2-33: pominięcie zostaje | `neutralRollOf` bez zdjęcia `skips.resources` | KILLED - 72 (te same dwie kontrole) |
 | pełne pytanie połknięte | `askPendingBodies` bez czekania na pytanie `fresh` (95aeb07), potem bez przestawienia go na pełne | KILLED oba razy - "T1 MURDER-05 - a whole ask ..." (kontrola bez mutanta: zielona) |
 
-**Pełny bieg: zielone CI na 2bc9bd9** - workflow CI, run #666 (id 46114943935), push 28.11.2026 06:04-06:53 UTC,
+**Pełny bieg po D2-33 i poprawkach okna ciała: zielone CI na 23ba725** - run #710 (id 46161634683), 28.11.2026
+15:46-16:18 UTC, conclusion success (8 shardów, scenariusze, verdict). Przed nim na tej drodze: #704 (95aeb07) i #707
+(850908e) czerwone - 10-murder F3/F4, potem 72-canary - i #709 (b984b15, obejście w scenariuszu, cofnięte) zielone
+(sekcja 6).
+
+Wcześniej: **zielone CI na 2bc9bd9** - workflow CI, run #666 (id 46114943935), push 28.11.2026 06:04-06:53 UTC,
 conclusion success (8 shardów, scenariusze, verdict; za pełny bieg koordynator uznaje zielone CI na ostatnim pushu). Po
 nim tylko commity raportu. Wcześniejsze runy tej gałęzi (#615-#660) były czerwone; ostatnie trzy przed #666: #649
 (7abfac3), #656 (83131bd), #660 (fe6681c) - przyczyny wyszły też lokalnie i są poprawione (sekcja 6).
