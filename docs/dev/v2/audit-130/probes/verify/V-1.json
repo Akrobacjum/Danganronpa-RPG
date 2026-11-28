@@ -1,0 +1,26 @@
+{
+  "C-murder-1-01": {
+    "verdict": "keep",
+    "severity": "major",
+    "confidence": "medium",
+    "note": "Potwierdzone z czytania: reaskOwedOpening (bridge-runs-acts.mjs:574-591) sprawdza tylko stage 'openingRoll', rollOpening, openingStillWanted (murder-rules.mjs:5038) i resolveOpening (5238) nie czytaja endedBy 'noticed'; ACTION_OPENING_RESULT w bridge-table.mjs:538 tez nie. Hamulec w rysowaniu (roll-draw.mjs:1165-1169) jest slabszy niz czytelnik zakladal: rzut, ktory GM rzucil za nieobecnego gracza, nie jest rysowany (drawsHere zwraca false dla GM-a, roll-draw.mjs:291), wiec nie ma wiersza w rollStore, a wiersze i tak znikaja po 30 min (keepRecord, rerollWindowMinutes) - wariant 'zauwazona pulapka sie zamyka' jest osiagalny, gdy gracz ofiary wraca po rzucie GM-a za niego. Brak proby harnessu."
+  },
+  "C-murder-2-01": {
+    "verdict": "keep",
+    "severity": "major",
+    "confidence": "high",
+    "note": "Powtorzylem probe second-end.mjs pod flock (8955 ms): ten sam czerwony odczyt - drugi endEclipse zwraca true, zegar morning->noon z incydentem w openingRoll, 1 karta murderSecondDeclaration, wiersz deklaracji usuniety, po zamknieciu incydentu pierwszy koniec przesuwa zegar na afternoon. Z kodu: confirmed = standing?.active (eclipse.mjs:1090) daje 'second' (1106), wiec galaz 'Opened already ... waited for' (1192-1195) jest martwa przy trwajacym incydencie; toggleEclipse (boundary.mjs:97-128) nie ma latcha 'konczenie w toku', a HUD dalej oferuje End przy isEclipse(), wiec drugi klik, drugi GM albo F5 GM-a w czasie awaitOpening to zwykle uzycie."
+  },
+  "E-trial-2-01": {
+    "verdict": "keep",
+    "severity": "major",
+    "confidence": "high",
+    "note": "Potwierdzone z czytania: ballotRefusal (vote.mjs:221-229) nie ma warunku 'glos juz oddany', recordBallot patchuje bezwarunkowo, a jego naglowek (186) mowi wprost 'a second ... replaces the first'; komentarz ballotFormHtml (845-847) i przeslanka R9132 (tests-tier1.mjs:73172) twierdza odwrotnie, R9132 mierzy tylko obecnosc zdania DRPG.Vote.ballotFinal w formularzu. Ani handleBallot (bridge-runs-records.mjs:902), ani wpis ACTION_VOTE_CAST (bridge-table.mjs) nie dokladaja strazy; grep 'cast already' trafia tylko w ten komentarz. Uczciwe UI nie daje drugiego okna, wiec szkoda dla gry mala, ale to komentarz klamiacy o zachowaniu i obietnica dla gracza bez egzekucji - major wedlug briefu."
+  },
+  "G-voice-2-01": {
+    "verdict": "adjust",
+    "severity": "minor",
+    "confidence": "medium",
+    "note": "Logika potwierdzona: claimedOn czyta versions[0] (reroll.mjs:376), keepRerolledVersion dopisuje poprzednia wersje na koniec, versions[0] zostaje pierwszym rzutem (roll-draw.mjs:2810-2820), a rerollRefusal (488-547) nie zabrania drugiego Rerolla w 30 min, wiec wasRefunded przy drugim Rerollu liczy sie z pierwszego rzutu. Ale kazdy szkodliwy lancuch wymaga dobrowolnego Rerolla krytu (kryt to najlepszy pasmo, projectProgress w action-project.mjs:766, i zawsze z Hope): pierwszy bez krytu -> Reroll bez krytu -> Reroll z krytem liczy sie dobrze; zle wychodzi tylko 'kryt -> Reroll' albo 'Reroll na kryt -> jeszcze raz Reroll'. Realny, ale rzadki i malo sensowny ruch gracza - minor."
+  }
+}
