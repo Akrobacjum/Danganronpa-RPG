@@ -1,0 +1,5 @@
+{"chunk":"I-rest-2","files":[
+{"path":"scripts/popup.mjs","lines":1507,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/ui-kit.mjs","lines":1620,"readFully":true,"findings":0,"note":"w toku"},
+{"path":"scripts/glass.mjs","lines":3902,"readFully":false,"findings":0,"note":"jeszcze nie czytany"}],
+"strengths":[],"findings":[]}
