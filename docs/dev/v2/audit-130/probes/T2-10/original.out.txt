@@ -1,0 +1,21 @@
+---------------- SUITE OUTPUT ----------------
+Danganronpa RPG - regression suite
+8 passed, 0 failed, 0 skipped
+
+TIER 0 - module-wide regression (source is read, not called)
+
+TIER 1 - invariants (the world is not touched)
+  ok    tier 0/1 changed nothing in the world
+
+TIER 2 - scenarios (fixtures built and put back)
+world: 4 living students, 3 player accounts (3 own a character), 1 full GM, 1 stash(es), scene on screen "Academy - Floor 1" with 6 named rooms (5 occupied)
+  ok    E16-T25 - a Dynamic action asks the GMs with one card, and no card is left 'Awaiting a ruling.' (audit S02-34)
+  ok    E16-T31 - a Search beside an open stash takes nothing out of it, a weapon or not, and leaves no trace of a thing still in it (1.2.112; audit S02-18, the owner's Q6)
+  ok    the dice are real again after tier 2
+  ok    the dialogs are real again after tier 2
+  ok    tier 2 put the world back as it found it
+  ok    the suite wrote no old key of the GM store
+  ok    the suite left this browser's notice history as it found it
+----------------------------------------------
+run-tests: tiers 0-2, only "E16-T25", "E16-T31": 2 tests ran, 13.7 s wall
+run-tests: 8 passed, 0 failed, 0 skipped, 0 red
