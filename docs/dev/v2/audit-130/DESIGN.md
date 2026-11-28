@@ -2,9 +2,10 @@
 
 Audyt game designu modułu Danganronpa RPG 1.2.130 (main, 18aa599c). Tylko odczyt modułu; jedyne pliki tego audytu to
 ten raport, `DESIGN.json` i `design-sim.mjs` (model Monte Carlo zasad z handbooków, nie kod modułu:
-`node docs/dev/v2/audit-130/design-sim.mjs`). Źródła: handbooki EN (PL to bliźniak, nie czytany osobno), `scripts/config.mjs`,
-`scripts/motives.mjs`, `scripts/eclipse.mjs`, `scripts/level-up.mjs`, `docs/dev/v2/` (DECISIONS, SPEC-MOTIVES, TRIAGE-3,
-LINE-T1..T5-REPORT). Pewność: **wysoka** = przeczytane w zasadach albo kodzie; **średnia** = rachunek na założeniach
+`node docs/dev/v2/audit-130/design-sim.mjs`). Dwa przejścia: pierwsze wyrywkowe (GD-01..GD-19), drugie w całości na
+prośbę właściciela (GD-20..GD-45 i dopiski "Drugie przejście" przy starych ID); co przeczytano w całości, mówi tabela
+"Pokrycie". W drugim przejściu źródła czytało równolegle 9 agentów; każde znalezisko, które weszło do raportu z wagą
+major albo z dowodem z kodu, sprawdziłem sam w pliku i linii, które podaje. Pewność: **wysoka** = przeczytane w zasadach albo kodzie; **średnia** = rachunek na założeniach
 (statystyki postaci, strategia graczy); **niska** = opinia projektowa bez danych. Żadna liczba tu nie pochodzi ze stołu
 z ludźmi, bo takiego pomiaru nie ma (GD-01).
 
@@ -20,7 +21,38 @@ modelu zabija w około 24-43% prób wobec 62-77% przy Direct Murder. Nowy system
 jeden niezaliczony albo wciąż trwający Monokuma Motive odbiera wszystkim Level Up za cele. Obciążenie GM-a jest duże
 (handbook GM-a ma 92,8 tys. słów, ręcznie pisane cele i Key Remnanty, opis każdego znaleziska). Całość balansu oparta
 jest na symulacji sezonu (E18), a D2-14 wyłącza sesje z ludźmi przed 2.0, więc tempo i ekonomia są niezmierzone przy
-stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
+stole. Drugie przejście dodało dwa major: zgoda GM-a na Direct Murder w Eclipse nie wie, kto będzie ofiarą (ofiarą jest
+każdy, kto zostanie z zabójcą sam, także ktoś, kto się nie zgodził), a Calle z przewagą i utrudnieniem kumulują się bez
+limitu na cel, wbrew tekstowi handbooka o Support. Pozostałe nowe znaleziska to głównie niespójności tekstu z kodem,
+mechaniki bez skutku (Findings, strefy rozprawy, skala Key Remnantów) i luki w broszurze. Liczby w config.mjs i w
+handbookach zgadzają się (około 60 pozycji sprawdzonych przez agentów, plus porównanie PL i EN skryptem: 3938 par
+linii, żadnej różnicy liczby). Znaleziska: 0 blocker, 8 major, 29 minor, 8 nit.
+
+## Pokrycie
+
+| Źródło | Przeczytane w całości | Uwagi |
+| --- | --- | --- |
+| `docs/handbooks/player-brochure.en.md` | tak | ja |
+| `docs/handbooks/player-brochure.pl.md` | tak | agent; liczby porównane z EN skryptem linia po linii |
+| `docs/handbooks/player-handbook.en.md` (1252 linie) | tak | ja |
+| `docs/handbooks/player-handbook.pl.md` | tak | agent; liczby porównane z EN skryptem linia po linii |
+| `docs/handbooks/gm-handbook.en.md` (2577 linii) | tak | trzech agentów: 1-1005, 1001-1752, 1753-2577; ja sekcje 7, 8, 12.5, 13, 15 |
+| `docs/handbooks/gm-handbook.pl.md` | nie | liczby porównane z EN skryptem w całości (2577 par linii, 20 linii z różnicą zapisu, żadnej różnicy liczby; brak odsyłacza "section 14.1" w linii 391); zdania nie czytane |
+| `scripts/config.mjs` (5954 linie) | tak, z wyjątkami | dwóch agentów; FLAGS (68-289) pobieżnie, wiersze SFX_EVENTS (5400-5819) nie |
+| `scripts/murder-rules.mjs`, `traps.mjs`, `cleanup.mjs` | tak | agent |
+| `scripts/investigation.mjs`, `key-remnants.mjs`, `vote.mjs`, `verdict.mjs`, `trial-progress.mjs`, `trial-modes.mjs`, `trial-zones.mjs` | tak | agent |
+| `scripts/trial.mjs`, `trial-floor.mjs` | nie | części z regułami (Present, Objection, ceny, tryby) |
+| `scripts/rules.mjs`, `price.mjs`, `actions.mjs`, `motives.mjs` | tak | agent |
+| `scripts/overflow.mjs`, `despair.mjs`, `call-effects.mjs` | tak (kod), komentarze częściowo | agent |
+| `scripts/level-up.mjs` | nie | bez 1365-1592 (migracja starych Level Upów) |
+| `scripts/monocub.mjs`, `clock.mjs`, `eclipse.mjs`, `motives-ui.mjs` | nie | części z regułami; osąd Direct Murder w eclipse.mjs (745-775, 928-940, 1096-1112) czytałem sam |
+| `scripts/incident-store.mjs`, `zone-machine.mjs`, `rest.mjs`, `roll-dialog.mjs`, `action-murder.mjs` | nie | punktowo, pod konkretne pytania |
+| `scripts/trial-scene.mjs`, `trial-zones-ui.mjs`, `trial-floor-ui.mjs`, `trial-prompt.mjs` | nie | UI, poza zakresem |
+| `docs/dev/v2/DECISIONS.md` (D2-01..D2-33) | tak | ja; ocena w sekcji "Decyzje" |
+| `docs/dev/v2/SPEC-MOTIVES.md`, `TRIAGE-3.md` | tak | ja |
+| `docs/dev/v2/LINE-T1..T5-REPORT.md` | tylko sekcje pytań do właściciela | wszystkie pytania sklasyfikowane w sekcji "Pytania do właściciela" |
+| `docs/dev/v2/F1-*.md`, `F1-blind-*.md` | nie | ich pozycje streszcza TRIAGE-3 (przeczytany w całości) i plan; same pliki nie czytane |
+| `docs/glossary.json` | nie | tylko wpisy sprawdzane przy terminologii PL |
 
 ## Zalety
 
@@ -52,6 +84,14 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
     progi i koszt Sanity; znaczek GM mówi, które akcje czekają na człowieka; okno rzutu jest zablokowane.
 12. **Cele graczy są tajne naprawdę.** Magazyn GM-ów i prywatna kopia właściciela, nic w danych świata
     (`motives.mjs:23-31`), a cała mechanika jest opcjonalna jednym ustawieniem.
+
+13. **Liczby configu i handbooków są zgodne.** Około 60 progów, cen, limitów i czasów sprawdzonych krzyżowo bez
+    niezgodności liczby (drugie przejście); handbooki PL i EN nie różnią się żadną liczbą w 3938 parach linii.
+14. **Dług Despair i limity Monocuba po stronie GM-a.** Zamiana Despair na Hope jest spłacana przy następnej porze, więc
+    stół nie połączy Hope z ubytkiem puli (`despair.mjs:565-700`); limit ruchów Monocuba liczy wszystkich Monocubów razem,
+    także nieudane ruchy (`monocub.mjs:1297-1316`).
+15. **Głosowanie tajne i sprawdzane na GM-ie.** Jedna karta na osobę, kandydaci liczeni po stronie GM-a
+    (`vote.mjs:188-229`), opłata Key Remnant raz na rozdział, odporna na podwójne kliknięcie (`key-remnants.mjs:782-841`).
 
 ## Znaleziska wg wagi
 
@@ -121,6 +161,10 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
   większym koszcie i ryzyku Remnantów. Gracze szybko się tego nauczą i pułapki przestaną się pojawiać.
 - Rekomendacja: zdecydować, czy to zamierzone. Jeśli nie: bez przewagi na rzutach kryzysu w pułapce, albo próg Survive
   zależny od skali projektu, albo drenaż 2 od pierwszej tury. Policzyć ponownie po zmianie.
+- Drugie przejście: każda praca nad projektem morderstwa zostawia Remnant przez Hide the Traces (player-handbook 9,
+  `config.mjs` INDIRECT_MURDER `hideTraces`). Przy Shadow 0 to 35% Obvious i 40% Evident na rzut, więc 4-8 prac budowy daje
+  kilka łatwych śladów w pokoju pułapki. Pułapka jest więc zarazem mniej skuteczna i łatwiejsza do wyśledzenia niż
+  Direct Murder.
 
 **GD-06. Obciążenie GM-a rośnie liniowo z liczbą graczy i przy 16 osobach jest bardzo wysokie.** (GM, pewność średnia)
 - Dowód: na rozdział GM pisze ręcznie Personal i Relationship Motive każdemu uczniowi, "bez gotowych wzorów"
@@ -136,6 +180,18 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
   liczbę graczy; dla celów opcja "bez Personal/Relationship" przy włączonym Monokuma Motive, albo cel "nie nadany" liczony
   jako neutralny.
 
+**GD-20. Zgoda GM-a na Direct Murder w Eclipse nie wie, kto będzie ofiarą.** (morderstwo / bezpieczeństwo i zgoda, pewność średnia)
+- Dowód: scripts/eclipse.mjs:747-770 (askGmToAllow), 1104-1112; scripts/action-murder.mjs:370-420; player-handbook.en.md 4 (Direct Murder). Deklaracja w Eclipse nie wskazuje ofiary: karta GM-a niesie zabójcę, jego notatkę i pokój, przyciski 'Allow: Body/Hand' i 'Refuse' (eclipse.mjs:747-770). Przy świetle ofiarą jest ten, kto stoi z zabójcą sam (`present !== 1` -> brak incydentu; inaczej `victimId` tej jednej osoby). Gdy GM zezwolił już w trakcie Eclipse, światła nie pytają drugi raz: `parked.approved === true ? parked.trait : await askAtTheLights(...)` (eclipse.mjs:1108-1112). Handbook: Direct Murder wymaga zgody gracza ofiary.
+- Scenariusz albo rachunek: Noc: Kira (zgoda Mio w notatkach) deklaruje Direct Murder w pokoju muzycznym; GM klika 'Allow: Hand' od razu. Mio idzie gdzie indziej, a do pokoju muzycznego wchodzi sam Ren, który w notatce odmówił śmierci. Przy świetle otwarcie rzuca się na Rena bez pytania GM-a.
+- Skutek: Ofiarą może zostać gracz bez zgody; jedyną zaporą jest to, że GM nie zezwoli przed światłami albo zamknie incydent po otwarciu, gdy Ren już wie, że ktoś na niego ruszył.
+- Rekomendacja: Zezwolenie z Eclipse traktować jako warunkowe: przy świetle zawsze pokazać GM-owi nazwisko ofiary (albo pytać, gdy to nie osoba z notatki), albo pozwolić zabójcy wskazać ofiarę przy deklaracji i odrzucić otwarcie, gdy ktoś inny został z nim sam.
+
+**GD-21. Calle z przewagą i utrudnieniem kumulują się bez limitu na cel, wbrew handbookowi.** (ekonomia Calli / uczciwość, pewność wysoka, wymaga stołu)
+- Dowód: scripts/call-effects.mjs:186-195, 258-264 (alreadyArmed), 900-930 (refusalBeforePaying); scripts/roll-dialog.mjs:1082 (ADVANTAGE_CAP 3); player-handbook.en.md 5 (Support); config.mjs:2473. Handbook i config: 'A student who already holds an unused Support cannot get another, and you keep your Hope.' Kod: jedyna kontrola drugiej kopii to `alreadyArmed`, które dla przewagi i utrudnienia zwraca false ('advantage and disadvantage add up on the dice'); test tier 2 nazywa to zamierzonym ('those are meant to stack'). Limit to 3 kości. Despair Calls nie mają limitu na cel ani na porę (Monocub ma 1 na porę i 2 na dzień). Uzbrojone Calle nie wygasają z porą dnia (czyści je tylko użycie albo reset sezonu).
+- Scenariusz albo rachunek: Investigation: dwóch kolegów daje śledczemu 2x Support, on dokłada Talent - 3 kości przewagi na Analyze. Albo odwrotnie: Monokuma kładzie 3x Obstacle (3 Despair) na Analyze kluczowego bulletu, porażka blokuje go do końca rozdziału. 3x Paranoia (6 Despair) to Breakdown bez rzutu; po złym werdykcie każda pula ma 12.
+- Skutek: Tekst gracza obiecuje blokadę, której nie ma; wynik ważnych rzutów zależy od liczby przyjaciół w pokoju albo od woli Monokumy, a GM w roli antagonisty nie ma żadnego hamulca poza własną dyscypliną.
+- Rekomendacja: Zdecydować i ujednolicić: albo 1 Support (i 1 Call kostkowy danego rodzaju) na cel, albo poprawić handbooki na 'przewaga z różnych źródeł sumuje się do 3 kości'. Dla Despair Calls limit na cel na porę dnia jak u Monocubów albo zasada w handbooku GM-a. Rozważyć wygaszanie uzbrojonych Calli z końcem pory dnia.
+
 ### Minor
 
 **GD-07. Monokuma Motive jako bramka całej klasy, z odwróconym bodźcem dla GM-a.** (cele, pewność wysoka)
@@ -149,6 +205,9 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
   ogłosi, ułatwia klasie Level Up.
 - Rekomendacja: trwający przy werdykcie Monokuma Motive wyłączyć z liczenia zamiast liczyć jako porażkę; w handbooku GM-a
   zdanie o konflikcie szkodliwego celu osobistego z Monokuma Motive; rozważyć cenę 3 (pytanie T5 8.2).
+- Drugie przejście: kurs wymiany jest nietypowy - 6 Despair daje do 48 Hope przy 16 żywych, a każda inna zamiana Despair na
+  Hope w module to 1:1 (gm-handbook 7). Kara za niewykonanie jest tylko ręczna ("The module carries out no penalty",
+  gm-handbook 6.2).
 
 **GD-08. Level Upy bez limitu statystyki przy stałych progach.** (ekonomia, pewność wysoka co do faktu, średnia co do skutku)
 - Dowód: `level-up.mjs:1021-1023` dodaje punkt bez górnej granicy; do 2 Level Upów na rozdział (werdykt + cele), sezon
@@ -156,12 +215,17 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
 - Rachunek: Eye z +2 do +6 podnosi Observe ukrytego klucza (15) z 58% do ~83%; ofiara z Leg +6 robi Survive 18 w ~65%.
   Późne rozdziały są łatwiejsze dla śledczych i ofiar, pułapka jeszcze słabsza (GD-05).
 - Rekomendacja: limit statystyki (np. +4 albo +5) albo progi rosnące z rozdziałem; zmierzyć w pierwszej kampanii.
+- Drugie przejście: opcja "statystyka +1" dominuje nad doświadczeniami (+1 do każdego rzutu i do maksimum Health albo Sanity,
+  a doświadczenie działa tylko przez Talent za 1 Hope); Reinforced Level Up kumuluje się przy kolejnych złych werdyktach
+  tego samego zabójcy (`level-up.mjs:1139-1186`, przy następnym dobrym werdykcie 1 + 6 wyborów), czego handbook nie mówi.
 
 **GD-09. Nagroda 3 Hope za cel często częściowo przepada.** (cele, pewność średnia)
 - Dowód: Hope max 6, bez overflow (D2-24 #3, `motives.mjs:33`); przychód z rzutów ~0,6 Hope na rzut (Hope 46% za 1,
   krytyk 8% za 2). Gracz aktywny trzyma zwykle 3-6 Hope.
 - Skutek: nagroda jest głównie symboliczna; realną nagrodą jest Level Up, który zależy od GD-07.
 - Rekomendacja: dopuścić nadmiar ponad 6 do końca pory dnia albo zamienić nagrodę na coś trwałego (np. darmowy Talent).
+- Drugie przejście: pod zaciemnieniem Overflow "Despair" nagroda może wynieść 0 Hope, a cel i tak staje się "done" i nie da
+  się go zaliczyć drugi raz (`motives.mjs:35-36`, `402-416`, `ruleRefusal`); to odpowiedź na pytanie T5 8.5.
 
 **GD-10. Światła czekające na rzut otwarcia (D2-28) mogą zdradzać próbę morderstwa.** (morderstwo, pewność niska, wymaga stołu)
 - Dowód: LINE-T1 sekcja 6: "zegar czeka na wynik", GM dostaje linię, gdy nikt nie rzuca. Rzut może czekać na wybór
@@ -178,6 +242,9 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
 - Skutek: uczciwość dedukcji zależy od zaufania przy stole; to w porządku, ale gracz o tym nie wie z handbooka gracza.
 - Rekomendacja: jedno zdanie w broszurze i handbooku gracza ("konsola przeglądarki pokazuje tajemnice; nie zaglądamy"),
   jako zasada stołu, jak reguła Monocuba.
+- Drugie przejście: handbook GM-a sam pisze, że wyciszenie zmarłych na starcie rozprawy jest jawne "on purpose" i zdradza
+  śmierć, której nikt nie znalazł (gm-handbook 15, linie 1507 i 1517), co unieważnia "kept death" w chwili otwarcia
+  rozprawy; liczba imion na karcie do głosowania to liczba Blackened z rejestru (`vote.mjs:457-460`).
 
 **GD-12. Kolejność D2-22 (Sanity przed Hope) wypycha graczy z rozprawy w Breakdown.** (rozprawa, pewność średnia)
 - Dowód: `config.mjs` PRICE_CHAINS: akcja, Sanity, Hope; ostatni znacznik Sanity to Breakdown (D2-29). Plakietka
@@ -211,6 +278,120 @@ stole. Znaleziska: 0 blocker, 6 major, 10 minor, 3 nit.
 - Skutek: gracz Mastermind nie ma w module warunku zwycięstwa ani nagrody poza przetrwaniem; jego motywacja zależy od GM-a.
 - Rekomendacja: Personal Motive Masterminda jako jawnie opisany wzorzec w handbooku GM-a.
 
+**GD-22. Hide przeczy zdaniu 'nikt nie podsłuchuje niewidziany' i zwalnia z rzutów krycia.** (spójność zasad / skradanie, pewność wysoka, wymaga stołu)
+- Dowód: gm-handbook.en.md:408 vs 870; player-handbook.en.md 4 (Hide); scripts/config.mjs:2363 (coverTotal 99); scripts/hide.mjs. gm-handbook 870: 'Nobody can listen in unseen through this module ... Everybody in a room can see how many others are in it, silent ones included'. Hide (408): token, ramka i imię niewidoczne, mikrofon zatrzymany, a ukryty dalej słyszy pokój; listy głosu, wybory celu i Listen go pomijają. Podczas Hide każdy rzut krycia Shadow 'is not rolled and counts as passed' (Palm, Frisk, Tail, Pick the Lock, Take, krycie Sabotażu, pracy nad pułapką, sprzątania).
+- Scenariusz albo rachunek: Zabójca robi Hide (1 akcja, Shadow 15, ok. 50%), potem pracuje nad pułapką przy innych w pokoju bez rzutu na ukrycie zamiaru i bez ryzyka Sanity przy sprzątaniu; słyszy rozmowy pokoju niepoliczony.
+- Skutek: Zdanie w handbooku GM-a jest fałszywe od E129; Hide unieważnia koszt świadków w kilku akcjach naraz.
+- Rekomendacja: Poprawić gm-handbook 870; rozważyć, by ukryty był liczony na głośniku pokoju albo by Hide nie zwalniał z krycia przy zbrodni (praca nad pułapką, sprzątanie, Take).
+
+**GD-23. Sukces otwarcia z Despair jest dla zabójcy najlepszy, a opis tego nie mówi.** (morderstwo / balans, pewność średnia)
+- Dowód: scripts/config.mjs:3895-3897 (MURDER_OPENING.killer); scripts/murder-rules.mjs:885-894, 1898; player-handbook.en.md 10; gm-handbook.en.md 13.1. Hope: 5 Key Remnantów i maska '?'. Despair: 4 klucze, ofiara traci całą Sanity (czyli Breakdown: utrudnienie na każdy jej rzut kryzysu) i Role Reversal. Maska ma małą wartość, gdy w pokoju jest tylko ofiara. Osobno: Finishing Blow trafia przy każdym krytyku (`success = ... || isCritical || total >= threshold`), więc 8,3% na turę także przy pełnym zdrowiu ofiary, za 1 Sanity zabójcy.
+- Scenariusz albo rachunek: design-sim.mjs: przy Despair ofiara ma 0 Sanity i utrudnienie; Self-Defense spada z ok. 25% do ok. 13% (DC 18, cecha 0, rachunek agenta).
+- Skutek: Gradient odwrotny niż w reszcie gry (Hope zwykle lepszy dla rzucającego); gracze i GM tego nie przewidzą.
+- Rekomendacja: Zdanie w handbookach przy wierszu Despair ('ofiara walczy w Breakdown') albo wyrównanie kluczy (np. 5/5/3); zdanie, że Finishing Blow przechodzi krytykiem zawsze.
+
+**GD-24. Werdykt to decyzja GM-a, a handbook gracza mówi, że rozstrzyga głosowanie; brak reguły przy dwóch Blackened.** (Class Trial, pewność wysoka)
+- Dowód: scripts/verdict.mjs:233-239, 349-371, 558-564; gm-handbook.en.md 15 (The verdict; 1559, 1565, 1567); player-handbook.en.md 12 (922-929). Okno werdyktu oferuje 'They got it right' i 'They got it wrong' niezależnie od wyniku głosowania ('The module settles nothing for you'); 'wrong' wykonuje osobę wybraną przez GM-a z listy wszystkich żywych, nie koniecznie 'the accused'. Werdykt jest binarny: przy dwóch Blackened i jednym trafionym imieniu GM wybiera między nagrodą całej klasy (giną obaj Blackened) a karą (ginie trafiony Blackened i niewinny, trafiony Blackened dostaje Reinforced Level Up).
+- Scenariusz albo rachunek: Zdrada daje dwóch Blackened; klasa wskazuje A i niewinnego C. Handbooki nie mówią, co zrobić.
+- Skutek: Gracze myślą, że głos decyduje; przy dwóch Blackened wynik zależy od uznania GM-a bez wskazówki.
+- Rekomendacja: Zdanie w handbooku gracza, że głosowanie wskazuje, a werdykt daje GM; reguła częściowego trafienia w handbooku GM-a (np. 'right' tylko, gdy wszystkie nazwiska z większością to Blackened).
+
+**GD-25. Findings i tryby stref nie mają skutku mechanicznego; Straw Poll liczy tylko 'policzonych'.** (Class Trial / martwe mechaniki, pewność wysoka, wymaga stołu)
+- Dowód: scripts/zone-machine.mjs:70-73; scripts/trial-zones.mjs:55-70; scripts/trial-progress.mjs:506-512, 630; player-handbook.en.md 12 (953); gm-handbook.en.md 15.2. Straw Poll: Finding, gdy większa strona ma 2/3 'of those counted' (`3 * larger >= 2 * counted`); handbook gracza mówi 'two thirds of the class'. Token na linii albo poza strefami się nie liczy, więc 2 osoby w strefie i 10 poza dają Finding 'The class thinks'. Logic Dive przy 0:0 kończy zestaw. Findings trafiają tylko na kartę otwarcia głosowania; nic nie zmienia werdyktu, nagród ani schematu sprawy; edytowany Finding dalej pokazuje 'Monokuma confirms'.
+- Scenariusz albo rachunek: GM przygotowuje halę, dwie strefy i do 5 pytań Logic Dive, które nie mogą pytać o sprawcę; wynik jest tekstem.
+- Skutek: Trzy tryby (Straw Poll, Logic Dive, Scrum Debate) to narracja kosztowna w przygotowaniu; dwie osoby mogą ogłosić 'wniosek klasy'.
+- Rekomendacja: Minimum policzonych (np. połowa uczestników) i poprawka tekstu gracza; edycja zdejmuje 'confirmed'; w handbooku GM-a nazwać strefy trybami opcjonalnymi i powiedzieć, kiedy mają sens.
+
+**GD-26. Objection nie ma limitu ani nagrody poza głosem.** (Class Trial / tempo, pewność średnia, wymaga stołu)
+- Dowód: scripts/config.mjs PRICE_CHAINS.objection (1579-1586), TRIAL (4533); scripts/trial-floor.mjs:1051-1067; player-handbook.en.md 12 (896); gm-handbook.en.md 1549. Objection kosztuje akcję, potem Sanity, potem Hope; 'What it wins you is the floor ... it pays no Hope or anything else'. Brak limitu liczby; Overrule jest na pomyłkę, nie na słaby argument. Jedyne blokady to tryb.
+- Scenariusz albo rachunek: Gracz ma 2 akcje, 6 Sanity i do 6 Hope: do ok. 14 Objection, każde 30 s mowy i 120 s repliki. Zabójca może przerywać oskarżyciela.
+- Skutek: Możliwy stalling; z drugiej strony brak nagrody sprawia, że Objection opłaca się tylko społecznie.
+- Rekomendacja: Limit Objection na gracza na rozprawę (np. 3) albo rosnąca cena; zostawić sens 'tylko głos', ale go nazwać.
+
+**GD-27. Key Remnanty: Reveal za darmo, opłata trafia do pul GM-a, a kopia zabójcy liczy się jako znaleziona.** (śledztwo / uczciwość, pewność średnia, wymaga stołu)
+- Dowód: scripts/key-remnants.mjs:686-705 (keyFeeOf), 598-630 (missingKeyRows), 737-815; gm-handbook.en.md 14.4 (1384, 1392, 1399), 15 (1630-1632); scripts/investigation.mjs:975-984; config.mjs KEY_REMNANTS.scale. Reveal 'costs nothing' i daje brakujący klucz każdemu uczestnikowi; kara za braki to 3 Despair na każdą pulę za klucz poniżej 4 (4 braki = 12 = pełna pula). Opłata liczy kopię każdego żywego, także zabójcy (`living.has(actor.id)`, bez wyłączenia sprawcy), a schemat sprawy kopii sprawcy nie liczy ('a Truth Bullet only the culprit holds does not count'); klucz trzymany tylko przez zabójcę nie trafia na listę do Reveal. GM sam wybiera widoczność i pokój klucza. Skala trivial..desperate nie ustala DC. Ostrzeżenie 'thin' i 'found 3 of 5' przy sprawie z 3 kluczami (investigation.mjs:975-984).
+- Scenariusz albo rachunek: Zabójca robi Observe na kluczu i milczy: opłata go nie liczy jako braku, a GM nie może go ujawnić zwykłą drogą.
+- Skutek: Kara za słabe śledztwo jest abstrakcyjna dla graczy (Despair Monokumy), a informacja i tak wraca przez Reveal; drobna luka dla zabójcy.
+- Rekomendacja: Wyłączyć kopie Blackened z keyFeeOf i missingKeyRows; rozważyć koszt Reveal po stronie stołu; usunąć albo wykorzystać skalę; ujednolicić ostrzeżenie 'thin' z keyFeeOf.
+
+**GD-28. Podpowiedź kafla Analyze mówi 'Hope przed Sanity', po D2-22 jest odwrotnie.** (spójność / onboarding, pewność wysoka)
+- Dowód: scripts/config.mjs:1731-1733 (ACTIONS.analyze.hint); docs/text-style.md:690; PRICE_CHAINS.analyze. 'In a Class Trial you can only identify one; there, with no action left, you pay Hope, or Sanity once you have none.' Łańcuch i handbooki: akcja, Sanity, Hope (D2-22).
+- Scenariusz albo rachunek: Gracz przed rozprawą czyta podpowiedź i sądzi, że ostatnia Sanity jest bezpieczna.
+- Skutek: Podpowiedź myli dokładnie w miejscu, które kosztuje Breakdown (GD-12).
+- Rekomendacja: Poprawić hint (i jego wpis w text-style.md) na kolejność D2-22.
+
+**GD-29. Najtrudniejsze ślady kosztują w praktyce dużo Sanity albo cały rozdział.** (śledztwo / ekonomia Sanity, pewność średnia, wymaga stołu)
+- Dowód: scripts/config.mjs:1228-1233 (OBSERVE_DC), 1320 (OBSERVE_FAIL_STRESS), 1428-1433 (ANALYZE_DC); player-handbook.en.md 8. Observe Prep Hidden 18, Faint Hidden 21; Analyze Prep Hidden 21; pudło Observe kosztuje 1 Sanity (Sanity 6), porażka Analyze blokuje bullet do końca rozdziału.
+- Scenariusz albo rachunek: Rachunek agenta (cecha 0 / +2): DC 18 trafia 25% / 36% - ok. 4 próby i 3 Sanity na trafienie (2,8 i 1,8); DC 21 trafia 14% / 21% - ok. 7 prób. 'Look past the obvious' celuje w najtrudniejsze.
+- Skutek: Ślady ukryte są w praktyce osiągalne tylko z przewagą (Support, GD-21) albo szczęściem; komentarz Z1 chciał uniknąć sytuacji, w której gracze przestają patrzeć.
+- Rekomendacja: Koszt pudła zależny od DC albo świadoma decyzja i zdanie w handbooku GM-a, że Hidden to ślady 'dla wytrwałych'.
+
+**GD-30. Sabotaż kosztuje mniej akcji niż naprawa.** (projekty / balans, pewność średnia, wymaga stołu)
+- Dowód: scripts/config.mjs:2036-2066 (sabotaż: naprawa 2/6/8), 1796-1800 (Projects 12/18), PROJECT_SCALE. Sabotaż 12+ daje naprawę 2, 18+ - 6, krytyk - 8 postępu; praca daje +1 przy 12+, +2 przy 18+.
+- Scenariusz albo rachunek: Rachunek agenta (cecha 0): oczekiwana naprawa ok. 2,5 postępu na jeden sabotaż, praca ok. 0,9-1,0 postępu na akcję, czyli ok. 2,7 akcji naprawy za 1 akcję sabotażu; z Toolem Tier 3 ok. 5.
+- Skutek: Jeden sabotażysta zjada kilka akcji innych za każdą swoją; hamulcem jest tylko Remnant sabotażu.
+- Rekomendacja: Zmierzyć przy stole; ewentualnie wyższe progi sabotażu albo mniejsza skala naprawy.
+
+**GD-31. Dynamic Action jest lepszym kranem na przedmioty niż Search; efekty akcji pokoju bez budżetu.** (przedmioty / ekonomia, pewność średnia, wymaga stołu)
+- Dowód: player-handbook.en.md 4 (Search, Dynamic Action); scripts/config.mjs:1660-1665, 2271-2276 (DYNAMIC_THRESHOLDS), 2402-2438 (FACILITIES.effects); gm-handbook.en.md 430-441. Search: 8/12/18 = Tier 0/1/2, zużywa Search Token, Tier 3 tylko krytykiem. Dynamic: 8/13/16/19 = Tier 0/1/2/3, bez tokena; zakaz 'lootowania' Dynamic-iem to ręczna odmowa GM-a. Handbook nazywa progi Dynamic 'gentler', a dla Tier 1 są wyższe (13 > 12). Akcja pokoju albo projektu może dawać do 3 Hope, 6 Health, 6 Sanity, 2 Free Move wszystkim obecnym, bez budżetu względem skali projektu.
+- Scenariusz albo rachunek: Gracz opisujący 'buduję' dostaje Tier 2 na 16 zamiast 18 i Tier 3 na 19 (ok. 21% przy cesze 0); projekt Standard (4 postępu) daje na stałe akcję pełnego odpoczynku dla pokoju.
+- Skutek: Uznaniowość GM-a jest jedynym hamulcem; zdanie 'gentler' częściowo nieprawdziwe.
+- Rekomendacja: Ujednolicić progi albo wymagać tokena; poprawić zdanie; w handbooku GM-a wskazówka budżetu efektów akcji pokoju.
+
+**GD-32. Zmarli i Monocuby mają mało do roboty i zależą od GM-a.** (zmarli i widzowie, pewność średnia, wymaga stołu)
+- Dowód: scripts/config.mjs:3699-3841 (MONOCUB); gm-handbook.en.md 8 (663, 667, 681, 693-701), 15 (1507, 1517); player-handbook.en.md 13. Monocub: Confusion i Tinker kosztują akcję i 1 Hope; Hope bez GM-a to Redeem +1 na dobę; Ask for Hope zależy od kliknięcia GM-a. Confusion daje przewagę w 31% (16+), +1 w ok. 38%; Obstacle za 1 Despair daje utrudnienie na pewno. Zmarły bez roli Monocuba milczy i nie głosuje przez całą rozprawę (szacunek 270 min dla 16 graczy). Zmarli widzą wszystkie tokeny na mapie od razu, a reguła milczenia (Monocub Rule) dotyczy tylko Monocubów.
+- Scenariusz albo rachunek: Ofiara z Nocy patrzy przez Investigation i Class Trial jako Widz: rozmawia tylko ze zmarłymi; po zaproszeniu na Monocuba ma ok. 1 znaczący ruch na dobę.
+- Skutek: Zmarli są dobrze obsłużeni technicznie, ale ich wpływ jest mały; reguła 'nie mów żywym' nie obejmuje Widzów, którzy widzą wszystko.
+- Rekomendacja: Źródło Hope Monocuba niezależne od GM-a (np. Redeem co porę), zasada milczenia dla wszystkich zmarłych w onboardingu, rola zmarłych w rozprawie (np. pytanie do GM-a albo głos doradczy).
+
+**GD-33. Incydent: dwóch wchodzących anuluje morderstwo, bierny trzeci ma darmową zdradę, obrońca staje się Blackened.** (morderstwo / zasady, pewność wysoka, wymaga stołu)
+- Dowód: scripts/murder-rules.mjs:3514-3541 (maybeThirdParty), 3614-3641 (crowdedOut), 3030-3092 (swapRoles); scripts/incident-store.mjs:1049-1053 (killerIds), 1811-1817, 1918-1932 (betrayalCandidate); player-handbook.en.md 10 (839-855). Pierwszy wchodzący zajmuje miejsce trzeciego, nawet gdy nic nie wybierze; drugi to 'czwarta osoba' - incydent kończy się bez ofiary i bez Blackened. Wejście w trakcie Stage 4 (otwarcie) nie daje wyboru i nie liczy się. Trzeci, który nic nie wybrał, nie jest Blackened i może potem zdradzić zabójcę bez deklaracji. Po Role Reversal Blackened to dawna ofiara (killerIds = killerId po zamianie); 'kills outright' krytycznego Role Reversal wykonuje GM ręcznie.
+- Scenariusz albo rachunek: Dwóch przypadkowych przechodniów przez Free Move kasuje każde Direct Murder; ofiara, która przeżyła przez Role Reversal i zabiła napastnika, staje przed rozprawą jako Blackened.
+- Skutek: Kilka nieopisanych zachowań, z których jedno ('nic nie wybieraj') dominuje Partners in Crime.
+- Rekomendacja: Opisać w handbooku gracza: anulowanie przez dwóch, Stage 4, Blackened po Role Reversal; rozważyć wiązanie oferty zdrady z wyborem.
+
+**GD-34. Broń w skrytce ocalona po incydencie; rękawice psują się tylko przy ogłoszeniu ciała.** (morderstwo / przedmioty, pewność średnia)
+- Dowód: scripts/cleanup.mjs:3134-3140 (rememberedTools: `!isStashed` dla obu kategorii), 3064-3095; body.mjs:345; player-handbook.en.md 10 (835). Handbook mówi o oszczędzeniu tylko Cleaning Toola w skrytce; kod oszczędza też Murder Weapon w skrytce. Cleaning Tool psuje się tylko w `discoverBody`, nie przy publikacji śmierci z okna Students.
+- Scenariusz albo rachunek: Zabójca chowa broń do skrytki przed końcem Stage 6 i używa jej przy następnym morderstwie.
+- Skutek: Mniej dowodów niż obiecuje opis.
+- Rekomendacja: Dopisać wyjątek do handbooka albo niszczyć broń także w skrytce; psuć rękawice także przy publikacji ręcznej.
+
+**GD-35. Pułapki: nowy przedmiot w pokoju kasuje poprzedni, zauważona pułapka blokuje Eclipse, opisy się różnią.** (pułapki, pewność wysoka)
+- Dowód: scripts/traps.mjs:511-523 (plantItem), 703-748, 288-295; scripts/murder-rules.mjs:956-991; scripts/eclipse.mjs:190; gm-handbook.en.md 1111, 1202-1207; player-handbook.en.md 770-775. 'A new plant replaces the room's last one whole', a kontrola zdrowia (`itemTrapsWithoutPlant`) tego nie widzi. Pułapka na przedmiot rusza tylko dla kogoś, kto szukał usable. Zauważona pułapka zostawia incydent w otwarciu, więc Eclipse nie startuje, dopóki GM nie zamknie trackera. GM handbook: ofiara z Hope 'may spend their Free Move ... and if they do they live'; handbook gracza: każdy sukces, z Free Move albo bez - pułapka się nie zamyka (kod jak gracz).
+- Scenariusz albo rachunek: Dwie pułapki na przedmiot w jednym pokoju: starsza traci przedmiot po cichu.
+- Skutek: Cicha utrata pracy zabójcy; zatrzymany stół, jeśli GM zapomni zamknąć tracker.
+- Rekomendacja: Ostrzeżenie przy drugim plancie, poprawka kontroli; zdanie w 13.1 o Eclipse; ujednolicić opis sukcesu ofiary.
+
+**GD-36. Overflow przy domyślnym progu 20 prawie nie działa przy małym stole.** (ekonomia Despair, pewność średnia, wymaga stołu)
+- Dowód: scripts/config.mjs:2727-2742 (OVERFLOW.threshold, komentarz 'X ≈ 12 + players / 2'); gm-handbook.en.md 7. Próg 20 policzono z symulacji 16 graczy (spill ok. 4,2 na porę dnia). Formuła 12 + N/2 jest tylko podpowiedzią checklisty; Feed the Overflow nie ma limitu.
+- Scenariusz albo rachunek: Przy 5 uczniach spill jest ok. 3 razy mniejszy, więc darkening wypada rzadko; GM-Monokuma może za to dosypać Despair i wymusić darkening w wybranym momencie.
+- Skutek: Trzynaście darkeningów to dla typowego stołu 4-8 osób mechanika bez efektu, dopóki GM nie zmieni liczby.
+- Rekomendacja: Domyślny próg jako funkcja liczby uczniów albo wymóg potwierdzenia progu przy starcie sezonu.
+
+**GD-37. Broszura nie mówi, czym jest rzut, po co jest rozdział i czym są cele.** (onboarding, pewność wysoka, wymaga stołu)
+- Dowód: docs/handbooks/player-brochure.en.md i .pl.md (0 trafień: d12, duality, Motive, Mastermind, Overflow); player-handbook.en.md 1, 2, 5.1, 6, 12. Broszura opisuje Hope z rzutów, ale nie mówi, że rzut to 2d12 + statystyka i wyższa kość decyduje o Hope/Despair, że okno akcji podaje liczbę do przebicia, ani że rzuty reakcji, otwarcia i kryzysu nie dają Hope. Brak: celów graczy (największa zmiana 1.2.130), kształtu rozdziału (3 x Daily Life, Investigation, Class Trial), Masterminda, listy Despair Calli, opcji Level Upu. Broszura nie mówi też, że GM wie, kto nacisnął safeword.
+- Scenariusz albo rachunek: Nowy gracz po broszurze pyta 'co to znaczy rzut z Hope' i 'jak się tu wygrywa'.
+- Skutek: Pierwsza sesja zaczyna się od tłumaczenia podstaw; cele 1.2.130 nie docierają do osoby, która czyta tylko broszurę.
+- Rekomendacja: Dwa zdania o rzucie na górze, akapit 'jak wygląda rozdział i do czego dążysz', akapit o celach, linia o Despair Callach i Level Upie; zdanie 'GM wie, kto nacisnął safeword, pozostali nie'.
+
+**GD-38. Checklista sesji nie zna celów, Masterminda ani ustawień zmieniających zasady.** (obciążenie GM-a / onboarding, pewność wysoka)
+- Dowód: gm-handbook.en.md 21 (2044-2078), 1873, 2187, 2191. W sekcji 21 0 trafień 'motive' i 'Mastermind'. Brak kroku 'przed zatwierdzeniem morderstwa przeczytaj notatki zabójcy i ofiary' (1873 tego wymaga). Brak decyzji o ustawieniach, które zmieniają ekonomię: 'Lock players' resources' wyłączone pozwala graczowi wpisać leczenie, które zostaje; auto-zatwierdzanie statystyk.
+- Scenariusz albo rachunek: GM idzie po liście i pomija Monokuma Motive, karty zgłoszeń celów, Masterminda.
+- Skutek: Checklista nie zdejmuje z GM-a pamiętania tego, co doszło w 1.2.130 (GD-06).
+- Rekomendacja: Dopisać wiersze o celach, Mastermindzie, notatkach przed zatwierdzeniem morderstwa i o dwóch ustawieniach.
+
+**GD-39. Safeword: przycisk tylko na karcie, a pauza prawdopodobnie nie zatrzymuje zegarów rozprawy.** (bezpieczeństwo, pewność niska, wymaga stołu)
+- Dowód: gm-handbook.en.md 19 (1860-1862), 4 (344), 22.15 (2387, 2409); scripts/ (grep `game.paused`: tylko events, hud, hud-elapsed, music, safeword; brak w trial*, vote, clock, frisk). Przycisk safeword stoi na karcie postaci; klawisz w Controls jest domyślnie nieprzypisany. Pauza zatrzymuje licznik minut HUD; pliki rozprawy i głosowania nie czytają pauzy, a tura, której czas minął, kończy się także w przeglądarkach uczestników.
+- Scenariusz albo rachunek: Safeword w środku Panic Round albo głosowania: scena stoi, a zegar tury biegnie i może zamknąć turę gracza, który zatrzymał scenę.
+- Skutek: Narzędzie bezpieczeństwa wymaga kliknięć w chwili, gdy jest najbardziej potrzebne, a po nim gracz może coś stracić.
+- Rekomendacja: Sprawdzić w teście albo przy stole; jeśli tak, zegary rozprawy czytają pauzę, a checklista każe przypisać klawisz i przećwiczyć raz.
+
+**GD-40. Niespójności tekstu zasad dla gracza.** (spójność zasad, pewność wysoka)
+- Dowód: player-handbook.en.md 2 (110), 4 (381-382, 515), 10 (850-852), 12 (905, 913), 14 (1022-1033), 17.4 (1152), 17.12 (1192); player-brochure 26, 43, 71; gm-handbook 526, 530; scripts/actions.mjs:39-73. (1) 'Morderstwo tylko w Eclipse' a zdrada poza Eclipse jest zabójstwem bez deklaracji, a GM może otworzyć Direct Murder poza Eclipse. (2) Szablon notatki: 'pierwsze cztery pytania to twoje granice', a pierwsze to plan zabójstwa, a triggery (piąte) są poza czwórką; lista stoi po zdaniu o My notes. (3) Long Rest 'raz na sesję', a 17.4 'liczony w obrębie rozdziału', przy tempie Quick dzień gry liczy się jako sesja. (4) Objection w Closing Argument trwa 60 s, mówi to tylko dodatek. (5) Wounded liczy się przy odświeżeniu akcji, a nie 'od razu'. (6) Pain i Paranoia zabierają 'do' 2, handbook GM-a mówi '2'.
+- Scenariusz albo rachunek: Gracz odpowiada 'bez zmian' na triggery, bo czyta, że granice to pierwsze cztery.
+- Skutek: Drobne, ale każde zmienia decyzję przy stole.
+- Rekomendacja: Poprawić sześć miejsc; dla Long Rest zdecydować 'raz na dzień gry' albo 'raz na rozdział'.
+
 ### Nit
 
 **GD-17. Ogłoszenie ciała przy dwóch świadkach, w kanonie przy trzech.** (gatunek, pewność wysoka co do reguły) Reguła
@@ -224,6 +405,16 @@ nagroda dla martwej postaci; przy kolejnym rozdziale bez znaczenia. Wystarczy zd
 **GD-19. Nazwa zakładki "Personal" przy wyłączonych celach.** LINE-T5 pytanie 11.4: zakładka bez sekcji celów nazywa się
 dalej "Personal". Przy wyłączonych celach wróciłbym do "Biography".
 
+**GD-41. Polska terminologia: 'schowana' w dwóch znaczeniach, 'skrytka' i 'schowek', 'pasmo'.** (onboarding PL, pewność średnia) 'Schowana' to sprzęt nie w ręku (stowed), 'schowasz' to do skrytki (stash); 'skrytka' (Find Stash) i 'schowek' (projekt zabezpieczający) to w EN jedno 'hiding place'; 'pasmo' (band) zamiast 'widoczność'. Gdzie: player-brochure.pl.md 62, 65, 67; player-handbook.pl.md 316, 500, 626, 633, 649, 826. Rekomendacja: Ujednolicić z glossary.json.
+
+**GD-42. Calle i akcje, których nikt nie użyje.** (ekonomia / martwe mechaniki, pewność niska, wymaga stołu) Sprint (2 Hope, 1 przejście) przy Dash (1 akcja, średnio 1,83 przejścia); Burst (4 Hope) słabszy od innych Calli na ich zadaniach; Pain (4 Despair za 2 Health) wobec Paranoia (2 za 2 Sanity); Contraband 'opisywany i niekupowany' (komentarz w configu); Use an Item w kryzysie z oczekiwaną wartością około 0; broń Tier 1 i Tier 2 zadaje tyle samo (2) co Strike. Gdzie: scripts/config.mjs HOPE_CALLS (2471-2681), DESPAIR_CALLS (2866-3100; komentarz Contraband 3003-3013), CRISIS_ACTIONS (4036-4053, 4269-4318), INFILTRATE (Dash 2338-2340). Rekomendacja: Zmierzyć w kampanii testowej; potem przeceny albo usunięcie.
+
+**GD-43. Drobne luki celów, odpoczynków i Monocuba.** (cele / zasady, pewność wysoka) Podmiana zaliczonego celu kasuje 'done' (podwójne Hope albo cicha utrata Level Upu); Relief omija Insomnię ('default taken, the owner to confirm'); Tinker bez limitu na projekt; komentarz level-up.mjs:5-6 mówi o Level Upie 'dla głosujących poprawnie', kod daje wszystkim ocalałym. Gdzie: scripts/motives.mjs:263; scripts/rest.mjs:316-318; config.mjs MONOCUB.tinker (caps null); level-up.mjs:5-6. Rekomendacja: Opisać albo zamknąć każde z czterech; potwierdzić Relief i Insomnię.
+
+**GD-44. Martwe pola configu i przestarzałe komentarze o zasadach.** (spójność dokumentacji, pewność wysoka) Pola bez czytelnika poza testami; komentarze: 'THREE SLOTS' przy limicie 2, 'victim disadvantage at Night' przy `nightDisadvantage: false`, 'no fee' w investigation.mjs przy działającej opłacie, 'ONE minute' przy 30 s. Gdzie: scripts/config.mjs:11-26, 1006-1009 (TOOL_IN_HAND.advantage), 1014, 2271-2276 (górne granice pasm Dynamic), 2441 (timedUntil 'nextRoll'), 3882-3883, 4638 (closing.gmDecides); investigation.mjs:2510-2515; trial-floor.mjs:1054. Rekomendacja: Podłączyć albo usunąć pola; poprawić komentarze (CLAUDE.md: komentarz niezgodny z kodem jest gorszy niż brak).
+
+**GD-45. Ukryta skrytka ('hiding place') nie jest rodzajem projektu.** (projekty / spójność, pewność średnia) Otwarta skrytka sypialni daje każdemu w pokoju jedną rzecz na porę dnia, aż zbuduje się 'hiding place', 'a project at your discretion'; GM ręcznie przełącza komórkę w Room setup. Lista rodzajów projektu (sześć) go nie zawiera. Gdzie: gm-handbook.en.md:978; player-handbook.en.md 4 (Kinds), 7 (649). Rekomendacja: Dodać rodzaj projektu albo zdanie 'zaproponuj jako własny projekt; GM ukrywa skrytkę w Room setup'.
+
 ## Decyzje D2-01..D2-33 - skutki uboczne
 
 | Decyzja | Ocena |
@@ -235,11 +426,13 @@ dalej "Personal". Przy wyłączonych celach wróciłbym do "Biography".
 | D2-09, D2-11, D2-33 | dobre: usuwają przeciek z jawnej puli Despair (EXP-GM-15) i nie karzą ofiary Despair-em za walkę |
 | D2-12 | maska za dnia jest kosmetyczna, a kosztuje zabójcę głos (GD-15) |
 | D2-14 | największe ryzyko projektowe: brak pomiaru z ludźmi (GD-01) |
-| D2-22, D2-29 (Breakdown przed Hope) | spójne z "Hope jest nagrodą", ale częstszy Breakdown po rozprawie (GD-12) |
+| D2-22, D2-29 (Breakdown przed Hope) | spójne z "Hope jest nagrodą", ale częstszy Breakdown po rozprawie (GD-12); podpowiedź kafla Analyze nie została przepisana i mówi starą kolejność (GD-28) |
 | D2-23, D2-24 | dobra tajność i opcjonalność; skutki: brak bodźca do zabójstwa (#9, GD-02), bramka całej klasy (GD-07), nagroda Hope obcinana do 6 (#3, GD-09), zmarli bez celów (#7) spójne |
 | D2-28 | usuwa przeciek "token wraca za dnia", ale nie współobecność (GD-04) i dodaje czekanie stołu (GD-10) |
 | D2-29 (bez nadanego celu brak kompletu) | karze ucznia za pominięcie GM-a; przy 16 graczach realne (GD-06) |
 | D2-30 | dobra: pochodzenie kopii Remnantu nie zdradza, kto komu dał dowód |
+| D2-24 #3 (bez overflow Hope) | pod zaciemnieniem Despair nagroda może wynieść 0, a cel jest zaliczony na stałe (GD-09) |
+| D2-24 #7 (zmarli bez celów) | spójne; razem z milczeniem zmarłych na rozprawie zmniejsza ich udział (GD-32) |
 
 ## Pytania do właściciela
 
@@ -258,6 +451,27 @@ Z raportów linii, dotyczące zasad gry, z oceną domyślnej odpowiedzi:
 | T3 P4: pominięty Reinforced Level Up na stałe | tak | w porządku |
 | T1 P5: maska na ciele zabójcy do końca pory dnia | tak | w porządku |
 | T4 5: ogłoszenie do pokoju bez Widzów i Monocubów | tylko żywi i GM-owie | Monocub jest po stronie GM-ów; rozważyć, by dostawał ogłoszenie pokoju, w którym stoi |
+| T1 P2, P3 (zwrot akcji za drugą deklarację, odrzuconą zdradę, zgłoszenie zgubione przez GM-a) | tak | w porządku: gracz nie płaci za cudzy błąd |
+| T1 P4 (Widz i Monocub nie widzą imienia nad "?") | tak | w porządku i spójne z regułą Monocuba |
+| T1 P6 (powiadomienie ofiary od razu, bez imion) | tak | w porządku, ale bez skutku przy współobecności (GD-04) |
+| T1 P7 (koniec Stage 6: podpowiedź zamiast przycisku "skończyłem") | podpowiedź | przycisk zdjąłby z GM-a jedną rzecz do pamiętania (GD-06); polecam przycisk |
+| T1 P8 (rzut GM-a za gracza ma pierwszeństwo) | tak | w porządku |
+| T1 P10 (pytanie o wyczerpaną ofiarę wraca po Anuluj) | zostaje | w porządku |
+| T2 CALLS-03 Q1, Q2; EXP-PL-12 (słowa po odmowie, w oknach kryzysu, po wycofaniu) | odmowa czyści, wycofanie zachowuje | w porządku |
+| T2b 1 (barykada po przeładowaniu) | obecne zachowanie | w porządku: rzadkie, a autor może przejść obok |
+| T2c 1 (Moje notatki tylko w przeglądarce) | ta przeglądarka | w porządku dla zasad: notatek nie czyta GM, co jest celem |
+| T2c 4 (znak "Rzucił GM" na kartach incydentu) | tylko karty akcji | rozważyć też karty incydentu: przejrzystość dla uczestników walki |
+| T3 P1 (TRIAL-06: niezwrócone karty) | tylko ostrzeżenie | powiązane z GD-03: nieobecny głos działa jak głos za zabójcą; rozważyć liczenie kart oddanych |
+| T3 P2 (werdykt przed ogłoszeniem wyniku) | może | w porządku, bo werdykt i tak jest decyzją GM-a (GD-24) |
+| T3 P5, P6, P10, P17 (zdania o kopiach, obraz, karta rozdziału, pytanie przed rozprawą) | jak domyślnie | w porządku |
+| T3 P8 (główny nie wykonuje sam niepotwierdzonego wyroku) | tylko przycisk | w porządku |
+| T4 1 (kursor, pingi, linijka graczy wymagane wyłączone) | wymagane | w porządku: kursor i ping zdradzają pozycję przez mgłę |
+| T4 2 (kafelki GM-a i ikony drzwi w odwiedzonych pokojach) | bez zmian | do decyzji po pomiarze; drobny przeciek informacji o pokojach |
+| T5 8.1, 8.6-8.10, 11.1-11.3 | jak domyślnie | w porządku dla zasad; 8.7 (cele domyślnie włączone) powiększa obciążenie GM-a przy dużym stole (GD-06) |
+
+Pozostałe pytania z raportów (T1 P9, P11-P13; T2 PRIM-01..08, CALLS-01, 04, 05, 07; T2b 3-4; T2c 2-3; T3 P3, P9, P11,
+P13-P16, P18; T4 3-4, 6-11; T5 9) dotyczą sieci, ról GM-ów, UI, testów albo procesu, nie zasad gry, albo zostały już
+rozstrzygnięte decyzjami (D2-28, D2-30, D2-33).
 
 Pytania z tego audytu:
 
@@ -267,3 +481,10 @@ Pytania z tego audytu:
 4. Czy ofiara nieudanej próby może wiedzieć, kto to, z samej mapy (GD-04), czy D2-10 ma być spełnione naprawdę?
 5. Czy statystyka ma mieć górny limit (GD-08)?
 6. Kiedy pierwsza kampania testowa z ludźmi i co w niej mierzyć (GD-01)?
+7. Czy zgoda GM-a na Direct Murder w Eclipse ma dotyczyć konkretnej ofiary (GD-20)?
+8. Czy przewaga z Support i innych Calli ma się sumować do 3 kości, jak w kodzie, czy być blokowana, jak w handbooku, i czy
+   Despair Calls mają mieć limit na cel (GD-21)?
+9. Czy Hide ma zwalniać z rzutów krycia przy zbrodni (GD-22)?
+10. Jak rozstrzygać werdykt przy dwóch Blackened i jednym trafionym imieniu (GD-24)?
+11. Czy Findings i tryby stref mają dostać skutek mechaniczny, czy zostają narracją (GD-25)?
+12. Long Rest: raz na dzień gry czy raz na rozdział (GD-40)?
