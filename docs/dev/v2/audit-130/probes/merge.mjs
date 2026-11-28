@@ -7,7 +7,11 @@ import path from 'node:path';
 
 const dir = 'docs/dev/v2/audit-130';
 const work = path.join(dir, 'work');
-const verdicts = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) : {};
+const verdicts = {};
+const vdir = path.join(dir, 'probes', 'verify');
+if (fs.existsSync(vdir)) for (const f of fs.readdirSync(vdir).filter(f => f.endsWith('.json')).sort())
+  Object.assign(verdicts, JSON.parse(fs.readFileSync(path.join(vdir, f), 'utf8')));
+if (process.argv[2]) Object.assign(verdicts, JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
 const rank = { blocker: 0, major: 1, minor: 2, nit: 3 };
 const conf = { high: 0, medium: 1, low: 2 };
 
