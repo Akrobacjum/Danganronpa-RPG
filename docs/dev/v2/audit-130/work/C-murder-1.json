@@ -1,0 +1,6 @@
+{"chunk":"C-murder-1","status":"partial - murder-rules.mjs in progress",
+"files":[{"path":"scripts/crossing-settle.mjs","lines":122,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/death.mjs","lines":863,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/monocub.mjs","lines":2149,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/murder-rules.mjs","lines":5254,"readFully":false,"findings":0,"note":"in progress"}],
+"strengths":[],"findings":[]}

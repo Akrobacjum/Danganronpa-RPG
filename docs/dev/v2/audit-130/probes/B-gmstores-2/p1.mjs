@@ -1,0 +1,11 @@
+globalThis.game = { world: { id: "w", title: "W" }, user: null, settings: { get: () => ({}) }, i18n: { localize: k => k } };
+globalThis.Hooks = { on() {}, once() {}, callAll() {} };
+globalThis.CONFIG = {}; globalThis.foundry = { utils: { isNewerVersion: () => false } };
+globalThis.ui = {}; globalThis.CONST = {};
+const m = await import("../../../../../../scripts/migrate.mjs");
+console.log("gate qa-suffix campaign:", m.migrationGate({ version: "1.2.130-qa.1", worldId: "campaign", worldTitle: "Campaign" }));
+console.log("gate 1.9 qa world:", m.migrationGate({ version: "1.9.0", worldId: "drpg-qa-forge-2", worldTitle: "" }));
+console.log("gate release:", m.migrationGate({ version: "1.2.130", worldId: "x", worldTitle: "y" }));
+console.log("draft vs held:", JSON.stringify(m.morningDraftLift({ draft: "Mój szkic", held: "linia innego GM" })));
+console.log("draft blank:", JSON.stringify(m.morningDraftLift({ draft: "  ", held: "" })));
+console.log("motive old shape:", JSON.stringify(m.oldMotiveFate({ text: "x", chapter: 2, at: 5 }, { chapter: 2, epoch: 0 })));

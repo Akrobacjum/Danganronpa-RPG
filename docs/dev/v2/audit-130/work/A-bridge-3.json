@@ -1,4 +1,58 @@
-{"chunk":"A-bridge-3","files":[
- {"path":"scripts/card-takeover.mjs","lines":206,"readFully":true,"findings":1,"note":""},
- {"path":"scripts/ask-withdraw.mjs","lines":245,"readFully":true,"findings":0,"note":""}
-],"strengths":[],"findings":[],"partial":true}
+{
+ "chunk": "A-bridge-3",
+ "files": [
+  {"path":"scripts/enforced.mjs","lines":1066,"readFully":true,"findings":0,"note":"przeczytane w calosci; klucze i18n (takze dynamiczne DRPG.GiveBack.part.*) sa w en i pl"},
+  {"path":"scripts/module.mjs","lines":753,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/boundary.mjs","lines":707,"readFully":true,"findings":1,"note":"zmiany T2b DAY-06 (roundOpen) sprawdzone: kod 'roundOpen' w bridge-guards.mjs:180,499, klucze Ready.ownRoundOpen/otherRoundOpen w en i pl"},
+  {"path":"scripts/sync.mjs","lines":646,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/resource-guard.mjs","lines":371,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/bridge-wire.mjs","lines":260,"readFully":true,"findings":0,"note":"same stale nazwy; bez logiki"},
+  {"path":"scripts/ask-withdraw.mjs","lines":245,"readFully":true,"findings":0,"note":"nowy w 1.2.130; wycofanie i przeladowanie gracza kluczowane senderId (SEC-T2-01 zamkniete w kodzie)"},
+  {"path":"scripts/card-takeover.mjs","lines":206,"readFully":true,"findings":2,"note":"nowy w 1.2.130; SEC-T2-02 - patrz A-bridge-3-01"},
+  {"path":"scripts/allowed-now.mjs","lines":146,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/state-check.mjs","lines":118,"readFully":true,"findings":0,"note":""},
+  {"path":"scripts/context-loss.mjs","lines":74,"readFully":true,"findings":0,"note":""}
+ ],
+ "strengths": [
+  {"title":"card.takenOver brany tylko od glownego GM-a po senderId Foundry, z pakietu czytany tylko messageId","detail":"onCardTakenOver sprawdza akcje, czy odbiorca jest GM-em i adresatem, i ze senderId === primaryGmId(); pole 'by' sluzy tylko do imienia w komunikacie, a messageId wybiera wylacznie wlasne roszczenie tej przegladarki (runningClaims). Skutek ewentualnego falszerstwa jest ograniczony do zamkniecia okien kitu i oznaczenia 'lost' - zapis i tak rozstrzyga glowny ('busy' na done/drop).","evidence":"scripts/card-takeover.mjs:132-137, 113-123; scripts/bridge-asks.mjs:1506-1514"},
+  {"title":"Wycofanie prosby i przeladowanie gracza kluczowane nadawca, nie polem","detail":"ask.withdraw konczy tylko prosbe trzymana dla sender.id (guardAskWithdraw i run oba przez askToWithdraw(rid, sender.id)); bridge.playerReady nie niesie pol, konczy prosby senderId i odmawia GM-owi i nieznanemu uzytkownikowi.","evidence":"scripts/ask-withdraw.mjs:102-124, 234-245; scripts/bridge-guards.mjs:1472-1474; scripts/bridge-runs-acts.mjs:1203-1204"},
+  {"title":"Runda gotowosci: kazdy zapis w jednym kroku serialWrite na glownym, odpowiedz gracza tylko jego wlasna","detail":"openRoundOnPrimary/answerOnPrimary/endRoundOnPrimary czytaja i pisza readyRound w kroku READY_KEY; 'go' przyjmowane tylko nad runda otwarta dla biezacego zegara, a zablokowane 'go' zapisywane jak zwykle (bez sygnalu dla postronnych) z barred dla wywolujacego.","evidence":"scripts/boundary.mjs:362-442"}
+ ],
+ "findings": [
+  {"id":"A-bridge-3-01","title":"SEC-T2-02 (druga polowa): falszywy card.takenOver od niegłownego GM-a nie jest dziura w kodzie, ale zaden test nie odroznia 'glowny' od 'dowolny GM' - mutant przezywa R9020","severity":"minor","area":"trust-model / testy","where":"scripts/card-takeover.mjs:135; scripts/tests-tier1.mjs:71495-71497; audit/harness/scenarios/30-security.mjs:7339-7373",
+   "evidence":"Kod: straz to `senderId !== primaryGmId()` (rowność z glownym, senderId z Foundry), wiec pakiet od ag/gm2 jest odrzucany tak samo jak od gracza. Testy: R9020 podaje jako 'sfalszowanego' nadawce id 'R9020NOTPRIMARYA', ktorego nie ma w game.users; 30-security wysyla pakiet z konsoli gracza p1. Odczyt (czerwony dla testu): kopia drzewa z mutantem `if (!game.users.get(senderId)?.isGM) return false;` (kazdy GM przyjety), `DRPG_REPO=<kopia> flock ... node run-tests.mjs --tier 1 --only R9020` -> 'ok R9020', 2 passed 0 failed (7.4 s). Kontrola: mutant `if (true) return false` -> FAIL R9020, wiec przebieg naprawde ladowal kopie. 30-security z tym mutantem nie byl uruchamiany - wniosek z czytania: p1 nie jest GM-em, wiec mutant tez go odrzuca. Mutant zachowany: docs/dev/v2/audit-130/probes/A-bridge-3/card-takeover.anygm-mutant.mjs.",
+   "repro":"1) W scripts/card-takeover.mjs:135 zamien warunek na `!game.users.get(senderId)?.isGM`. 2) Uruchom R9020 i 30-security: oba zielone. 3) Przy stole z dwoma GM-ami: GM A rzadzi karta (okno trudnosci otwarte), z konsoli asystenta ag: game.socket.emit('module.danganronpa-rpg', {action:'card.takenOver', messageId:<karta>, userId:<A>, by:<ag>}, {recipients:[<A>]}) - z mutantem okno A sie zamyka i A widzi 'ag took over this card'.",
+   "impact":"Dzis zaden - kod odrzuca. Ryzyko na przyszlosc: regresja oslabiajaca straz do 'dowolny GM' przejdzie przez suite i scenariusze. Skutek takiej regresji jest maly: niegłowny GM moglby po cichu przerwac cudza decyzje (zamkniete okna kitu, utracony wpisany tekst Reply, komunikat o przejeciu), bez zapisu; to samo uczciwy GM osiaga przyciskiem Take over, ale wtedy wiersz karty zmienia wlasciciela, a tu nie.",
+   "recommendation":"W R9020 dodac przypadek nadawcy, ktory JEST GM-em, ale nie glownym (np. wstrzykniete users/primary albo stub uzytkownika z isGM true i id sortujacym sie po glownym), oczekiwane [false, true, false]; albo w 33-bridge-paths (jest tam ag, a primaryGmId woli pelnego GM-a) wyslac pakiet z konsoli ag przy otwartym oknie zajecia na gm i czytac okno/claimLostHere/komunikat jak 30-security. Wtedy zamknac SEC-T2-02 w LINE-T2-REPORT.",
+   "confidence":"high","needsTable":false,"verified":"red",
+   "refutationTried":"Szukalem innych testow onCardTakenOver/card.takenOver (grep tier0/1/2 i scenariuszy): tylko R9020 (atrapa nadawcy spoza game.users), 30-security (gracz) i tier0 R-wiersz kontraktu listenera (czyta zrodlo, nie straz). Sprawdzilem primaryGmId (utils.mjs:595-605): ag nie jest glownym, gdy pelny GM jest polaczony, wiec realna straz go odrzuca."},
+  {"id":"A-bridge-3-02","title":"Prawdziwy card.takenOver jest gubiony, gdy odbiorca w chwili przyjscia liczy glownego inaczej niz nadawca","severity":"nit","area":"wyscig dwoch GM-ow","where":"scripts/card-takeover.mjs:135",
+   "evidence":"Z czytania kodu: odbiorca porownuje senderId z wlasnym primaryGmId() w chwili odbioru (utils.mjs:595-605: pelni GM-owie aktywni i nieladujacy sie, po id). Jesli miedzy wyslaniem a odbiorem polaczy sie pelny GM o mniejszym id albo glowny wyjdzie, pakiet jest odrzucany. Brak proby.",
+   "repro":"Glowny P przejmuje karte GM-a A (P wysyla card.takenOver); w tej samej chwili laczy sie pelny GM o id sortujacym sie przed P. U A primaryGmId() wskazuje nowego GM-a, pakiet odrzucony.",
+   "impact":"Okno A zostaje otwarte, ale nic nie zostaje zapisane: koniec roszczenia A dostaje od glownego 'busy' i claimCard zwraca null (bridge-asks.mjs:1511-1513). Tylko zbedne okno i brak komunikatu.",
+   "recommendation":"Bez zmiany kodu wystarczy wzmianka w komentarzu onCardTakenOver; ewentualnie przyjmowac tez pakiet od GM-a, ktory byl glownym przed chwila (trudne do zrobienia czysto) - nie warto.",
+   "confidence":"low","needsTable":true,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy glowny w trakcie ladowania moze wyslac pakiet (gmLoading): przeladowany glowny nie ma roszczen w pamieci, wiec nie wysyla; zostaje tylko zmiana glownego w oknie milisekund."},
+  {"id":"A-bridge-3-03","title":"Komentarz reguly 'action' w allowed-now.mjs mowi, ze Analyze to jedyny klucz otwarty w trialu, a od 1.2.128 jest tez Palm","severity":"minor","area":"komentarz niezgodny z kodem","where":"scripts/allowed-now.mjs:58-60",
+   "evidence":"Linie 58-60: 'Analyze is the one key the Class Trial leaves open (T-1)'. Linia 42: TRIAL_OPEN_ACTIONS = ['analyze', 'palm'] (E129 S0-PALM, opisane w 37-40). Regula na linii 71 czyta TRIAL_OPEN_ACTIONS, wiec kod jest dobry, a komentarz stary.",
+   "repro":"Przeczytac linie 37-42 i 58-60.",
+   "impact":"Czytelnik komentarza (w tym repo zrodlo prawdy) uzna, ze Palm jest w trialu zamkniety.",
+   "recommendation":"Zmienic na 'Analyze and Palm are the keys the Class Trial leaves open (TRIAL_OPEN_ACTIONS: T-1, E129 S0-PALM)'.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy 'one key' nie odnosi sie do innej drogi (person/transfer) - nie, to komentarz nad ROADS.action."},
+  {"id":"A-bridge-3-04","title":"roundAllowed powtarza regule incidentHoldsHour, ktora plik juz importuje","severity":"nit","area":"duplikacja","where":"scripts/boundary.mjs:348-353",
+   "evidence":"roundAllowed: `const state = murderState(); return !(state && state.stage !== 'resolution');` - to dokladnie !clock.mjs incidentHoldsHour(state) (clock.mjs:737-739), zaimportowane w boundary.mjs:70 i uzyte w incidentHoldsTheHour (linia 134, zmiana T2b DAY-02 z komentarzem 'The rule is clock.mjs incidentHoldsHour, the rewind's too'). Trzecia droga zostala na wlasnej kopii.",
+   "repro":"Porownac boundary.mjs:352 z clock.mjs:738.",
+   "impact":"Gdy regula Stage 6 sie zmieni w clock.mjs, runda gotowosci moze sie rozjechac z Next time of day i przewijaniem.",
+   "recommendation":"`return !incidentHoldsHour(murderState());` (albo `!(await incidentHoldsTheHour())`).",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem murderState (incident-store.mjs:189-193: null bez incydentu) - semantyka identyczna, wiec zmiana nic nie zmienia w zachowaniu."},
+  {"id":"A-bridge-3-05","title":"Osierocony komentarz w module.mjs: opis 'Foundry's rails out of its columns (E77 C5)' stoi nad injectLauncher, a nie nad registerFoundryWindows","severity":"nit","area":"komentarz","where":"scripts/module.mjs:506-512 (wywolanie, ktorego dotyczy: 517)",
+   "evidence":"Linie 506-508 opisuja szyny Foundry (registerFoundryWindows, linia 517 'Foundry's windows'), po nich od razu komentarz 509-511 i wywolanie injectLauncher (512).",
+   "repro":"Przeczytac module.mjs:506-517.",
+   "impact":"Myli kolejnosc rejestracji, ktora komentarze tu uzasadniaja.",
+   "recommendation":"Przeniesc linie 506-508 nad linie 517.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy injectLauncher nie przenosi szyn - komentarz 509-511 mowi, ze to przycisk GM-a w narozniku, wiec 506-508 do niego nie pasuje."}
+ ]
+}

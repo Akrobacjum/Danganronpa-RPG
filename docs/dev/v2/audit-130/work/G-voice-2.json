@@ -1,0 +1,28 @@
+{
+ "chunk": "G-voice-2",
+ "files": [
+  {"path":"scripts/reroll.mjs","lines":2197,"readFully":true,"findings":2,"note":""},
+  {"path":"scripts/voice-tile.mjs","lines":2270,"readFully":false,"findings":0,"note":"w toku"},
+  {"path":"scripts/private-rolls.mjs","lines":2078,"readFully":false,"findings":0,"note":"w toku"},
+  {"path":"scripts/messenger-app.mjs","lines":1988,"readFully":false,"findings":0,"note":"w toku"}
+ ],
+ "strengths": [],
+ "findings": [
+  {"id":"G-voice-2-01","title":"Drugi Reroll tego samego rzutu Work liczy zwrot akcji od pierwszego rzutu (versions[0]), nie od stanu po poprzednim Rerollu","severity":"major","area":"reroll / akcje",
+   "where":"scripts/reroll.mjs:2173-2177 (settleActionRefund), scripts/reroll.mjs:374-383 (claimedOn)",
+   "evidence":"Z czytania kodu: settleActionRefund bierze first = claimedOn(actor, bookmark), a claimedOn czyta record.versions[0] ?? record - zawsze pierwszy rzut rysowany przez GM (roll-draw.mjs keepRerolledVersion dopisuje kolejne wersje, versions[0] zostaje). Dla gracza z record.paid ('action'/'grant') wasRefunded = first.isCritical, czyli kryt PIERWSZEGO rzutu, niezaleznie od tego, ze Reroll #1 juz akcje oddal albo zabral (keepRerolledRow zapisuje refunded na wierszu, ale ta galaz go nie czyta). rerollRefusal nie zabrania drugiego Rerolla tego samego rzutu (row.rerolled nie jest sprawdzany; okno liczone od row.at pierwszego rzutu). Test tier 2 '1.2.122 ROLL-27/ROLL-25' (tests-tier2.mjs:24861) sprawdza tylko jeden Reroll na rekordzie bez versions. Brak proby.",
+   "repro":"1) Gracz (GM polaczony) robi Work on Project, rzut rysowany na GM, placi akcja, wychodzi kryt -> akcja zwrocona. 2) Reroll #1 -> brak krytu: shouldRefund=false, wasRefunded=true -> takeBackRefund (ok). 3) Reroll #2 -> kryt: wasRefunded nadal true (versions[0]) == shouldRefund -> akcja NIE zwrocona, choc kryt jest. Albo Reroll #2 -> brak krytu: wasRefunded true != false -> takeBackRefund drugi raz (zabrana druga akcja). Odwrotnie: pierwszy bez krytu, Reroll #1 kryt (zwrot), Reroll #2 kryt -> wasRefunded=false -> zwrot drugi raz (podwojny zysk).",
+   "impact":"Przy drugim Rerollu tego samego rzutu Work licznik akcji rozjezdza sie o 1 w obie strony (utrata akcji albo darmowa akcja za 3 Hope).",
+   "recommendation":"Dla galezi paidSeen/record: liczyc stan zwrotu po ostatniej stojacej wersji (np. record.isCritical z rekordu sprzed tego Rerolla, czyli versions ostatnia/rekord biezacy przed keepRerolledVersion) albo z faktu GM zapisanego na wierszu przez poprzedni Reroll (refunded jako fakt, nie claim). Dodac test dwoch Rerolli z rzedu.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem, czy rerollRefusal odrzuca drugi Reroll (nie - tylko journal, okno czasu, wlasciciel, Hope); czy keepRerolledRow aktualizuje cos, co galaz paidSeen czyta (zapisuje claims.refunded i isCritical na wierszu, ale paidSeen czyta first.isCritical z rekordu versions[0]); czy komentarz claimedOn opisuje to jako celowe (celowe dla extras projektu/sabotazu - 'held as the first throw was held' - ale dla zwrotu akcji liczy sie stan biezacy, nie pierwszy rzut). Galaz bez rekordu (first = wiersz, ktorego isCritical Reroll nadpisuje) dziala poprawnie, wiec blad dotyczy tylko rzutow rysowanych."},
+  {"id":"G-voice-2-02","title":"Reroll Searcha kasuje przedmiot wskazany przez claim itemId - gracz z konsoli moze zatrzymac pierwszy znalezisko i dostac drugie","severity":"minor","area":"model zaufania / reroll Search",
+   "where":"scripts/reroll.mjs:1299-1304 (settleSearch), scripts/action-pipeline.mjs:566 (ROLL_CLAIMS.search.itemId)",
+   "evidence":"Z czytania kodu: gdy rzut nie przyniosl plantu, first = actor.items.get(bookmark.itemId), a itemId jest claimem gracza (ROLL_CLAIMS.search, 'id'), ktory roll.bookmark moze wyslac ponownie w ciagu minuty (komentarz reroll.mjs:1258). GM usuwa ten przedmiot wlasnym first.delete() i przyznaje nowe znalezisko grantItem(reason 'reroll') - obie operacje GM, wiec sheet-audit ich nie flaguje. Nic nie sprawdza, ze itemId to przedmiot, ktory dal ten Search (np. kategoria, czas utworzenia, identity z rekordu). Brak proby.",
+   "repro":"1) Search daje przedmiot X (tier 2). 2) Z konsoli gracz wysyla roll.bookmark z itemId = tani przedmiot Y z wlasnej karty. 3) Reroll (3 Hope): GM kasuje Y, zostawia X, losuje nowy przedmiot przy sukcesie.",
+   "impact":"Gracz z konsola zamienia tani przedmiot na nowe losowanie i zachowuje pierwsze znalezisko - wiecej przedmiotow niz daje jeden Search. Dotyka tylko wlasnej karty, kosztuje 3 Hope.",
+   "recommendation":"Trzymac identity przedmiotu przyznanego przez Search jako fakt GM (jak plant.identity) albo przynajmniej sprawdzac, ze item ma kategorie/tier z rekordu i flagi znaleziska; inaczej wpisac to do 'What stays open' trust-model.md.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdzilem ROLL_CLAIMS (itemId jest claimem 'id'), regule 'a claim touches only the roller's own sheet' (action-pipeline.mjs:529) - zgodna litera, ale nie chroni przed podwojeniem znaleziska; trust-model 'What stays open' wymienia ktory przedmiot Search losuje, nie kasowanie wskazanego przedmiotu przy Rerollu."}
+ ]
+}

@@ -1,1 +1,50 @@
-{"chunk":"B-gmstores-2","files":[{"path":"scripts/migrate.mjs","lines":2027,"readFully":true,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "B-gmstores-2",
+ "files": [
+  {"path":"scripts/incident-store.mjs","lines":1995,"readFully":true,"findings":0,"note":"Scalenie 1.2.130 (castCopyFor: atLights, openingThrower, question w withheld) spójne z CAST_FIELDS (gm-stores.mjs:408); każdy czytelnik tych pól działa po stronie GM (eclipse.mjs:1194, mask-gm.mjs:518, murder-rules.mjs:4820, murder-ui.mjs:618) - grep."},
+  {"path":"scripts/migrate.mjs","lines":2027,"readFully":true,"findings":3,"note":"Scalenie CLAUSES 1.2.130: 47 kluczy, bez duplikatów (grep|uniq -d puste); trzy nowe klauzule (morningLineToStore, liftCopyOrigins, oldMotiveGone, wszystkie since 1.2.130) dopisane raz, na końcu; żadna starsza nie zginęła (diff 9a92dae9..18aa599c to same dodania). Kolejność: liftCopyOrigins po truthBulletShape/liftBulletRefs (ten sam bulletStore), oldMotiveGone po motiveTimer. Każda idempotentna (puste -> null). Bramka D2-13 stoi przed odczytem stempla i przed DA39; force jej nie otwiera."},
+  {"path":"scripts/gm-store.mjs","lines":1851,"readFully":true,"findings":0,"note":"Bez zmian w 1.2.130. patch()/patchMany() rozwiązują się po zapisie flush (schedule->waiters), więc persisted() po await patch czyta magazyn (sprawdzone pod kątem liftIncidentSecrets, który nie woła idle())."},
+  {"path":"scripts/vault-store.mjs","lines":1695,"readFully":true,"findings":0,"note":"Bez zmian w 1.2.130; 1695 linii, w limicie 1750 (tools/check.mjs lengths: 0 problemów). Tabela w code.md podaje 1685 (stan 1.2.122) - nieaktualne o 10 linii."},
+  {"path":"scripts/gm-team-dialog.mjs","lines":860,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/gm-overlay.mjs","lines":122,"readFully":true,"findings":0,"note":""}
+ ],
+ "strengths": [
+  {"title":"Runner migracji nie stempluje po porażce ani poza głównym GM","detail":"Pierwszeństwo GM sprawdzane przed pierwszą klauzulą i ponownie po wszystkich, plus notPrimary z klauzul; klauzula, która rzuci, zostawia świat bez stempla i jest powtarzana przy następnym ładowaniu. Bramka wersji testowej (D2-13) stoi przed stemplem i przed DA39 i nie da się jej obejść przez force.","evidence":"scripts/migrate.mjs:1825, 1845, 1877-1910, 1940-1947"},
+  {"title":"Stemple pakietu obsady nie zdradzają czasu pól ukrytych","detail":"Pole zerowane dla danego odbiorcy dostaje najnowszy stempel pól, które odbiorca widzi, więc ruch stempla nie mówi nic ponad widoczne wartości. Scalenie 1.2.130 dopisało nowe pola tylko-GM (atLights, openingThrower, question) do listy withheld w tym samym miejscu.","evidence":"scripts/incident-store.mjs:588-595, 619-626"},
+  {"title":"Silnik GM-store: zapis zawsze ponad podłogą klucza","detail":"stampOver podnosi stempel zapisu ponad watermark, tombstone i pola klucza, więc reset zrobiony na komputerze z zegarem do przodu nie ucina po cichu późniejszych zapisów; GM dostaje jedno ostrzeżenie na magazyn.","evidence":"scripts/gm-store.mjs:761-782, 985"}
+ ],
+ "findings": [
+  {"id":"B-gmstores-2-01","title":"liftMorningDraft po cichu wyrzuca szkic porannej linii GM-a, gdy magazyn ma już linię; raport nazywa to 'kept'","severity":"minor","area":"migracja / utrata danych","where":"scripts/migrate.mjs:1277-1282, 1290-1314; scripts/gm-stores.mjs:2156-2163",
+   "evidence":"Próba docs/dev/v2/audit-130/probes/B-gmstores-2/p1.mjs: morningDraftLift({draft:'Mój szkic', held:'linia innego GM'}) -> {write:null, clear:true}. Szkic jest wtedy czyszczony (game.settings.set(...,'')), a wynik to {lifted:0, kept:1}. Ścieżka przy hydratacji (gm-stores.mjs:2162) nie pokazuje wyniku nikomu, a przebieg migracji jest quiet:true. Komentarz w gm-stores.mjs:2235 mówi, że przed 1.2.130 każdy GM miał własny szkic.",
+   "repro":"Dwóch GM-ów na 1.2.129, każdy wpisuje inny szkic porannej linii. Aktualizacja do 1.2.130. Główny GM ładuje świat jako pierwszy, a klauzula morningLineToStore zapisuje jego szkic. Drugi GM ładuje świat, jego magazyny się hydratują, liftMorningDraft widzi linię w magazynie i czyści jego szkic. Nikt nie dostaje komunikatu.",
+   "impact":"Tekst wpisany przez drugiego GM-a ginie bez śladu. Licznik 'kept' w raporcie sugeruje, że szkic zachowano, a został skasowany.",
+   "recommendation":"Gdy szkic jest niepusty i różny od linii w magazynie: przed wyczyszczeniem szepnąć GM-owi ten szkic (albo go nie czyścić i pokazać przy otwarciu Edit campaign). W raporcie zmienić 'kept' na 'dropped'.",
+   "confidence":"high","needsTable":false,"verified":"red",
+   "refutationTried":"Szukałem powiadomienia albo zachowania szkicu na tej ścieżce: liftMorningDraft nic nie mówi, wywołanie z gm-stores tylko loguje błąd, a przebieg migracji jest quiet. Komentarz klauzuli uzasadnia 'linia w magazynie wygrywa', ale nie to, że tekst przegrywającego szkicu ginie bez słowa."},
+  {"id":"B-gmstores-2-02","title":"Despair Flow: ponowne otwarcie po zmianie drugiego GM-a gubi niezapisane zmiany przydziałów (zakładka Students), choć komentarz mówi, że niesie 'pola, które GM edytował'","severity":"minor","area":"UI / wyścig dwóch GM-ów / komentarz niezgodny z kodem","where":"scripts/gm-team-dialog.mjs:69-80, 94-101, 104-127, 428-438",
+   "evidence":"changedDraft zwraca tylko {pools, monokumaPools, overflow}, a paintTeamDraft nie maluje selectów assign.*. flowShown obejmuje nazwy pul, pulę każdego Monokumy, mapę przydziałów i reguły Overflow, więc dowolna z tych zmian u drugiego GM-a odpala reopen. Komentarz 69-80 mówi o niesieniu 'what THIS GM changed and has not saved ... the fields they edited'. Wyjątek TEAM-01 (39-51: przydziały celowo nie są niesione) dotyczy Add/Revoke/Split, gdzie zmienia się zestaw pul. Wniosek z czytania kodu, bez próby.",
+   "repro":"GM A otwiera Despair Flow i w zakładce Students zmienia trzy przydziały bez zapisu. GM B zmienia nazwę swojej puli w swoim oknie i zapisuje. Okno A otwiera się ponownie ze świata, a trzy wybory A wracają do stanu ze świata. Nikt o tym nie mówi.",
+   "impact":"Utrata niezapisanej pracy GM-a przy dwóch GM-ach, a komentarz obiecuje coś innego.",
+   "recommendation":"Nieść w changedDraft również zmienione selecty assign.* (isDirty względem data-drpg-was) i malować je, gdy opcja nadal istnieje. Albo poprawić komentarz 69-80, żeby wymieniał przydziały jako niesione tylko wtedy, gdy zmiana dotyczy samych przydziałów.",
+   "confidence":"medium","needsTable":false,"verified":"read",
+   "refutationTried":"Sprawdziłem, czy przydziały nie wracają inną drogą: paintTeamDraft nie dotyka [name^=assign], a buildAssignRows rysuje ze świata. Uzasadnienie TEAM-01 (zestaw pul się zmienił) nie pasuje do zmiany samej nazwy puli. Nie znalazłem testu R, który by tego pilnował."},
+  {"id":"B-gmstores-2-03","title":"motiveTimer i oldMotiveGone na świecie sprzed 1.1.37 dają dwa sprzeczne szepty w jednym przebiegu","severity":"nit","area":"migracja / i18n","where":"scripts/migrate.mjs:437-489, 1235-1265; lang/en.json:6586",
+   "evidence":"Świat nieostemplowany albo ostemplowany przed 1.1.37 z rekordem {text, chapter, at}: motiveTimer zapisuje timer i szepcze DRPG.Motive.migrated ('...To set another, withdraw it and buy Motive again.'), a chwilę później oldMotiveGone czyści klucz i szepcze DRPG.Motive.oldGone ('...it is cleared'). Komentarz oldMotiveGone mówi, że motiveTimer 'stays, for a world older than 1.1.37', ale jego wynik od razu znika.",
+   "repro":"Świat z 1.1.36 z ogłoszonym motywem, aktualizacja wprost do 1.2.130.",
+   "impact":"Kosmetyczne i rzadkie: GM dostaje dwie wiadomości, z których pierwsza każe zrobić coś, co już nie istnieje.",
+   "recommendation":"W motiveTimer pominąć szept (albo całą klauzulę), gdy w tym samym przebiegu pobiegnie oldMotiveGone. Można też po prostu usunąć szept z motiveTimer.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Kolejność w CLAUSES jest stała (motiveTimer pod indeksem 6, oldMotiveGone pod 46), a since 1.1.37 i 1.2.130 przepuszcza obie dla from < 1.1.37. Żadna straż nie wyłącza jednej z nich."},
+  {"id":"B-gmstores-2-04","title":"Raport przebiegu wstrzymanego bramką D2-13 ma 'skipped' jako napis, a zwykły raport ma tablicę","severity":"nit","area":"jakość / kształt API","where":"scripts/migrate.mjs:1829, 1945 wobec 1842",
+   "evidence":"{ skipped: gated, ... } (\"testBuild\"/\"noVersion\") wobec { skipped: [] } w zwykłym raporcie. Grep scripts/ poza testami: żaden czytelnik .skipped raportu migracji, więc dziś nic się nie psuje. game.drpg.migrate() zwraca jedno albo drugie.",
+   "repro":"game.drpg.migrate() na wydaniu 1.9.x w świecie bez 'qa'.",
+   "impact":"Makro albo test, który zrobi report.skipped.includes(...)/.length, dostanie inną semantykę.",
+   "recommendation":"Nazwać to pole 'gated' (albo dodać gated i zostawić skipped: []).",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Grep '.skipped' w scripts/*.mjs (bez testów): brak czytelników raportu migracji."},
+  {"id":"B-gmstores-2-05","title":"hideBodyTiles eksportowane, ale nieczytane nigdzie poza plikiem","severity":"nit","area":"martwy eksport","where":"scripts/migrate.mjs:1343-1360",
+   "evidence":"Pętla po eksportach 6 plików z grep -law w scripts/, audit/harness i tools: jedyny eksport bez czytelnika z zewnątrz to hideBodyTiles. Komentarz uczciwie mówi 'exported though no test names it'.",
+   "repro":"-","impact":"Brak, poza szumem w API modułu.","recommendation":"Zdjąć export albo dopisać test, który go użyje.",
+   "confidence":"high","needsTable":false,"verified":"read","refutationTried":"Grep po całym repo (z plikami binarnymi testów, -a)."}
+ ]
+}

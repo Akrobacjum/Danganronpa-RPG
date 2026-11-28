@@ -1,0 +1,16 @@
+{
+ "chunk": "C-murder-3",
+ "files": [
+  {"path": "scripts/motives-ui.mjs", "lines": 496, "readFully": true, "findings": 4, "note": "nowy w 1.2.130; i18n sprawdzone sondą (wszystkie klucze z twinem, plurale pl z one/few/many/other); 15 eksportów zgodnie z code.md"},
+  {"path": "scripts/action-murder.mjs", "lines": 437, "readFully": true, "findings": 1, "note": "zmiana 1.2.130: closeSends i receipt w performDirectMurder"},
+  {"path": "scripts/despair-award.mjs", "lines": 380, "readFully": true, "findings": 0, "note": "zmiana 1.2.130: rollPaysResources, incidentRollExempt - przeczytane, bez uwag"},
+  {"path": "scripts/death-fade.mjs", "lines": 341, "readFully": true, "findings": 1, "note": ""},
+  {"path": "scripts/murder-music.mjs", "lines": 389, "readFully": true, "findings": 0, "note": ""},
+  {"path": "scripts/dice-hold.mjs", "lines": 289, "readFully": true, "findings": 1, "note": ""},
+  {"path": "scripts/forced-roll.mjs", "lines": 227, "readFully": true, "findings": 0, "note": ""},
+  {"path": "scripts/critical.mjs", "lines": 125, "readFully": true, "findings": 0, "note": ""},
+  {"path": "scripts/murder.mjs", "lines": 41, "readFully": true, "findings": 1, "note": "zmiana 1.2.130: +refuseParkedBetrayal"}
+ ],
+ "strengths": [],
+ "findings": []
+}
