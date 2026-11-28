@@ -1,0 +1,6 @@
+{
+ "chunk": "T1-5",
+ "files": [{"path":"scripts/tests-tier1.mjs","lines":"32301-40106","readFully":false,"findings":0,"note":"w toku: przeczytane do 34150"}],
+ "strengths": [],
+ "findings": []
+}
