@@ -1,0 +1,7 @@
+{"chunk":"I-rest-3","files":[
+{"path":"scripts/settings.mjs","lines":4918,"readFully":false,"findings":0,"note":"w toku, czytane do 734"},
+{"path":"scripts/glass-geometry.mjs","lines":1299,"readFully":false,"findings":0,"note":"nie rozpoczete"},
+{"path":"scripts/overflow.mjs","lines":1381,"readFully":false,"findings":0,"note":"nie rozpoczete"},
+{"path":"scripts/floor-machine.mjs","lines":704,"readFully":false,"findings":0,"note":"nie rozpoczete"},
+{"path":"scripts/style-snapshot.mjs","lines":202,"readFully":false,"findings":0,"note":"nie rozpoczete"}],
+"strengths":[],"findings":[]}

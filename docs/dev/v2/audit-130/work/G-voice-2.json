@@ -1,28 +1,112 @@
 {
  "chunk": "G-voice-2",
  "files": [
-  {"path":"scripts/reroll.mjs","lines":2197,"readFully":true,"findings":2,"note":""},
-  {"path":"scripts/voice-tile.mjs","lines":2270,"readFully":false,"findings":0,"note":"w toku"},
-  {"path":"scripts/private-rolls.mjs","lines":2078,"readFully":false,"findings":0,"note":"w toku"},
-  {"path":"scripts/messenger-app.mjs","lines":1988,"readFully":false,"findings":0,"note":"w toku"}
+  {
+   "path": "scripts/reroll.mjs",
+   "lines": 2197,
+   "readFully": true,
+   "findings": 2,
+   "note": ""
+  },
+  {
+   "path": "scripts/voice-tile.mjs",
+   "lines": 2270,
+   "readFully": true,
+   "findings": 2,
+   "note": ""
+  },
+  {
+   "path": "scripts/private-rolls.mjs",
+   "lines": 2078,
+   "readFully": true,
+   "findings": 0,
+   "note": "klucze i18n sprawdzone skryptem (statyczne i DRPG.Voice.held.<reason>/hearing.<reason>) - wszystkie maja twin; zadnego martwego eksportu w 4 plikach (grep po scripts/, audit/, tools/)"
+  },
+  {
+   "path": "scripts/messenger-app.mjs",
+   "lines": 1988,
+   "readFully": true,
+   "findings": 0,
+   "note": "podejrzenie XSS przez message.content w buildBubble obalone komentarzem secret.mjs:166-168 (tresc dokumentu czysci serwer Foundry); podejrzenie sfalszowanej karty z data-by obalone przez writerOwns (COMM-21, :1779-1816)"
+  }
  ],
- "strengths": [],
+ "strengths": [
+  {
+   "title": "Reroll jako transakcja z dziennikiem faz",
+   "detail": "Platnosc czytana i zapisywana w jednym zadaniu kolejki audytu (gmMeansWrite), dziennik 'paying' przed i 'paid' po zapisie, a recoverOne rozroznia fazy: co mozna oddac oddaje, czego nie da sie odczytac ze swiata - mowi GM-om zamiast zgadywac.",
+   "evidence": "scripts/reroll.mjs:618-635, scripts/reroll.mjs:962-998"
+  },
+  {
+   "title": "Karta wladana tylko na postaci autora karty",
+   "detail": "runCallAction odrzuca rozstrzygniecia dzialajace na data.by / data.actor, gdy autor karty (cardWriter) jest graczem i nie posiada tej postaci - zamyka sfalszowane karty z konsoli wskazujace kolege (COMM-21, r122-G-3).",
+   "evidence": "scripts/messenger-app.mjs:1776-1816"
+  },
+  {
+   "title": "Kafel glosu odporny na zdarzenia starego Roomu i malujacy tylko roznice",
+   "detail": "Kazdy handler sprawdza watch.room === room, wiec zdarzenie poprzedniego Roomu nic nie zmienia; paintSpeaker/paintWord/paintMic porownuja z tym, co narysowane, i zapisuja tylko zmienione pola (mierzone R536).",
+   "evidence": "scripts/voice-tile.mjs:554-571, scripts/voice-tile.mjs:794-851"
+  }
+ ],
  "findings": [
-  {"id":"G-voice-2-01","title":"Drugi Reroll tego samego rzutu Work liczy zwrot akcji od pierwszego rzutu (versions[0]), nie od stanu po poprzednim Rerollu","severity":"major","area":"reroll / akcje",
-   "where":"scripts/reroll.mjs:2173-2177 (settleActionRefund), scripts/reroll.mjs:374-383 (claimedOn)",
-   "evidence":"Z czytania kodu: settleActionRefund bierze first = claimedOn(actor, bookmark), a claimedOn czyta record.versions[0] ?? record - zawsze pierwszy rzut rysowany przez GM (roll-draw.mjs keepRerolledVersion dopisuje kolejne wersje, versions[0] zostaje). Dla gracza z record.paid ('action'/'grant') wasRefunded = first.isCritical, czyli kryt PIERWSZEGO rzutu, niezaleznie od tego, ze Reroll #1 juz akcje oddal albo zabral (keepRerolledRow zapisuje refunded na wierszu, ale ta galaz go nie czyta). rerollRefusal nie zabrania drugiego Rerolla tego samego rzutu (row.rerolled nie jest sprawdzany; okno liczone od row.at pierwszego rzutu). Test tier 2 '1.2.122 ROLL-27/ROLL-25' (tests-tier2.mjs:24861) sprawdza tylko jeden Reroll na rekordzie bez versions. Brak proby.",
-   "repro":"1) Gracz (GM polaczony) robi Work on Project, rzut rysowany na GM, placi akcja, wychodzi kryt -> akcja zwrocona. 2) Reroll #1 -> brak krytu: shouldRefund=false, wasRefunded=true -> takeBackRefund (ok). 3) Reroll #2 -> kryt: wasRefunded nadal true (versions[0]) == shouldRefund -> akcja NIE zwrocona, choc kryt jest. Albo Reroll #2 -> brak krytu: wasRefunded true != false -> takeBackRefund drugi raz (zabrana druga akcja). Odwrotnie: pierwszy bez krytu, Reroll #1 kryt (zwrot), Reroll #2 kryt -> wasRefunded=false -> zwrot drugi raz (podwojny zysk).",
-   "impact":"Przy drugim Rerollu tego samego rzutu Work licznik akcji rozjezdza sie o 1 w obie strony (utrata akcji albo darmowa akcja za 3 Hope).",
-   "recommendation":"Dla galezi paidSeen/record: liczyc stan zwrotu po ostatniej stojacej wersji (np. record.isCritical z rekordu sprzed tego Rerolla, czyli versions ostatnia/rekord biezacy przed keepRerolledVersion) albo z faktu GM zapisanego na wierszu przez poprzedni Reroll (refunded jako fakt, nie claim). Dodac test dwoch Rerolli z rzedu.",
-   "confidence":"medium","needsTable":false,"verified":"read",
-   "refutationTried":"Sprawdzilem, czy rerollRefusal odrzuca drugi Reroll (nie - tylko journal, okno czasu, wlasciciel, Hope); czy keepRerolledRow aktualizuje cos, co galaz paidSeen czyta (zapisuje claims.refunded i isCritical na wierszu, ale paidSeen czyta first.isCritical z rekordu versions[0]); czy komentarz claimedOn opisuje to jako celowe (celowe dla extras projektu/sabotazu - 'held as the first throw was held' - ale dla zwrotu akcji liczy sie stan biezacy, nie pierwszy rzut). Galaz bez rekordu (first = wiersz, ktorego isCritical Reroll nadpisuje) dziala poprawnie, wiec blad dotyczy tylko rzutow rysowanych."},
-  {"id":"G-voice-2-02","title":"Reroll Searcha kasuje przedmiot wskazany przez claim itemId - gracz z konsoli moze zatrzymac pierwszy znalezisko i dostac drugie","severity":"minor","area":"model zaufania / reroll Search",
-   "where":"scripts/reroll.mjs:1299-1304 (settleSearch), scripts/action-pipeline.mjs:566 (ROLL_CLAIMS.search.itemId)",
-   "evidence":"Z czytania kodu: gdy rzut nie przyniosl plantu, first = actor.items.get(bookmark.itemId), a itemId jest claimem gracza (ROLL_CLAIMS.search, 'id'), ktory roll.bookmark moze wyslac ponownie w ciagu minuty (komentarz reroll.mjs:1258). GM usuwa ten przedmiot wlasnym first.delete() i przyznaje nowe znalezisko grantItem(reason 'reroll') - obie operacje GM, wiec sheet-audit ich nie flaguje. Nic nie sprawdza, ze itemId to przedmiot, ktory dal ten Search (np. kategoria, czas utworzenia, identity z rekordu). Brak proby.",
-   "repro":"1) Search daje przedmiot X (tier 2). 2) Z konsoli gracz wysyla roll.bookmark z itemId = tani przedmiot Y z wlasnej karty. 3) Reroll (3 Hope): GM kasuje Y, zostawia X, losuje nowy przedmiot przy sukcesie.",
-   "impact":"Gracz z konsola zamienia tani przedmiot na nowe losowanie i zachowuje pierwsze znalezisko - wiecej przedmiotow niz daje jeden Search. Dotyka tylko wlasnej karty, kosztuje 3 Hope.",
-   "recommendation":"Trzymac identity przedmiotu przyznanego przez Search jako fakt GM (jak plant.identity) albo przynajmniej sprawdzac, ze item ma kategorie/tier z rekordu i flagi znaleziska; inaczej wpisac to do 'What stays open' trust-model.md.",
-   "confidence":"medium","needsTable":false,"verified":"read",
-   "refutationTried":"Sprawdzilem ROLL_CLAIMS (itemId jest claimem 'id'), regule 'a claim touches only the roller's own sheet' (action-pipeline.mjs:529) - zgodna litera, ale nie chroni przed podwojeniem znaleziska; trust-model 'What stays open' wymienia ktory przedmiot Search losuje, nie kasowanie wskazanego przedmiotu przy Rerollu."}
+  {
+   "id": "G-voice-2-01",
+   "title": "Drugi Reroll tego samego rzutu Work liczy zwrot akcji od pierwszego rzutu (versions[0]), nie od stanu po poprzednim Rerollu",
+   "severity": "major",
+   "area": "reroll / akcje",
+   "where": "scripts/reroll.mjs:2173-2177 (settleActionRefund), scripts/reroll.mjs:374-383 (claimedOn)",
+   "evidence": "Z czytania kodu: settleActionRefund bierze first = claimedOn(actor, bookmark), a claimedOn czyta record.versions[0] ?? record - zawsze pierwszy rzut rysowany przez GM (roll-draw.mjs keepRerolledVersion dopisuje kolejne wersje, versions[0] zostaje). Dla gracza z record.paid ('action'/'grant') wasRefunded = first.isCritical, czyli kryt PIERWSZEGO rzutu, niezaleznie od tego, ze Reroll #1 juz akcje oddal albo zabral (keepRerolledRow zapisuje refunded na wierszu, ale ta galaz go nie czyta). rerollRefusal nie zabrania drugiego Rerolla tego samego rzutu (row.rerolled nie jest sprawdzany; okno liczone od row.at pierwszego rzutu). Test tier 2 '1.2.122 ROLL-27/ROLL-25' (tests-tier2.mjs:24861) sprawdza tylko jeden Reroll na rekordzie bez versions. Brak proby.",
+   "repro": "1) Gracz (GM polaczony) robi Work on Project, rzut rysowany na GM, placi akcja, wychodzi kryt -> akcja zwrocona. 2) Reroll #1 -> brak krytu: shouldRefund=false, wasRefunded=true -> takeBackRefund (ok). 3) Reroll #2 -> kryt: wasRefunded nadal true (versions[0]) == shouldRefund -> akcja NIE zwrocona, choc kryt jest. Albo Reroll #2 -> brak krytu: wasRefunded true != false -> takeBackRefund drugi raz (zabrana druga akcja). Odwrotnie: pierwszy bez krytu, Reroll #1 kryt (zwrot), Reroll #2 kryt -> wasRefunded=false -> zwrot drugi raz (podwojny zysk).",
+   "impact": "Przy drugim Rerollu tego samego rzutu Work licznik akcji rozjezdza sie o 1 w obie strony (utrata akcji albo darmowa akcja za 3 Hope).",
+   "recommendation": "Dla galezi paidSeen/record: liczyc stan zwrotu po ostatniej stojacej wersji (np. record.isCritical z rekordu sprzed tego Rerolla, czyli versions ostatnia/rekord biezacy przed keepRerolledVersion) albo z faktu GM zapisanego na wierszu przez poprzedni Reroll (refunded jako fakt, nie claim). Dodac test dwoch Rerolli z rzedu.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem, czy rerollRefusal odrzuca drugi Reroll (nie - tylko journal, okno czasu, wlasciciel, Hope); czy keepRerolledRow aktualizuje cos, co galaz paidSeen czyta (zapisuje claims.refunded i isCritical na wierszu, ale paidSeen czyta first.isCritical z rekordu versions[0]); czy komentarz claimedOn opisuje to jako celowe (celowe dla extras projektu/sabotazu - 'held as the first throw was held' - ale dla zwrotu akcji liczy sie stan biezacy, nie pierwszy rzut). Galaz bez rekordu (first = wiersz, ktorego isCritical Reroll nadpisuje) dziala poprawnie, wiec blad dotyczy tylko rzutow rysowanych."
+  },
+  {
+   "id": "G-voice-2-02",
+   "title": "Reroll Searcha kasuje przedmiot wskazany przez claim itemId - gracz z konsoli moze zatrzymac pierwszy znalezisko i dostac drugie",
+   "severity": "minor",
+   "area": "model zaufania / reroll Search",
+   "where": "scripts/reroll.mjs:1299-1304 (settleSearch), scripts/action-pipeline.mjs:566 (ROLL_CLAIMS.search.itemId)",
+   "evidence": "Z czytania kodu: gdy rzut nie przyniosl plantu, first = actor.items.get(bookmark.itemId), a itemId jest claimem gracza (ROLL_CLAIMS.search, 'id'), ktory roll.bookmark moze wyslac ponownie w ciagu minuty (komentarz reroll.mjs:1258). GM usuwa ten przedmiot wlasnym first.delete() i przyznaje nowe znalezisko grantItem(reason 'reroll') - obie operacje GM, wiec sheet-audit ich nie flaguje. Nic nie sprawdza, ze itemId to przedmiot, ktory dal ten Search (np. kategoria, czas utworzenia, identity z rekordu). Brak proby.",
+   "repro": "1) Search daje przedmiot X (tier 2). 2) Z konsoli gracz wysyla roll.bookmark z itemId = tani przedmiot Y z wlasnej karty. 3) Reroll (3 Hope): GM kasuje Y, zostawia X, losuje nowy przedmiot przy sukcesie.",
+   "impact": "Gracz z konsola zamienia tani przedmiot na nowe losowanie i zachowuje pierwsze znalezisko - wiecej przedmiotow niz daje jeden Search. Dotyka tylko wlasnej karty, kosztuje 3 Hope.",
+   "recommendation": "Trzymac identity przedmiotu przyznanego przez Search jako fakt GM (jak plant.identity) albo przynajmniej sprawdzac, ze item ma kategorie/tier z rekordu i flagi znaleziska; inaczej wpisac to do 'What stays open' trust-model.md.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem ROLL_CLAIMS (itemId jest claimem 'id'), regule 'a claim touches only the roller's own sheet' (action-pipeline.mjs:529) - zgodna litera, ale nie chroni przed podwojeniem znaleziska; trust-model 'What stays open' wymienia ktory przedmiot Search losuje, nie kasowanie wskazanego przedmiotu przy Rerollu."
+  },
+  {
+   "id": "G-voice-2-03",
+   "title": "followOwnTrack w paintControls czyta micHold po raz drugi na kazdy krok mowcy - 'one hold a step' (COMM-47) juz nie jest prawda, a R8279 tego nie widzi",
+   "severity": "minor",
+   "area": "wydajnosc / komentarz vs kod / test",
+   "where": "scripts/voice-tile.mjs:697-718 (voiceStep), :1019-1026 (followOwnTrack), :1138-1142 (paintControls), :2194 (tick)",
+   "evidence": "Z czytania kodu: voiceStep memoizuje watch.hold i watch.mic na czas kroku, ale paintControls (wolane z kroku przez watch.controls) najpierw robi followOwnTrack() -> followHold({ mic: micState() }); micState() bez argumentu hold wola micHold() (voice-tile.mjs:975), nie zmemoizowane watch.hold. Argument jest liczony zanim followHold sprawdzi !client/external, wiec skan jest robiony takze bez LiveKit, w tym co 10 s z setInterval (:2194). Komentarz :697-701 mowi 'a step reads one hold, not two'. R8279 (tests-tier1.mjs:18264) liczy tylko wstrzykniete watch.hold i watch.mic, wiec trzeci odczyt (E129) przechodzi niezauwazony. Brak proby.",
+   "repro": "Kazde zdarzenie activeSpeakersChanged na stole z kaflem: voiceStep -> paintControls -> followOwnTrack -> micHold() (skan wszystkich tokenow wszystkich scen wg komentarza COMM-47) obok zmemoizowanego odczytu.",
+   "impact": "Dwa pelne micHold na zdarzenie mowcy zamiast jednego (koszt, ktory COMM-47 usunal, wrocil czesciowo) i komentarz opisujacy stan sprzed E129.",
+   "recommendation": "W paintControls przekazac do followOwnTrack stan mic z watch.mic() (ten sam, ktory idzie do paintMic), a micState() wolac w followOwnTrack dopiero po sprawdzeniu klienta; poprawic komentarz i dopisac do R8279 licznik micHold.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzilem followHold (voice-client.mjs:963) - nie korzysta z memo; micState z hold===undefined wola micHold; R8279 wstrzykuje hold i mic przez voiceTileRig, nie mierzy micHold globalnie."
+  },
+  {
+   "id": "G-voice-2-04",
+   "title": "Naglowek voice-tile.mjs mowi, ze lista niczego nie zapisuje poza blokada GM i ze trzy przyciski kafla wysylaja - od E129 jest ich wiecej",
+   "severity": "minor",
+   "area": "komentarz vs kod",
+   "where": "scripts/voice-tile.mjs:95-102",
+   "evidence": "Z czytania kodu: komentarz 'The list sends no socket and no packet and writes no world setting and no document but the GM's block (toggleBlock)' oraz 'Three buttons later stages put on the tile do send or write' (Reveal, Spectators, OBJECTION!). Tymczasem lista GM ma Reveal ukrytych (paintHidden :1366-1401 -> hide.mjs gmUnhide: endHide na primary albo prosba mostu mask.reveal), a kafel ma tez Stop listening (:1247, bridge listen.stop) i Reveal z Hide (:1327, mask.reveal of: 'hide').",
+   "repro": "Porownac naglowek z paintHidden, paintStopListening, paintUnhide.",
+   "impact": "Czytelnik (lub audytor modelu zaufania) dostaje niepelna liste drog, ktorymi kafel i lista pisza lub wysylaja.",
+   "recommendation": "Dopisac do naglowka trzy drogi E69 C6 / S0-HIDE (listen.stop, mask.reveal z kafla, gmUnhide z listy GM).",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Szukalem w naglowku wzmianki o Stop listening / Hide - brak; komentarze przy samych funkcjach opisuja je poprawnie, wiec rozjazd jest tylko w naglowku."
+  }
  ]
 }
