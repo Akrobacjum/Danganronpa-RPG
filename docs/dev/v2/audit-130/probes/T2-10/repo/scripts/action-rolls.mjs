@@ -97,6 +97,7 @@ const THROWS_NO_DICE = new Set(["move", "rest", "directMurder"]);
  */
 export async function performAction(actor, actionKey, options = {}) {
     try {
+        if (options.free && (actionKey === "search" || actionKey === "dynamic")) return null; // T2-10 PROBE MUTANT
         // A free action is the GM's to give (E03; audit S02-42). Analyze and
         // Tamper already said so; the other eight took `free` from anybody,
         // so `game.drpg.performAction(me, "listen", { free: true })` from a
