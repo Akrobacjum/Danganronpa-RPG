@@ -1,2 +1,196 @@
-{"chunk":"S-dr-1","files":[{"path":"styles/danganronpa.css","lines":"1-11431","readFully":false,"findings":0,"note":"w toku: przeczytane 1-8850"}],"strengths":[],"findings":[
-{"id":"S-dr-1-wip","title":"wstepne: stale pinFooterAcrossScroll (4918), martwe kolory 7870-7880, sprzeczne komentarze o warstwach kaskady, 'purple' po zmianie palety, sheet.mjs po podziale E54, breakpoint 1200 zamiast 1224","severity":"nit","area":"css","where":"styles/danganronpa.css","evidence":"w toku","repro":"","impact":"","recommendation":"","confidence":"medium","needsTable":false,"verified":"read","refutationTried":"w toku"}]}
+{
+ "chunk": "S-dr-1",
+ "files": [
+  {
+   "path": "styles/danganronpa.css",
+   "lines": "1-11431",
+   "readFully": true,
+   "findings": 11,
+   "note": "plik ma 19256 linii; porcja 1-11431 przeczytana w calosci. check css/contrast/icons/glyphs zielone (uruchomione raz). Brak dlugiej kreski w porcji (11931 i 15003 poza nia). Wszystkie var() bez fallbacku sa zdefiniowane (probes/S-dr-1/vars.mjs)."
+  }
+ ],
+ "strengths": [
+  {
+   "title": "Tokeny z pomiarem kontrastu i historia decyzji",
+   "detail": "Kazdy kolor palety ma jedna definicje z zapisanym kontrastem i powodem zmiany; tabela przypadkow nieczytelnych zmierzona na zywym arkuszu.",
+   "evidence": "styles/danganronpa.css:38-46, 139-157, 7832-7846"
+  },
+  {
+   "title": "Uczciwe negatywne wyniki zamiast zgadywania",
+   "detail": "Proba @property z transition opisana jako zmierzona porazka Chromium; dryf tacki Projects z lista wykluczonych przyczyn i jawnym 'cause is still unnamed'.",
+   "evidence": "styles/danganronpa.css:7259-7278, 7776-7826"
+  },
+  {
+   "title": "Konsekwentne reduced-motion",
+   "detail": "Kazda animacja i przejscie ma wylacznik pod body.drpg-reduced-motion, takze na pseudo-elementach i w regulach o wyzszej specyficznosci.",
+   "evidence": "styles/danganronpa.css:1958, 5703, 5823-5828, 6158, 7376, 9059-9066, 10191, 10407"
+  }
+ ],
+ "findings": [
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-01",
+   "title": "Komentarz o przypinaniu stopki opisuje mechanizm wycofany w E21 C2a (pinFooterAcrossScroll w utils.mjs)",
+   "severity": "minor",
+   "area": "css/komentarz",
+   "where": "styles/danganronpa.css:4911-4921",
+   "evidence": "Komentarz: 'So the two widths are set from script instead ... see pinFooterAcrossScroll() in utils.mjs'. Grep: funkcji nie ma w scripts/; room-setup.mjs:1480 i ui-kit.mjs:1486 mowia 'retired by E21 C2a', test R1357 (tests-tier0.mjs:22413-22425) wymaga, by nazwa NIE wystepowala w skryptach. Stopka okna kitu stoi poza przewijanym body (ui-kit.mjs:1486).",
+   "repro": "grep -rn pinFooterAcrossScroll scripts styles",
+   "impact": "Komentarz, ktory w tym repo jest zrodlem prawdy, mowi o zachowaniu, ktorego nie ma; czytelnik szuka funkcji, ktora R1357 zabrania.",
+   "recommendation": "Przepisac akapit C-F5-8 (4894-4921): co dzis trzyma stopke (stopka kitu poza body) i czy regula sticky 4922-4936 jest jeszcze potrzebna dla okien kitu.",
+   "confidence": "high",
+   "refutationTried": "Szukalem funkcji pod inna nazwa i w ui-kit.mjs - jest tylko wzmianka o jej wycofaniu."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-02",
+   "title": "Token --drpg-bar-pct martwy: deklarowany i pisany, nieczytany nigdzie; dwa komentarze opisuja wycofany gradient",
+   "severity": "minor",
+   "area": "css/martwy kod",
+   "where": "styles/danganronpa.css:242-246, 9566-9578; scripts/sheet-sidebar.mjs:262; scripts/anonymity.mjs:742",
+   "evidence": "grep 'var(--drpg-bar-pct' w styles/, scripts/, audit/*.html: 0 trafien. :root (246) deklaruje go 'so a bar renders empty rather than broken', naglowek 9575-9577 mowi 'the fill is a background gradient. --drpg-bar-pct comes from paintResourceBars() in sheet.mjs' - a 9589-9591 sam plik mowi, ze oba gradienty usunieto w E24 C1a, a paintResourceBars zastapilo paintReserves (sheet-sidebar.mjs:84). sheet-sidebar.mjs:262 wciaz pisze wlasciwosc na ukrytym <progress class=drpg-bar-replaced>. Jedyne inne odwolanie: lista stand-inu w tests-tier0.mjs:22632.",
+   "repro": "grep -rn 'drpg-bar-pct' styles scripts",
+   "impact": "Martwy token i martwy zapis stylu przy kazdym malowaniu paska; komentarze wprowadzaja w blad co do tego, jak rysowany jest pasek.",
+   "recommendation": "Usunac token z :root, zapis w paintReserveBar i removeProperty w anonymity.mjs (oraz wpis stand-inu R1440) albo przynajmniej poprawic oba komentarze.",
+   "confidence": "high",
+   "refutationTried": "Szukalem odczytu w stained-glass.css, narrow.css, components.css i w audit/*.html - brak."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-03",
+   "title": "Reguly pseudo-elementow <progress> (8903-8934) nieosiagalne, a dwa komentarze sobie przecza",
+   "severity": "minor",
+   "area": "css/martwy kod, komentarz",
+   "where": "styles/danganronpa.css:8862-8934, 8958-8960, 9566-9587",
+   "evidence": "Ten sam <progress> ma display:none (8963, klasa drpg-bar-replaced stawiana przez sheet-sidebar.mjs:261 na kazdym malowanym arkuszu). Komentarz 8958-8960: 'deliberately left in place: nothing else styles that element'; komentarz 9569-9573: kazda regula na ::-webkit-progress-value 'was parsed, matched nothing'. Naglowek 8869: 'Health fills red, Sanity fills the Despair pink' - od E96 C1 (65-67) to cynober i morski przez --drpg-bar-fill. Dodatkowo teza, ze appearance:none usuwa ::-webkit-progress-value, przeczy znanej technice stylowania <progress> w Chromium (tam appearance:none jest warunkiem dzialania tych pseudo-elementow) - nie mierzylem.",
+   "repro": "Czytanie 8903-8934 vs 8963 i 9580-9587.",
+   "impact": "Trzy bloki regul i trzy komentarze o pasku, z ktorych zaden nie opisuje tego, co rysuje sie dzis.",
+   "recommendation": "Usunac 8903-8934 (albo zostawic z jednym prawdziwym zdaniem dlaczego), poprawic 8869 i 9569-9577; teze o appearance:none sprawdzic w Chromium albo wykreslic.",
+   "confidence": "medium",
+   "refutationTried": "Sprawdzilem, czy jest arkusz bez paintReserves (np. NPC) - reguly sa zawezone do .character-sidebar-sheet .resources-section, czyli arkusza postaci, ktory paintReserves zawsze maluje."
+  },
+  {
+   "needsTable": true,
+   "verified": "read",
+   "id": "S-dr-1-04",
+   "title": "Sprzeczne komentarze o kolejnosci warstw kaskady (modul vs system vs rdzen) - uzasadnienie wielu !important",
+   "severity": "minor",
+   "area": "css/komentarz",
+   "where": "styles/danganronpa.css:1739-1741, 2495-2497, 3097-3104, 3738-3741, 6437-6440, 6480-6481, 6495, 7470, 7816-7818, 11195, 11254, 11259 (i 15418, 18464 poza porcja)",
+   "evidence": "3100-3101 i 15418: system w `layer system`, modul w `layer modules`, 'which is later' (zwykla deklaracja modulu wygrywa). 6437/6481/6495/7470/11195/11259: 'the system's sheet is in a cascade layer above this one' (odwrotnie). 2495-2497 i 18464: reguly chipow systemu sa 'unlayered'. 1739-1741, 3738-3741, 7816-7818: rdzen 'unlayered' bije modul. Proby same modeluja obie kolejnosci: audit/sheet-column.mjs:97 `@layer drpg-module, drpg-system` (system wyzej), audit/sheet-band.mjs:102 `@layer drpg-system, drpg-module` (modul wyzej).",
+   "repro": "grep -n 'cascade layer\\|layer system\\|unlayered' styles/danganronpa.css",
+   "impact": "Co najmniej jedna z wersji jest falszywa; od niej zalezy, czy dziesiatki !important sa potrzebne i czy pomiary sheet-column.mjs odpowiadaja stolowi.",
+   "recommendation": "Odczytac na v14 + Daggerheart kolejnosc @layer (document.styleSheets, CSSLayerStatementRule) i ujednolicic komentarze oraz kolejnosc w probach.",
+   "confidence": "medium",
+   "refutationTried": "Szukalem jednego miejsca z pomiarem kolejnosci warstw na v14 - kazdy komentarz opiera sie na stand-inie z wlasna kolejnoscia."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-05",
+   "title": "Deklaracje kolorow przegrywajace z inna regula tego pliku (martwe), niewidoczne dla check css",
+   "severity": "minor",
+   "area": "css/martwy kod",
+   "where": "styles/danganronpa.css:7870-7880, 4317-4321, 7451-7455",
+   "evidence": "(a) `.drpg-inventory-group .drpg-group-count {color: eye-light}` (7873) - ten sam selektor pozniej (7971) daje bone; (b) `#drpg-player-status .drpg-status-value` eye-light (7872) - 9665 daje bone z !important; (c) `.drpg-group-count.full` crimson-light (7878) - pod Legacy 8855-8859 ink !important, pod szklem stained-glass.css:1836; (d) `.drpg-monocub-silenced {color: crimson}` (4320) - element to <p class='notes drpg-monocub-silenced'> w .drpg-action-panel (sheet-actions.mjs:337-399), wiec `.drpg-action-panel p.notes` (1588, 0,2,1 > 0,1,0) wygrywa i notka jest w kit-ink; (e) `.drpg-safeword-button:hover, :focus-visible {background: rgba(red,.28)}` (7454) - 9645/9651 tla z !important. `node tools/check.mjs css` raportuje 'overridden declarations 0', bo widzi tylko identyczne listy selektorow.",
+   "repro": "Porownac specyficznosc i kolejnosc wymienionych par.",
+   "impact": "Blok 'LEGIBILITY UNDER THE RED PALETTE' opisuje kolory, ktorych ekran nie pokazuje; notka 'uciszony' Monocuba nie jest czerwona, choc regula i jej komentarz tak twierdza.",
+   "recommendation": "Usunac martwe deklaracje albo swiadomie przeniesc zwycieska wartosc w jedno miejsce; rozwazyc rozszerzenie lintu o pary selektor-w-liscie.",
+   "confidence": "high",
+   "refutationTried": "Sprawdzilem, czy pozniejsze reguly sa zawezone motywem (8855 tylko Legacy - stad (c) w obu motywach osobno) i czy monocub-silenced bywa poza action-panel - tworzony jest tylko w sheet-actions.mjs:398."
+  },
+  {
+   "needsTable": false,
+   "verified": "red",
+   "id": "S-dr-1-06",
+   "title": "Crimson (#b3324a) jako kolor tekstu na Ink: 2.84:1, poza tools/contrast-pairs.json",
+   "severity": "minor",
+   "area": "css/kontrast",
+   "where": "styles/danganronpa.css:1987-1990 (.drpg-budget-empty), 4442-4451 (.drpg-overruled-stamp), 2519-2522 (.drpg-new-rule h3)",
+   "evidence": "Proba docs/dev/v2/audit-130/probes/S-dr-1/contrast.mjs (WCAG 2): crimson na #1d1a21 = 2.84, na #171319 = 3.04; crimson-light 8+. Sam plik w tabeli 7845 zapisuje 'Crimson on Ink 2.94 fails'. --drpg-crimson ma jedna definicje (127), zaden motyw jej nie podnosi; contrast-pairs.json nie ma pary crimson-jako-tekst (jest tylko jako tlo: lg-critical). Linia budzetu 'nic do wydania' wygrywa z kit-ink (0,3,0 > 0,2,1, co komentarz 1585-1587 potwierdza).",
+   "repro": "Arkusz postaci pod Monokuma Legacy, wydac wszystkie akcje: linia budzetu w crimson na ciemnym panelu.",
+   "impact": "Najwazniejsza linia stanu na arkuszu ('nie masz akcji') i stempel OVERRULED ponizej AA (nawet dla duzego tekstu 3:1).",
+   "recommendation": "Uzyc --drpg-crimson-light (lub --drpg-eye-light) dla tekstu i dopisac pary do contrast-pairs.json.",
+   "confidence": "medium",
+   "refutationTried": "Szukalem nadpisan tych klas w stained-glass.css/components.css - brak; tlo pod szklem nie zmierzone (pomiar tylko dla Ink)."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-07",
+   "title": "Komentarze o siatce akcji ('zawsze piec, nigdy mniej', 'regula auto-fill nigdy nie zadzialala') przecza kaskadzie",
+   "severity": "minor",
+   "area": "css/komentarz",
+   "where": "styles/danganronpa.css:1592-1608, 2933-2939, 11161-11163, 11204-11243",
+   "evidence": "1608 `.drpg-action-grid {repeat(5,...) !important}` ma (0,1,0); 11239 `.application.sheet.actor .drpg-action-grid {repeat(auto-fill, minmax(max(5.75rem, ...)))) !important}` ma (0,4,0) i wygrywa na kazdym arkuszu. Komentarz 11206-11211 i 11260 mowia, ze siatka spada do 4/3 kolumn; 1592-1594 'Always five per row - never fewer, whatever the sheet width', a 11161-11163 'overrides the module's OWN auto-fill rule further down the file - that rule has never once applied'. Kazda .drpg-action-grid powstaje w sheet-actions.mjs (arkusz), wiec 1608 nie dziala nigdzie.",
+   "repro": "Zwezic arkusz ponizej ~5 x 5.75rem: kafle przechodza do 4 kolumn wbrew 1592.",
+   "impact": "Dwa sprzeczne opisy jednej decyzji projektowej; ktos 'naprawiajacy' wg 1592 zmieni zle miejsce.",
+   "recommendation": "Usunac martwa regule 1608 lub jej !important i przepisac 1592-1605 oraz 11150-11166 zgodnie z 11204.",
+   "confidence": "high",
+   "refutationTried": "Sprawdzilem, czy .drpg-action-grid wystepuje poza .application.sheet.actor (glass harness, okna) - w skryptach tylko w sheet-actions.mjs."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-08",
+   "title": "Cztery rozmiary schodza do 10 px przy suwaku 0.8, pod podloge 11 px",
+   "severity": "nit",
+   "area": "css/czytelnosc",
+   "where": "styles/danganronpa.css:7075, 7168, 9255, 10369",
+   "evidence": "Wzor `max(min(10px, X rem), calc(X rem * --drpg-legacy-scale))` daje 10 px przy skali 0.8; podloga rungu xs to 11 px od E48 K6 (361), 8481 'floor of 11px, no exceptions', a 7073-7074 sam powoluje sie na podloge 11 z fonts/README. Reszta pliku uzywa `max(calc(11px * var(--drpg-floor-scale)), ...)` (np. 3827, 3904). .drpg-event-meta (10369) jest widoczna pod Legacy (szklo ma wlasna regule, stained-glass.css:810).",
+   "repro": "Legacy, suwak interfejsu 80 %: meta karty wydarzenia 10 px.",
+   "impact": "Drobna niespojnosc podlogi typografii.",
+   "recommendation": "Zastapic min(10px, ...) wzorem z --drpg-floor-scale albo --drpg-text-xs.",
+   "confidence": "medium",
+   "refutationTried": "R60 sprawdza tylko, ze rozmiar idzie za suwakiem, nie podloge; nie znalazlem nadpisania 10369 pod Legacy."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-09",
+   "title": "Nieaktualne odwolania do plikow i nazw po podzialach E41/E54 oraz zly breakpoint",
+   "severity": "nit",
+   "area": "css/komentarz",
+   "where": "styles/danganronpa.css:243, 849, 1114, 1131, 1334, 1604, 1664, 1817, 2611, 4214, 4224, 4611, 4862, 5635, 5907, 8568, 8952, 9068, 11222",
+   "evidence": "'sheet.mjs' dla paintReserves (sheet-sidebar.mjs), fitTileText (sheet-fit.mjs), replaceEffectsTab/injectActionPanel (sheet-actions.mjs), ultimate/pendingStack (sheet-header.mjs), grup ekwipunku (sheet-inventory.mjs); 'briefingBlock() in action-rolls.mjs' (action-briefing.mjs); 4862 'action-rolls.mjs friskModes' (palm.mjs - 5304 mowi palm.mjs); 1131 '`buildRow` in despair.mjs' - nie istnieje (jest stepper, despair.mjs:1406); 1114 'the breakpoint is 1200 now' - settings.mjs:4600 BREAKPOINTS.narrow = 1224.",
+   "repro": "grep definicji kazdej nazwy (zrobione petla w tej sesji).",
+   "impact": "Czytelnik trafia do fasady albo do nieistniejacej funkcji; 1200 to czwarta (bledna) kopia breakpointu, ktorej code.md zabrania.",
+   "recommendation": "Jedna zbiorcza poprawka komentarzy.",
+   "confidence": "high",
+   "refutationTried": "Fasada sheet.mjs reeksportuje czesc nazw, ale komentarze mowia 'built in'/'in sheet.mjs' o kodzie, ktory tam nie zyje."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-10",
+   "title": "Komentarze z kolorami i zachowaniami sprzed zmian palety i 1.2.79",
+   "severity": "nit",
+   "area": "css/komentarz",
+   "where": "styles/danganronpa.css:2424, 2795, 3078, 3641, 3652-3663, 4174, 5906, 5959, 6897, 7054, 7338-7344, 9712-9714, 10345-10347",
+   "evidence": "'purple' dla Despair/akcentu (reguly uzywaja blood/bone): 2424 'Purple - the Despair die' nad border blood, 3078, 3641, 4174, 5906, 5959, 6897, 7054. 7338-7344 DEBATE/REBUTTAL 'Gold' - regula 7358 to attention (Bone od E48 K1). 2795 pauza 'in the module's gold' - 2829 Bone. 3652-3663 'ONE BUTTON, TWO ACTS' (Present/Objection na wierszu) - od 1.2.79 tylko Present (sheet-inventory.mjs:946-951; 3677 sam to mowi). 9712-9714 'Despair Calls (14) ... still have Font Awesome' - blok 9871 rysuje wszystkie. 10345-10347 'sprite is chosen in pixel-icons.css' - 10199-10245 wybiera go tutaj.",
+   "repro": "Czytanie.",
+   "impact": "Kosmetyka, ale w repo, gdzie komentarz jest zrodlem prawdy.",
+   "recommendation": "Zbiorcza poprawka.",
+   "confidence": "high",
+   "refutationTried": "Sprawdzilem wartosci tokenow i aktualne reguly obok kazdego komentarza."
+  },
+  {
+   "needsTable": false,
+   "verified": "read",
+   "id": "S-dr-1-11",
+   "title": "Drobne redundancje i osierocony komentarz",
+   "severity": "nit",
+   "area": "css/duplikacja",
+   "where": "styles/danganronpa.css:3017-3021, 9756-9780, 2191-2197",
+   "evidence": "3021 powtarza `animation: none` z 3017 przy nizszej specyficznosci (pochlonieta). Maska `talent` ustawiana w grupie 9757-9762 i ponownie 9777-9780 ta sama wartoscia. Komentarz 2191-2193 o '--drpg-dim at full strength' stoi nad regula bez koloru (kolor jest w 7975).",
+   "repro": "Czytanie.",
+   "impact": "Szum.",
+   "recommendation": "Usunac duplikaty, przeniesc komentarz do 7975.",
+   "confidence": "high",
+   "refutationTried": "-"
+  }
+ ]
+}
