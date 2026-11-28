@@ -24,7 +24,7 @@
   },
   {
    "title": "@property i jego skutek w obu motywach opisane, przejscie akcentu na :where() o zerowej wadze",
-   "detail": "Komentarz mowi wprost, ze rejestracja --drpg-glass-akcent dziala tez pod Legacy (initial-value #ffd38f), a selektor przejscia jest w :where(), bo z waga 2-2-4 blokowal transitionend zamykanego okna (1017-1113 ms zamkniecia zmierzone).",
+   "detail": "Komentarz mowi wprost, ze rejestracja --drpg-glass-accent dziala tez pod Legacy (initial-value #ffd38f), a selektor przejscia jest w :where(), bo z waga 2-2-4 blokowal transitionend zamykanego okna (1017-1113 ms zamkniecia zmierzone).",
    "evidence": "styles/stained-glass.css:3626-3654"
   },
   {

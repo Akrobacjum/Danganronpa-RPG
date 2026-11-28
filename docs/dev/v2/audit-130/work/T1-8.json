@@ -1,0 +1,6 @@
+{
+ "chunk": "T1-8",
+ "files": [{"path":"scripts/tests-tier1.mjs","lines":"55187-62455","readFully":false,"findings":0,"note":"w toku; porcja 55208-62453 rozszerzona do granic testow R3577..R3857"}],
+ "strengths": [],
+ "findings": []
+}
