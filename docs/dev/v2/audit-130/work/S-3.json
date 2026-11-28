@@ -4,18 +4,125 @@
   {
    "path": "styles/stained-glass.css",
    "lines": "1-5462",
-   "readFully": false,
-   "findings": 0,
-   "note": "w toku"
+   "readFully": true,
+   "findings": 5,
+   "note": "5462 linie, przeczytane kawalkami po 500 do konca; regiony 1.2.130 (git diff 9a92dae9 18aa599c: sekcja 7, drpg-own-height) sprawdzone - handbooks.mjs:383 nadaje klase. Proba Chromium: probes/S-3/cascade.mjs"
   },
   {
    "path": "styles/pixel-icons.css",
    "lines": "1-1566",
    "readFully": true,
    "findings": 1,
-   "note": "plik generowany (tools/glyph-map.mjs); cala struktura, selektory i komentarze przeczytane; 310 ladunkow data:SVG zdekodowanych i sprawdzonych proba probes/S-3/svg.mjs (poprawne XML, viewBox, prostokaty zamkniete, w granicach viewBox: 0 bledow), tokeny probes/S-3/tokens.mjs"
+   "note": "plik generowany (tools/glyph-map.mjs); cala struktura, selektory i komentarze przeczytane, 310 ladunkow data:SVG zdekodowanych i sprawdzonych proba probes/S-3/svg.mjs (XML, viewBox, prostokaty zamkniete i w granicach: 0 bledow); probes/S-3/tokens.mjs: kazdy token czytany przez regule glass jest zadeklarowany w bloku glass (164/164); 6 tokenow bloku glass (diamond, dot, skull, query...) czytaja inne arkusze. Nowe 3 kafle 1.2.130 (voiceRooms, repairs, announce) maja klucze w gm-panel.mjs"
   }
  ],
- "strengths": [],
- "findings": []
+ "strengths": [
+  {
+   "title": "Koszt backdrop-filter zmierzony i zapisany razem z obalonymi probami",
+   "detail": "Token --drpg-glass-backdrop ma przy sobie tabele czasow klatki (filtr wl./wyl., otwarcie okna) i trzy obalone obejscia (osobna warstwa, contain: paint, will-change) z liczbami - nikt nie powtorzy tych prob, a przelacznik drpg-no-blur gasi go jedna linia.",
+   "evidence": "styles/stained-glass.css:243-274, 2732"
+  },
+  {
+   "title": "@property i jego skutek w obu motywach opisane, przejscie akcentu na :where() o zerowej wadze",
+   "detail": "Komentarz mowi wprost, ze rejestracja --drpg-glass-akcent dziala tez pod Legacy (initial-value #ffd38f), a selektor przejscia jest w :where(), bo z waga 2-2-4 blokowal transitionend zamykanego okna (1017-1113 ms zamkniecia zmierzone).",
+   "evidence": "styles/stained-glass.css:3626-3654"
+  },
+  {
+   "title": "Arkusz ikon generowany i spojny",
+   "detail": "pixel-icons.css jest generowany z tools/glyphs.json; 310 rysunkow SVG poprawnych, kazdy token czytany pod Stained Glass zadeklarowany w sekcji glass (proby S-3), glyph check 125/125 zgodny.",
+   "evidence": "styles/pixel-icons.css:1-15, 1055-1060"
+  }
+ ],
+ "findings": [
+  {
+   "id": "S-3-01",
+   "title": "Pod Stained Glass powiadomienie w rogu nie mowi swojego rodzaju: odmowa wyglada jak zwykla informacja",
+   "severity": "minor",
+   "area": "CSS / czytelnosc powiadomien",
+   "where": "styles/stained-glass.css:2264-2273, 3604-3611 (por. 1781-1783, 2487-2490)",
+   "evidence": "Chromium (probes/S-3/cascade.mjs, siedem arkuszy w kolejnosci module.json, 1366x768): karta drpg-popup-info i drpg-popup-error w #drpg-popups - lewa krawedz obu 3px rgb(196,174,142) (akcent godziny), gorna 0px, tytul Bone w obu; z ramka (data-drpg-note-frame + data-drpg-notice) krawedz karty 0, a ramka rysuje inset 3px rgb(196,174,142) dla obu. Kolor rodzaju (--acc z 1781-1783) czyta tylko .drpg-popup-body b (1796). Arkusz bazowy mowi, ze info i error 'are separated by nothing but this colour' (danganronpa.css:122-126, 6191-6193); komentarz C-I (2488-2489) obiecuje, ze rodzaj mowi 'through the seam above it' - ten szew zdejmuje border: 0 z 2269.",
+   "repro": "Motyw Stained Glass; gracz robi akcje, ktorej GM-klient odmawia (kazda odmowa mostu -> showPopup kind 'error'); obok zwykla informacja. Obie karty w rogu maja ten sam pasek w kolorze godziny i ten sam tytul Bone.",
+   "impact": "Gracz nie odroznia na pierwszy rzut oka 'odmowiono' od 'oto aktualizacja'; jedyny sygnal to kolor pogrubionych slow, ktorych karta moze nie miec. Wysrodkowana karta (#drpg-notice-centre) kolor rodzaju zachowuje.",
+   "recommendation": "W 2270 i w ramce czytac kolor rodzaju: border-left: 3px solid var(--acc) (a --acc karty info zostawic na akcencie albo Bone), dla ramki przy jednej karcie przeniesc rodzaj na body (np. data-drpg-notice-kind) albo zostawic karcie jej lewa krawedz. Poprawic komentarz C-I.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "red",
+   "refutationTried": "Szukalem regul glass z popup-error/evidence (tylko --acc w 1781-1783), testu kolorow rodzaju (brak; tests-tier2.mjs:45174 liczy tylko karty), ikony rodzaju w tytule (popup.mjs:936 daje tylko klase). Nie wykluczam, ze to swiadoma decyzja D30 ('godzina koloruje krawedzie'), ale komentarz C-I mowi co innego."
+  },
+  {
+   "id": "S-3-02",
+   "title": "Pod Stained Glass dopasowanie nazwy kafla (--drpg-tile-text) nic nie robi; regula 'THE FITTER MAY SHRINK' jest martwa i jej komentarz klamie",
+   "severity": "minor",
+   "area": "CSS / martwa regula, komentarz niezgodny",
+   "where": "styles/stained-glass.css:3986-4001 (przegrywa z 4764-4771 i 409-411)",
+   "evidence": "Chromium (probes/S-3/cascade.mjs): .drpg-action-name na karcie postaci ma 17.85px (0.85 x podloga 21px) i tyle samo przy --drpg-tile-text 0.6 i 1; .drpg-action-cost tez 17.85px. Regula 3993-4001 (0,3,1, bez !important) przegrywa z 4764-4771 (0,4,1, !important) i 409-411 (!important); kafle .drpg-action-button/.drpg-call-button rysuje tylko sheet-actions.mjs, wiec poza karta regula nie ma czego trafic. Komentarz 3986-3992 mowi, ze nazwa nigdy nie zejdzie pod podloge i ze pokretlo fitTileText (sheet-fit.mjs:305-339) dziala - oba nieprawdziwe pod tym motywem (4768-4770 celowo schodzi stopien nizej). check css liczy overridden declarations 0, bo porownuje ten sam selektor.",
+   "repro": "Stained Glass, waska karta postaci z dluga nazwa Calla: fitTileText ustawia --drpg-tile-text na siatce, rozmiar nazwy sie nie zmienia.",
+   "impact": "Martwy kod i komentarz, ktory opisuje zachowanie, ktorego nie ma; fitTileText liczy probke przy kazdym resize na darmo pod glass. Dlugie nazwy i tak sie zawijaja (overflow-wrap: anywhere), wiec bez widocznego bledu.",
+   "recommendation": "Usunac 3986-4001 albo wlaczyc pokretlo do 4770 (calc(var(--drpg-sg-floor) * 0.85 * var(--drpg-tile-text, 1))) i poprawic komentarz; ewentualnie pominac fitTileText pod glass.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "red",
+   "refutationTried": "Sprawdzilem, czy kafle sa gdziekolwiek poza .application.sheet.actor (grep: tylko sheet-actions/sheet-fit/sheet-inventory/glass/diagnostics), czy danganronpa.css daje wyzsza wage (2462: body.drpg-pixel-font, przegrywa), i odczytalem wartosc w Chromium przy dwoch wartosciach pokretla."
+  },
+  {
+   "id": "S-3-03",
+   "title": "Pod glass 'Pracuj nad projektem' w menu ma klepsydre, a kafel Projects mlotek",
+   "severity": "nit",
+   "area": "ikony / spojnosc znaczenia",
+   "where": "styles/pixel-icons.css:898 (fa-hammer -> --drpg-pix-hourglass) i 1432 (project -> hammer); zrodlo scripts/tests-glyphs.mjs:599 FACES (z tabeli FA)",
+   "evidence": "Kafel akcji project nosi glass:hammer (R3987, glyphs.json: 'młotek z pazurem - akcja Projects na karcie postaci, w miejsce klepsydry'), ale FACES mapuje fa-hammer na hourglass, a fa-hammer niesie opcja 'work' okna projektu (action-project.mjs:136) i config.mjs:1762/3472. Ta sama czynnosc ma dwa rysunki; klepsydra ma tez znaczenie 'czas' (timed-effect zostal od niej celowo odrozniony).",
+   "repro": "Stained Glass: karta postaci -> kafel Projects (mlotek) -> okno projektu, wiersz 'Work on' (klepsydra).",
+   "impact": "Kosmetyka znaczeniowa.",
+   "recommendation": "W FACES 'hammer': 'hammer' (regeneracja tools/glyph-map.mjs), Remnant projektu moze zostac klepsydra, jak ustalono.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "glyphs.json mowi, ze klepsydre zachowuje karta Remnantu, nie menu; nie znalazlem decyzji o menu."
+  },
+  {
+   "id": "S-3-04",
+   "title": "Komentarze o podlodze i skali przecza kodowi pod nimi",
+   "severity": "nit",
+   "area": "komentarze",
+   "where": "styles/stained-glass.css:86-91, 101-104, 309-317",
+   "evidence": "86-91: 'THE FLOOR SCALES UP, NEVER DOWN ... 80 % still cannot take a label under the size it was raised to', a 104 to calc(21px * var(--drpg-sg-scale, 1)) - skaluje w obie strony (co mowi pozniejszy 101-103). 315: 'every font-size below is written max(var(--drpg-sg-floor), calc(N px * var(--drpg-ui-scale)))' - grep: 0 font-size z --drpg-ui-scale, 54 razy z --drpg-sg-scale (typ), a 319-320 mowi, ze ui-scale tnie tafle.",
+   "repro": "-",
+   "impact": "Czytelnik bierze zla regule skali.",
+   "recommendation": "Usunac 86-91 albo oznaczyc jako zastapione; w 315 --drpg-sg-scale.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Grep po 'font-size:.*ui-scale' i 'max(var(--drpg-sg-floor)'."
+  },
+  {
+   "id": "S-3-05",
+   "title": "Nieaktualne odwolania w komentarzach",
+   "severity": "nit",
+   "area": "komentarze",
+   "where": "styles/stained-glass.css:787-789, 2947, 2955, 3727, 1803, 5062-5073, 2803",
+   "evidence": "787-789: 'night's #7f8cff alone reads at 3.7:1' - noc to #8f9aab od E48 K2, a karta nie bierze juz godziny (746). 2947/2955: karte rzutu drukuje 'action-rolls.mjs' - od E41 action-report.mjs (2978 juz tak mowi). 3727: 'Bold takes the time of day's accent here' - 3744-3746 daje strong Bone. 1803: naglowek 'Foundry's own tiles under the pixel face' nad regula text-decoration niedostepnej nazwy kafla. 5062-5073: komentarz bez reguly (regula jest w 409-411), 'nothing gets smaller than a 15 px cap' - nazwa ma 17.85px, kapitalik VT323 ok. 10px. 2803: 'One rule for both' - pip szyny skaluje sie (2507 calc(18px*scale)), pip w oknie ma staly 18px.",
+   "repro": "-",
+   "impact": "Komentarze w tym repo sa zrodlem prawdy (CLAUDE.md).",
+   "recommendation": "Poprawic nazwy plikow i wartosci, przeniesc komentarz 5062-5073 nad 409.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Porownanie z tokenami 140-148 i regulami wskazanymi w kazdym punkcie."
+  },
+  {
+   "id": "S-3-06",
+   "title": "Drobne nadmiarowe deklaracje",
+   "severity": "nit",
+   "area": "CSS / duplikacja",
+   "where": "styles/stained-glass.css:4370+4375, 2567-2568, 2920, 1270 vs 1273",
+   "evidence": "4370 background-color i 4375 background tym samym kolorem w jednej regule; 2567-2568 drugi selektor (.filled::before) zawiera sie w pierwszym; 2920 --stamp: var(--drpg-glass-accent) nadpisane dla wszystkich czterech typow (2922-2925), wiec domyslna nigdy nie gra; 1270 var(--drpg-edge, 16px), a 1273 i 1277 var(--drpg-edge) bez fallbacku.",
+   "repro": "-",
+   "impact": "Kosmetyka.",
+   "recommendation": "Usunac nadmiar, ujednolicic fallback.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdzone, ze zaden inny typ odznaki nie trafia w regule 2912."
+  }
+ ]
 }
