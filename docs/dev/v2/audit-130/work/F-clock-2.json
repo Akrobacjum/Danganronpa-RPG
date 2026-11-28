@@ -45,7 +45,7 @@
    "refutationTried":"Szukalem wyjatku w hide.mjs (wymienia tylko Echoes jako swiadomie nazywajace pokoj, nie akcje pokoju), filtra w occupantsOf/countsAsPresent (brak), i czy nameAsSeen/wordsFor tnie ukrytych (tnie tylko maske). Nie sprawdzalem w harnessie."},
   {"id":"F-clock-2-02","title":"Briefing Tamper liczy obserwatorow bez seenHere - zdradza ukrytego (Hide) gracza i zaslonietego zabojce","severity":"minor","area":"tajnosc","where":"scripts/action-briefing.mjs:227-235",
    "evidence":"Z czytania: `witnessesTo(actor, othersInRoom(actor)).length` (linia 230) liczy kazdego obecnego wg countsAsPresent, wiec takze ukrytego i zaslonietego. Ta sama funkcja kilka linii nizej dla Project uzywa seenHere wlasnie z tego powodu (linia 317-318, r121-M-4, R8433). Tamper pominieto.",
-   "repro":"Gracz B robi Hide w pokoju; gracz A otwiera Tamper (i anuluje). Na gorze okna: 'Watched by 1 ... DC 13' - A wie, ze ktos tu jest.",
+   "repro":"Gracz B robi Hide w pokoju; gracz A otwiera Tamper (i anuluje). Na gorze okna: zdanie DRPG.Tamper.watched z n=1 i progiem ukrycia - A wie, ze ktos tu jest.",
    "impact":"Darmowa sonda obecnosci ukrytej osoby (otworz i anuluj). Uwaga: samo rzucenie Tamper i tak odpala ukrycie dla takiego swiadka (cleanup.mjs:1518 tez bez seenHere), wiec regula zdradza to przy uzyciu - briefing robi to bez kosztu.",
    "recommendation":"seenHere(witnessesTo(...)) w briefingu, jak w Project; rozstrzygnac, czy ukryty swiadek w ogole ma odpalac ukrycie Tamper (cleanup.mjs, nie moj plik).",
    "confidence":"medium","needsTable":false,"verified":"read",

@@ -1,0 +1,2545 @@
+{
+  "scenario": "../../docs/dev/v2/audit-130/probes/H-world-2/route-standing.mjs",
+  "kind": "probe",
+  "layers": [
+    "probe"
+  ],
+  "startedAt": "2026-11-28T20:31:03.408Z",
+  "finishedAt": "2026-11-28T20:31:17.194Z",
+  "environment": {
+    "foundry": {
+      "version": "14.365",
+      "generation": 14,
+      "build": 365,
+      "from": "module.json compatibility.verified"
+    },
+    "system": {
+      "id": "daggerheart",
+      "version": "2.12.9",
+      "from": "module.json relationships.systems daggerheart compatibility.verified",
+      "relayCode": {
+        "version": "2.12.8",
+        "from": "lib/dh-relay.mjs"
+      }
+    },
+    "modules": [
+      {
+        "id": "dice-so-nice",
+        "version": "6.2.9",
+        "from": "audit/harness/versions.json"
+      },
+      {
+        "id": "isometric-perspective",
+        "version": "14.0.2",
+        "from": "audit/harness/versions.json"
+      },
+      {
+        "id": "avclient-livekit",
+        "version": "0.6.8",
+        "from": "audit/harness/versions.json"
+      }
+    ],
+    "unconfirmed": [
+      "LIVE-E30-01",
+      "LIVE-E30-02",
+      "LIVE-E30-03",
+      "LIVE-E30-04",
+      "LIVE-E30-05",
+      "LIVE-E30-06",
+      "LIVE-E30-07",
+      "LIVE-E30-08",
+      "LIVE-E30-09",
+      "LIVE-E30-10",
+      "LIVE-E31-01",
+      "LIVE-E31-02",
+      "LIVE-E31-03",
+      "LIVE-E31-04",
+      "LIVE-E31-05",
+      "LIVE-E31-06",
+      "LIVE-E04-01",
+      "LIVE-E04-02",
+      "LIVE-E04-03",
+      "LIVE-E04-04",
+      "LIVE-E04-05",
+      "LIVE-E04-06",
+      "LIVE-E04-07",
+      "LIVE-E04-08",
+      "LIVE-E04-09",
+      "LIVE-E04-10",
+      "LIVE-E04-11",
+      "LIVE-E04-12",
+      "LIVE-E05-01",
+      "LIVE-E05-02",
+      "LIVE-E05-06",
+      "LIVE-E05-07",
+      "LIVE-E05-08",
+      "LIVE-E05-09",
+      "LIVE-E05-10",
+      "LIVE-E05-12",
+      "LIVE-E05-13",
+      "LIVE-E06-01",
+      "LIVE-E06-02",
+      "LIVE-E06-03",
+      "LIVE-E06-04",
+      "LIVE-E06-05",
+      "LIVE-E06-06",
+      "LIVE-E06-07",
+      "LIVE-E06-08",
+      "LIVE-E88-05",
+      "LIVE-E89-02",
+      "LIVE-E89-03",
+      "LIVE-E50-01",
+      "LIVE-E50-02",
+      "LIVE-E50-03",
+      "LIVE-E44-08",
+      "LIVE-E44-09",
+      "LIVE-E23-04",
+      "LIVE-E24-01",
+      "LIVE-E45-01",
+      "LIVE-E45-02",
+      "LIVE-E45-03",
+      "LIVE-E45-04",
+      "LIVE-E24-11",
+      "LIVE-E24-12",
+      "LIVE-E24-13"
+    ]
+  },
+  "passed": 1,
+  "expectedRed": 0,
+  "failed": 1,
+  "total": 2,
+  "ms": 7336,
+  "resources": {
+    "gm": 261108,
+    "p1": 252816,
+    "p2": 244620,
+    "p3": 248180,
+    "cluster": 53996
+  },
+  "flows": {},
+  "phases": [
+    {
+      "name": "setup",
+      "flow": null,
+      "checks": 0,
+      "failed": 0
+    },
+    {
+      "name": "two drags",
+      "flow": null,
+      "checks": 1,
+      "failed": 0
+    },
+    {
+      "name": "one move through B",
+      "flow": null,
+      "checks": 1,
+      "failed": 1
+    }
+  ],
+  "knownLeaks": [],
+  "canary": {
+    "planted": 0,
+    "scans": [],
+    "worldScans": [],
+    "chatScans": [],
+    "hits": [],
+    "selftest": null,
+    "notScanned": [
+      "IndexedDB (jsdom has none, and the module opens none)",
+      "Cache Storage and cookies",
+      "JavaScript state that never touched the wire",
+      "the canvas (PIXI text is mocked)",
+      "audio",
+      "the console is read, with no positive control yet"
+    ]
+  },
+  "results": [
+    {
+      "name": "control: two drags A->B->C read lawful in C on the primary",
+      "ok": true,
+      "status": "pass",
+      "details": "{\"room\":\"E39 C\",\"lawful\":true,\"reason\":null,\"lawfulRoom\":\"E39 C\",\"unlawfulCards\":0,\"actions\":1}",
+      "phase": "two drags"
+    },
+    {
+      "name": "probe: one move A->(B)->C reads lawful in C on the primary, no unlawful card",
+      "ok": false,
+      "status": "fail",
+      "details": "{\"before\":{\"room\":\"E39 A\",\"lawful\":true,\"reason\":null,\"lawfulRoom\":\"E39 A\",\"unlawfulCards\":0,\"actions\":3},\"route\":{\"room\":\"E39 C\",\"lawful\":false,\"reason\":\"E39 C is not connected to E39 A. From here you can reach: E39 B\",\"lawfulRoom\":null,\"unlawfulCards\":0,\"actions\":1}}",
+      "phase": "one move through B"
+    }
+  ],
+  "notes": [],
+  "evidence": null,
+  "harnessPlayer": {
+    "gm": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0
+  },
+  "permissionDenials": [
+    {
+      "who": "gm",
+      "op": "files browse worlds/drpg-audit-world/drpg-case",
+      "error": "Directory worlds/drpg-audit-world/drpg-case does not exist"
+    }
+  ],
+  "socketTraffic": [
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 29,
+      "action": "bridge.gmReady",
+      "to": "all"
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "bridge.playerReady",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 94,
+      "action": "advancement.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "bullets.refsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "mastermind.doorRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 91,
+      "action": "voice.whoAmI",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "bridge.playerReady",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 94,
+      "action": "advancement.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "bullets.refsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "mastermind.doorRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 78,
+      "action": "projects.sightAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 62,
+      "action": "fog.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "lockpick.passesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "motives.mineAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "stash.hiddenAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "facility.usesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 68,
+      "action": "eavesdrop.rowsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "timed.effectsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 59,
+      "action": "note.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "passage.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "bridge.playerReady",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 94,
+      "action": "advancement.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "bullets.refsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "mastermind.doorRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 91,
+      "action": "voice.whoAmI",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 75,
+      "action": "confusion.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "monocub.cubsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "incident.myCastRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 71,
+      "action": "deaths.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 78,
+      "action": "projects.sightAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 62,
+      "action": "fog.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "lockpick.passesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "motives.mineAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "stash.hiddenAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "facility.usesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 68,
+      "action": "eavesdrop.rowsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "timed.effectsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 59,
+      "action": "note.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "passage.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 91,
+      "action": "voice.whoAmI",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 75,
+      "action": "confusion.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "monocub.cubsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "incident.myCastRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 71,
+      "action": "deaths.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 78,
+      "action": "projects.sightAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 62,
+      "action": "fog.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "lockpick.passesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "motives.mineAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "stash.hiddenAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "facility.usesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 68,
+      "action": "eavesdrop.rowsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "timed.effectsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 59,
+      "action": "note.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "passage.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 91,
+      "action": "voice.whoAmI",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 75,
+      "action": "confusion.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "monocub.cubsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "incident.myCastRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 71,
+      "action": "deaths.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 141,
+      "action": "advancement.offers",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 141,
+      "action": "advancement.offers",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 141,
+      "action": "advancement.offers",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 240,
+      "action": "fog.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 243,
+      "action": "fog.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 240,
+      "action": "fog.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 94,
+      "action": "advancement.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "lockpick.passesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "motives.mineAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "stash.hiddenAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "facility.usesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 68,
+      "action": "eavesdrop.rowsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "timed.effectsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "bullets.refsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "mastermind.doorRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 78,
+      "action": "projects.sightAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 62,
+      "action": "fog.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 59,
+      "action": "note.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "passage.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 75,
+      "action": "confusion.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "monocub.cubsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "incident.myCastRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p3",
+      "channel": "module.danganronpa-rpg",
+      "size": 71,
+      "action": "deaths.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 141,
+      "action": "advancement.offers",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 94,
+      "action": "advancement.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "lockpick.passesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "motives.mineAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "stash.hiddenAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "facility.usesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 68,
+      "action": "eavesdrop.rowsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "timed.effectsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "bullets.refsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "mastermind.doorRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 78,
+      "action": "projects.sightAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 62,
+      "action": "fog.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 59,
+      "action": "note.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "passage.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 75,
+      "action": "confusion.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "monocub.cubsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "incident.myCastRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p2",
+      "channel": "module.danganronpa-rpg",
+      "size": 71,
+      "action": "deaths.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 141,
+      "action": "advancement.offers",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 166,
+      "action": "stash.hidden",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 94,
+      "action": "advancement.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 69,
+      "action": "lockpick.passesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "motives.mineAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "stash.hiddenAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "facility.usesAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 68,
+      "action": "eavesdrop.rowsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 67,
+      "action": "timed.effectsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "bullets.refsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "mastermind.doorRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 78,
+      "action": "projects.sightAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 62,
+      "action": "fog.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 59,
+      "action": "note.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "passage.request",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 75,
+      "action": "confusion.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 66,
+      "action": "monocub.cubsAsk",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 73,
+      "action": "incident.myCastRequest",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "p1",
+      "channel": "module.danganronpa-rpg",
+      "size": 71,
+      "action": "deaths.ask",
+      "to": [
+        "USERGM0000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 141,
+      "action": "advancement.offers",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 290,
+      "action": "fog.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 243,
+      "action": "fog.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 240,
+      "action": "fog.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 290,
+      "action": "fog.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 243,
+      "action": "fog.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 240,
+      "action": "fog.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "incident.myCast",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 115,
+      "action": "mastermind.door",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 115,
+      "action": "mastermind.door",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 115,
+      "action": "mastermind.door",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "incident.myCast",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "incident.myCast",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "incident.myCast",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 115,
+      "action": "mastermind.door",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "incident.myCast",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 115,
+      "action": "mastermind.door",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "incident.myCast",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 115,
+      "action": "mastermind.door",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 240,
+      "action": "fog.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 290,
+      "action": "fog.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "lockpick.passes",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "lockpick.passes",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "motives.mine",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "motives.mine",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 114,
+      "action": "facility.uses",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 114,
+      "action": "facility.uses",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 135,
+      "action": "eavesdrop.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 135,
+      "action": "eavesdrop.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "timed.effects",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "timed.effects",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 108,
+      "action": "note.copy",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "monocub.cubs",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 243,
+      "action": "fog.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "lockpick.passes",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "motives.mine",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 114,
+      "action": "facility.uses",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 135,
+      "action": "eavesdrop.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "timed.effects",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 108,
+      "action": "note.copy",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 108,
+      "action": "note.copy",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "monocub.cubs",
+      "to": [
+        "USERP10000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "monocub.cubs",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 240,
+      "action": "fog.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "lockpick.passes",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "motives.mine",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 114,
+      "action": "facility.uses",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 135,
+      "action": "eavesdrop.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "timed.effects",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 108,
+      "action": "note.copy",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "passage.rows",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "monocub.cubs",
+      "to": [
+        "USERP30000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 243,
+      "action": "fog.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 138,
+      "action": "lockpick.passes",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 133,
+      "action": "motives.mine",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 114,
+      "action": "facility.uses",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 135,
+      "action": "eavesdrop.rows",
+      "to": [
+        "USERP20000000000"
+      ]
+    },
+    {
+      "from": "gm",
+      "channel": "module.danganronpa-rpg",
+      "size": 137,
+      "action": "timed.effects",
+      "to": [
+        "USERP20000000000"
+      ]
+    }
+  ],
+  "legacyKeysIgnored": [],
+  "legacyReading": "honoured",
+  "opLog": [
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": null,
+      "at": 1795897868086
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": null,
+      "at": 1795897868087
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "User",
+      "docId": "USERP10000000000",
+      "embeddedName": null,
+      "at": 1795897868088
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "User",
+      "docId": "USERP20000000000",
+      "embeddedName": null,
+      "at": 1795897868516
+    },
+    {
+      "who": "gm",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897868522
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "User",
+      "docId": "USERP30000000000",
+      "embeddedName": null,
+      "at": 1795897868996
+    },
+    {
+      "who": "gm",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897869000
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897869006
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "User",
+      "docId": "USERP30000000000",
+      "embeddedName": null,
+      "at": 1795897869185
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORBOTAN000000",
+      "embeddedName": null,
+      "at": 1795897869243
+    },
+    {
+      "who": "gm",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897869244
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORCHIE0000000",
+      "embeddedName": null,
+      "at": 1795897869270
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORDAICHI00000",
+      "embeddedName": null,
+      "at": 1795897869284
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORMONOKUMA000",
+      "embeddedName": null,
+      "at": 1795897869287
+    },
+    {
+      "who": "gm",
+      "action": "embedded-create",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Region",
+      "at": 1795897869873
+    },
+    {
+      "who": "gm",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Token",
+      "at": 1795897869879
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897869888
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": null,
+      "at": 1795897869971
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Scene",
+      "docId": "SCENEANNEX000000",
+      "embeddedName": null,
+      "at": 1795897870688
+    },
+    {
+      "who": "p1",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Token",
+      "at": 1795897870714
+    },
+    {
+      "who": "gm",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Region",
+      "at": 1795897870718
+    },
+    {
+      "who": "p1",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897870733
+    },
+    {
+      "who": "p1",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897870986
+    },
+    {
+      "who": "p1",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Token",
+      "at": 1795897871634
+    },
+    {
+      "who": "p1",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897871657
+    },
+    {
+      "who": "p1",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897871666
+    },
+    {
+      "who": "gm",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Token",
+      "at": 1795897873365
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897873378
+    },
+    {
+      "who": "p1",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Token",
+      "at": 1795897874585
+    },
+    {
+      "who": "gm",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897874590
+    },
+    {
+      "who": "p1",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897874620
+    },
+    {
+      "who": "p1",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897874627
+    },
+    {
+      "who": "p1",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897874633
+    },
+    {
+      "who": "p1",
+      "action": "create",
+      "coll": "ChatMessage",
+      "docId": null,
+      "embeddedName": null,
+      "at": 1795897874745
+    },
+    {
+      "who": "gm",
+      "action": "embedded-update",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Token",
+      "at": 1795897876915
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897876918
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897876922
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897876924
+    },
+    {
+      "who": "gm",
+      "action": "update",
+      "coll": "Actor",
+      "docId": "ACTORAIKO0000000",
+      "embeddedName": null,
+      "at": 1795897876928
+    },
+    {
+      "who": "gm",
+      "action": "embedded-delete",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Region",
+      "at": 1795897876932
+    },
+    {
+      "who": "gm",
+      "action": "embedded-delete",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Region",
+      "at": 1795897876934
+    },
+    {
+      "who": "gm",
+      "action": "embedded-delete",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Region",
+      "at": 1795897876935
+    },
+    {
+      "who": "gm",
+      "action": "embedded-delete",
+      "coll": "Scene",
+      "docId": "SCENEACADEMY0000",
+      "embeddedName": "Region",
+      "at": 1795897876936
+    }
+  ],
+  "settingLog": [
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.documentLanguage",
+      "at": 1795897867298
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.diceLookSource",
+      "at": 1795897868080
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.foundryBefore",
+      "at": 1795897868088
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.safeword",
+      "at": 1795897868242
+    },
+    {
+      "who": "gm",
+      "key": "daggerheart.Automation",
+      "at": 1795897868516
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.foundryBefore",
+      "at": 1795897868516
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.accountCharacters",
+      "at": 1795897868569
+    },
+    {
+      "who": "gm",
+      "key": "core.permissions",
+      "at": 1795897868996
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.chargeMovement",
+      "at": 1795897869682
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.clock",
+      "at": 1795897869866
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.caseMark",
+      "at": 1795897869932
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.diceLookWorld",
+      "at": 1795897869944
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.caseMark",
+      "at": 1795897870356
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.caseMark",
+      "at": 1795897870719
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.migratedVersion",
+      "at": 1795897870853
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.levelUpsMigrated",
+      "at": 1795897871008
+    },
+    {
+      "who": "gm",
+      "key": "danganronpa-rpg.clock",
+      "at": 1795897876937
+    }
+  ],
+  "bootInfo": {
+    "gm": {
+      "t": "ready",
+      "drpg": true,
+      "settingsRegistered": 213,
+      "stylesheets": {
+        "files": 7,
+        "of": 7,
+        "hrefs": [
+          "modules/danganronpa-rpg/styles/base.css",
+          "modules/danganronpa-rpg/styles/motion.css",
+          "modules/danganronpa-rpg/styles/danganronpa.css",
+          "modules/danganronpa-rpg/styles/stained-glass.css",
+          "modules/danganronpa-rpg/styles/pixel-icons.css",
+          "modules/danganronpa-rpg/styles/components.css",
+          "modules/danganronpa-rpg/styles/narrow.css"
+        ],
+        "layers": [
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules"
+        ],
+        "rules": 4031,
+        "ms": 2005,
+        "complete": true
+      }
+    },
+    "p3": {
+      "t": "ready",
+      "drpg": true,
+      "settingsRegistered": 213,
+      "stylesheets": {
+        "files": 7,
+        "of": 7,
+        "hrefs": [
+          "modules/danganronpa-rpg/styles/base.css",
+          "modules/danganronpa-rpg/styles/motion.css",
+          "modules/danganronpa-rpg/styles/danganronpa.css",
+          "modules/danganronpa-rpg/styles/stained-glass.css",
+          "modules/danganronpa-rpg/styles/pixel-icons.css",
+          "modules/danganronpa-rpg/styles/components.css",
+          "modules/danganronpa-rpg/styles/narrow.css"
+        ],
+        "layers": [
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules"
+        ],
+        "rules": 4031,
+        "ms": 1947,
+        "complete": true
+      }
+    },
+    "p2": {
+      "t": "ready",
+      "drpg": true,
+      "settingsRegistered": 213,
+      "stylesheets": {
+        "files": 7,
+        "of": 7,
+        "hrefs": [
+          "modules/danganronpa-rpg/styles/base.css",
+          "modules/danganronpa-rpg/styles/motion.css",
+          "modules/danganronpa-rpg/styles/danganronpa.css",
+          "modules/danganronpa-rpg/styles/stained-glass.css",
+          "modules/danganronpa-rpg/styles/pixel-icons.css",
+          "modules/danganronpa-rpg/styles/components.css",
+          "modules/danganronpa-rpg/styles/narrow.css"
+        ],
+        "layers": [
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules"
+        ],
+        "rules": 4031,
+        "ms": 2351,
+        "complete": true
+      }
+    },
+    "p1": {
+      "t": "ready",
+      "drpg": true,
+      "settingsRegistered": 213,
+      "stylesheets": {
+        "files": 7,
+        "of": 7,
+        "hrefs": [
+          "modules/danganronpa-rpg/styles/base.css",
+          "modules/danganronpa-rpg/styles/motion.css",
+          "modules/danganronpa-rpg/styles/danganronpa.css",
+          "modules/danganronpa-rpg/styles/stained-glass.css",
+          "modules/danganronpa-rpg/styles/pixel-icons.css",
+          "modules/danganronpa-rpg/styles/components.css",
+          "modules/danganronpa-rpg/styles/narrow.css"
+        ],
+        "layers": [
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules",
+          "modules"
+        ],
+        "rules": 4031,
+        "ms": 2155,
+        "complete": true
+      }
+    }
+  }
+}

@@ -1,1 +1,51 @@
-{"chunk":"H-world-2","files":[{"path":"scripts/tables.mjs","lines":28,"readFully":true,"findings":0,"note":"fasada, same re-eksporty"},{"path":"scripts/fog-doorways.mjs","lines":1945,"readFully":false,"findings":0,"note":"w toku"},{"path":"scripts/movement.mjs","lines":4199,"readFully":false,"findings":0,"note":"w toku"},{"path":"scripts/projects-ui.mjs","lines":1878,"readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "H-world-2",
+ "files": [
+  {
+   "path": "scripts/tables.mjs",
+   "lines": 28,
+   "readFully": true,
+   "findings": 0,
+   "note": "fasada, same re-eksporty"
+  },
+  {
+   "path": "scripts/fog-doorways.mjs",
+   "lines": 1945,
+   "readFully": false,
+   "findings": 0,
+   "note": "w toku"
+  },
+  {
+   "path": "scripts/movement.mjs",
+   "lines": 4199,
+   "readFully": false,
+   "findings": 0,
+   "note": "w toku, przeczytane do 3595"
+  },
+  {
+   "path": "scripts/projects-ui.mjs",
+   "lines": 1878,
+   "readFully": false,
+   "findings": 0,
+   "note": "w toku"
+  }
+ ],
+ "strengths": [],
+ "findings": [
+  {
+   "id": "H-world-2-01",
+   "title": "Prawowita trasa jednym update (A -> przez B -> C, kształt 14.370) jest na głównym GM-ie stanem 'unlawful': postać przestaje być świadkiem i stroną trzecią",
+   "severity": "major",
+   "area": "ruch / sędzia przybycia (judgeArrival)",
+   "where": "scripts/movement.mjs:1092-1139 (judgeArrival -> arrivalVerdict:1162-1175), skutki: lawfulRoomOf:1510, refusedOnPrimary:3163",
+   "evidence": "Czerwony odczyt w harnessie: docs/dev/v2/audit-130/probes/H-world-2/route-standing.mjs (cluster.mjs, layers probe; wynik w route-standing.result.json). Kontrola: dwa przeciągnięcia A->B, B->C - standingOf.lawful true w E39 C. Próba: jedno TokenDocument#move z waypointem w B (jak w 70-movement 'route', które sprawdza tylko pokój i akcje) - token stoi w E39 C, akcje 3->1 (dwie przeprawy zapłacone), ale standingOf(t).lawful=false, reason 'E39 C is not connected to E39 A. From here you can reach: E39 B', lawfulRoomOf(t)=null. Weto gracza (routeLegs, E40) i opłata (passedPath) czytają nogi trasy; sędzia głównego GM-a czyta tylko końce (was.last.room -> roomOfToken), a ruleOf daje null dla cannotNow bez znacznika, więc trasa zostaje 'stojąca nielegalnie'. Komentarz przy ruleOf (982) sam to przyznaje dla audytu ('a route through rooms that lands as one write reads as a jump'), ale nie dla stanu legalności.",
+   "repro": "Daily Life, koszt ruchu włączony, trzy pokoje w rzędzie A-B-C (C nie sąsiaduje z A). Gracz przeciąga żeton z waypointem w B (na 14.370 jeden update z passed.waypoints). Na głównym GM-ie: game.drpg / movement.mjs lawfulRoomOf(token) -> null; postać w C nie liczy się jako świadek ciała (chapter.mjs checkBodyFound) ani strona trzecia (murder-rules.mjs maybeThirdParty) dopóki nie stanie w pokoju 'osiągalnym' z A.",
+   "impact": "Przy stole na v14 każda trasa przez więcej niż jeden pokój jednym ruchem (zwykłe przeciąganie z waypointami) zostawia ucznia jako nielegalnego: nie znajdzie ciała jako świadek, nie zostanie stroną trzecią; refusedOnPrimary (3163) czyta trasę jako odrzuconą, więc moveRefused/route.stands mówią 'odrzucona' (voice.mjs nie robi natychmiastowego przejścia, passages-gm onRouteSettled nie odbiera przejść 'do wyjścia'), a GM-owie mogą dostać kartę 'unlawful arrival' (tellUnlawful; w próbie nie znalazłem karty w game.messages - nie rozstrzygnięte). Drugi GM przejmujący rolę głównego 'naprawia' to przy następnym ruchu.",
+   "recommendation": "W judgeArrival czytać trasę jak opłata: tokenDoc.movement.passed.waypoints przez roomsAlong i sprawdzać arrivalVerdict noga po nodze (tak jak routeLegs/crossingsAlong), albo przynajmniej uznać 'cannotNow' z łańcuchem sąsiadów pokrywającym passed waypoints. Dodać do 70-movement 'route' odczyt lawfulRoomOf na GM-ie.",
+   "confidence": "high",
+   "needsTable": true,
+   "verified": "red",
+   "refutationTried": "Sprawdziłem, czy sędzia gdzieś czyta passed waypoints (grep: tylko movement-audit.mjs:120 dla ścian i passedPath dla opłaty); czy 70-movement sprawdza legalność (nie - tylko room i actions); kontrola dwoma przeciągnięciami przechodzi, więc to nie artefakt próby. Kształt jednego update na 14.370 to założenie shim-a (LIVE-E39-10), stąd needsTable."
+  }
+ ]
+}
