@@ -1,0 +1,10 @@
+{
+ "chunk": "H-world-3",
+ "files": [
+  {"path":"scripts/fog-geometry.mjs","lines":492,"readFully":true,"findings":0,"note":"w toku"},
+  {"path":"scripts/sheet-audit.mjs","lines":3407,"readFully":false,"findings":0,"note":"w toku"},
+  {"path":"scripts/passages-gm.mjs","lines":3398,"readFully":false,"findings":0,"note":"w toku"}
+ ],
+ "strengths": [],
+ "findings": []
+}

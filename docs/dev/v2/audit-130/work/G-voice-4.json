@@ -1,0 +1,5 @@
+{"chunk":"G-voice-4","files":[
+{"path":"scripts/chat-card.mjs","lines":89,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/voice-panel.mjs","lines":249,"readFully":true,"findings":0,"note":""},
+{"path":"scripts/mask-gm.mjs","lines":967,"readFully":true,"findings":1,"note":""}
+],"strengths":[],"findings":[],"_status":"w toku"}
