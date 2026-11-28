@@ -1,6 +1,38 @@
 {
  "chunk": "T1-5",
- "files": [{"path":"scripts/tests-tier1.mjs","lines":"32301-40106","readFully":false,"findings":0,"note":"w toku: przeczytane do 34150"}],
- "strengths": [],
- "findings": []
+ "files": [{"path":"scripts/tests-tier1.mjs","lines":"32301-40165","readFully":true,"findings":3,"note":"porcja 32314-40106 rozszerzona do granic testow: od poczatku R8839 (32302) do konca R1117 (40165); ok. 160 testow tier 1 (R8839...R1117). Dodatkowo: tests-kit.mjs bodyOf/fnSource/until (1270-1335, 912-923) i WORLD (785-814) do weryfikacji; node tools/check.mjs registry i contract - zielone."}],
+ "strengths": [
+  {"title":"Preconditions 'this would measure nothing' przed kazda petla i odczytem zrodla",
+   "detail":"Testy ze skanem (zrodla, rejestru, listy) pytaja o licznosc zanim cos zmierza, a cutting zrodla idzie przez kit (fnSource/bodyOf rzucaja must(), gdy funkcja zniknie), wiec negatywne regexy nie przechodza trywialnie. Proba w probes/T1-5/rolltrait.mjs potwierdzila, ze leniwy regex R8381 widzi te same klucze co odczyt z nawiasami.",
+   "evidence":"scripts/tests-tier1.mjs:34510 (must keyed.size >= 3), 38881 (hooks.length >= 9), 39227, 39643; scripts/tests-kit.mjs:1318-1322"},
+  {"title":"Dyscyplina przywracania stanu w tier 1",
+   "detail":"Podmiany game.settings.get/set, DialogV2.wait, ui.notifications, game.user, RollTable.create i FilePicker.implementation zapisuja deskryptor wlasnej wlasciwosci i przywracaja go w finally (delete, gdy wlasnej nie bylo) - bez wycieku podmiany na prototyp.",
+   "evidence":"scripts/tests-tier1.mjs:32669-32700, 33248-33263, 33760-33777, 38822-38849"},
+  {"title":"Prawdziwy kod mgly na sztucznym tickerze, kazda czesc poprawki zmierzona osobno",
+   "detail":"R1003, R8030, R8032 wstrzykuja io (DISSOLVE_IO) do swapInFog i opisuja w komentarzu odczyt czerwony dla kazdej wycofanej czesci poprawki - test mierzy zachowanie, nie tekst.",
+   "evidence":"scripts/tests-tier1.mjs:34381-34482, 34751-34937"}
+ ],
+ "findings": [
+  {"id":"T1-5-01","title":"R3821 w tier 1 moze naprawde zapisac silencedDead, gdy pierwszy student swiata jest smiercia trzymana przez GM-ow","severity":"minor","area":"testy / kontrakt tier 1 (read-only)","where":"scripts/tests-tier1.mjs:38272-38276; scripts/incident-store.mjs:1000-1006",
+   "evidence":"Test bierze studentActors()[0] i wola I.silenceDeadNow(student) bez wstrzykniecia deadForGm/published (funkcja je przyjmuje), zakladajac 'a living student refused'. silenceDeadNow pisze castStore.patch(RECORD, { silencedDead: { [id]: true } }), gdy isDeadForGm(actor) && !isDeceased(actor). Test nie sprawdza, ze student zyje. W harnessie (01-runtests A1/A2) nikt nie jest smiercia niepublikowana, wiec tam to przechodzi. Z czytania kodu; bez proby na stole.",
+   "repro":"Na prawdziwym swiecie: morderstwo rozstrzygniete, cialo jeszcze nieodkryte (smierc w sklepie deaths, flaga niepublikowana), ofiara jest pierwsza w studentActors(); GM uruchamia game.drpg.runTests().",
+   "impact":"Tier 1, ktory ma byc tylko do odczytu, zapisuje do sklepu GM-ow (synchronizowanego do innych GM-ow) 'Silence now' ofiary - glos ofiary jest przesuwany przed odkryciem ciala; test przy tym pada, ale zapis juz poszedl.",
+   "recommendation":"Wolac I.silenceDeadNow(stand-in, { deadForGm: () => false, published: () => false }) albo na aktorze-zastepcy; ewentualnie must(!isDeadForGm(student)).",
+   "confidence":"medium","needsTable":true,"verified":"read",
+   "refutationTried":"Sprawdzilem silenceDeadNow (pierwsza straz isGM/id, potem dead && !known) - zywy student zwraca false bez zapisu; sprawdzilem, ze seed harnessu i 01-runtests A1/A2 nie maja niepublikowanej smierci, wiec CI tego nie widzi. Scenariusz wymaga stolu."},
+  {"id":"T1-5-02","title":"R8835 czyta i czysci rzeczywisty stan raportow sluchu modulu zamiast wlasnej mapy","severity":"minor","area":"testy / zaleznosc od stanu","where":"scripts/tests-tier1.mjs:32516-32532; scripts/voice.mjs:2623",
+   "evidence":"Test wysyla raport jako pierwszy gracz swiata przez V.onVoiceSocket i czyta V.hearingLines() bez argumentu, czyli z modulowego hearingReports; oczekuje dokladnie dwoch linii i [] po pustym raporcie. hearingLines(reports = hearingReports) przyjmuje mape, ale test jej nie podaje. W finally send([]) usuwa wiersz tego gracza. Z czytania kodu.",
+   "repro":"Przy stole z LiveKit inny gracz zglosil, ze kogos nie slyszy (raport w hearingReports GM-a); GM uruchamia runTests().",
+   "impact":"Test pada falszywie (dodatkowe linie innego sluchacza w lines i cleared), a prawdziwy raport pierwszego gracza zostaje nadpisany i wyczyszczony do nastepnego raportu z jego przegladarki - GM traci diagnoze akurat wtedy, gdy glos szwankuje.",
+   "recommendation":"Czytac przez wlasna mape (hearingLines(map)) albo zapisac i przywrocic hearingReports; sprawdzac tylko wiersze nadawcy testu.",
+   "confidence":"medium","needsTable":true,"verified":"read",
+   "refutationTried":"Sprawdzilem sygnature hearingLines i to, ze raport trzyma sie per listener; w harnessie nikt nie raportuje, wiec przechodzi. Nie mierzylem, jak czesto przegladarka gracza wysyla raport ponownie."},
+  {"id":"T1-5-03","title":"Zduplikowane zaplecza testowe: atrapa PIXI/tickera i silnik GM store skopiowane miedzy testami","severity":"nit","area":"testy / jakosc","where":"scripts/tests-tier1.mjs:34399-34444 (R1003), 34770-34813 (R8032), 34864-34906 (R8030); 34954-34965 (R8031), 38467-38473 (R3813); 32720-32736 (R1071) vs 32668-32684 (R1069)",
+   "evidence":"Klasy Node/Graphics, texture(), animate/watchdog i run() sa przepisane trzy razy z drobnymi roznicami; konfiguracja createGmStoreEngine(...) dwa razy (komentarz R3813 odsyla do R561 - trzecia kopia); podmiana settings.get/set dla glosnosci dwa razy. Z czytania.",
+   "repro":"-",
+   "impact":"Zmiana kontraktu io (np. nowe pole DISSOLVE_IO) wymaga trzech poprawek; latwo naprawic jedna kopie, a dwie pozostale beda mierzyly juz inny swiat.",
+   "recommendation":"Wyniesc fogDissolveRig() i gmStoreTestEngine() do tests-kit.mjs, tak jak voiceTileRig i e20Fixture.",
+   "confidence":"high","needsTable":false,"verified":"read",
+   "refutationTried":"Szukalem wspolnego helpera w kit (voiceTileRig, e20Fixture istnieja; dla tickera mgly i silnika nie ma)."}
+ ]
 }

@@ -1,1 +1,45 @@
-{"chunk":"T1-3","files":[{"path":"scripts/tests-tier1.mjs","lines":"16563-24564","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T1-3",
+ "files": [{"path": "scripts/tests-tier1.mjs", "lines": "16563-24564", "readFully": true, "findings": 3,
+   "note": "Porcja 16697-24476 rozszerzona do pełnych testów: od początku R508 (16563) do końca R602 (24564). 80+ testów (R508..R602), wszystkie przeczytane w całości. Plik ma 75526 linii; reszta poza porcją."}],
+ "strengths": [
+  {"title": "Kontrola pozytywna, która dowodzi, że licznik widzi błąd",
+   "detail": "R593 puszcza te same dziesięć kroków read-modify-write bez kolejki i żąda wyniku 1 obok 10 z kolejką - test sam pokazuje, że potrafi zobaczyć zgubiony zapis. Podobnie R531 (adoptFoundryNodes jako kontrola, że odczyt widzi adopcję) i R508 (wysoki zegar musi wywołać drpgGlassCut, inaczej licznik nic nie widzi).",
+   "evidence": "scripts/tests-tier1.mjs:17501-17504, 16935-16936, 16738-16751"},
+  {"title": "Testy zaufania na silnikach GM store własnych testu, z mutantami opisanymi w komentarzu",
+   "detail": "R554/R555/R561/R562/R598 budują createGmStoreEngine z prawdziwymi specami pod innymi nazwami, więc mierzą merge dwóch GM-ów, cięcie kopii gracza i odmowy bez zapisu do świata; komentarze podają commit, na którym test był czerwony (np. R555 SEC M3 krok po kroku: kopia drugiego właściciela Mastermind identyczna z kopią 'nikt nie jest Mastermind').",
+   "evidence": "scripts/tests-tier1.mjs:19299-19334, 19563-19603, 20860-20898"},
+  {"title": "Kit nie pozwala na cichy odczyt pustego źródła",
+   "detail": "fnSource w tests-kit.mjs kończy test przez must(), gdy funkcji nie ma, więc negatywne asercje regexami po źródle w tej porcji (R558 neighbours, R557 redrawOutline, R7863) nie mogą przejść na pustym tekście.",
+   "evidence": "scripts/tests-kit.mjs:1318-1322"}
+ ],
+ "findings": [
+  {"id": "T1-3-01",
+   "title": "Trzy tytuły testów (R-registry) obiecują stopkę Season setup / checklisty, której testy już nie mierzą - wręcz mierzą przeciwieństwo",
+   "severity": "minor", "area": "testy / nazwy", "where": "scripts/tests-tier1.mjs:22157 (R3532), 22636 (R3533), 22832 (R3584); docs/dev/R-REGISTRY.md:1130,1131,1159",
+   "evidence": "R3532: tytuł 'openSeasonSetup's footer has a destructive `reset` named by DRPG.Season.resetTitle', a asercja (22183-22184) sprawdza `${seasonResetPart()}` w ciele okna (komentarz 22182: 'E101 (changed on purpose): out of the footer'); DRPG.Season.resetTitle nie jest czytany. R3533: tytuł 'its footer is Save, Reset the season (destructive) and Cancel', a oczekiwane footer [true,false,false,true] (22664) mówi: destructive reset NIE ma. R3584: tytuł 'with Pre-season checks (secondary) and Close in its footer; Pre-season checks opens runPreSessionChecks's window and the checklist comes back after it', a oczekiwane footer [[close,close]], checks null, asked [tylko checklista] (22894-22902), a R4052 (21794) żąda, by runPreSessionChecks nie istniał. Te same stany mierzą też R4055 (21836-21838: reset w ramce w ciele, brak 'reset' w stopce) i R4052 (footer checklisty bez Pre-season) - dublowanie pomiarów pod różnymi R przy sprzecznych opisach.",
+   "repro": "Przeczytać nazwę R3533/R3584 w R-REGISTRY.md i oczekiwane wartości w equal() tych testów.",
+   "impact": "Rejestr R jest źródłem, po którym audyt i commity szukają, co test obiecuje; trzy wiersze twierdzą coś odwrotnego do zachowania modułu po E101. Ktoś szukający 'czy stopka ma Reset' dostanie fałszywą odpowiedź. Same asercje są poprawne.",
+   "recommendation": "Przepisać tytuły R3532/R3533/R3584 na stan po E101 (reset w ramce w ciele - R4055; checklista bez Pre-season - R4052), zregenerować R-REGISTRY (`node tools/registry.mjs --write`); ewentualnie usunąć z R3532 klucz 'footer', który dubluje R4055.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzone, czy któraś asercja tych testów nadal mierzy stopkę z resetem - nie; komentarze w kodzie (22182, 22663, 22891) same mówią 'changed on purpose', więc to celowa zmiana zachowania z niezaktualizowanym tytułem, nie regresja."},
+  {"id": "T1-3-02",
+   "title": "R8281: komentarz mówi o trzech rozstrzygnięciach naciśniętych przez runCallAction, test naciska dwa - gałąź askNotHeld przycisku setDifficulty niemierzona tutaj",
+   "severity": "nit", "area": "testy / komentarz", "where": "scripts/tests-tier1.mjs:18318-18345",
+   "evidence": "Komentarz 18320-18322: 'Approve on a Call and both Dynamic buttons answered false ... the three rulings pressed through `runCallAction`'. Kod 18339: `for (const action of [\"approveCall\", \"refuseDynamic\"])`, oczekiwane [true,true,2]. Drugi przycisk Dynamic to setDifficulty (messenger-app.mjs:1727-1731 CARD_ACTIONS), którego ruleSetDifficulty (1140-1155) otwiera okno askDynamicDifficulty przed answerDynamic/askNotHeld, więc w tier 1 nie da się go nacisnąć bez okna. R9036 czyta klucze askNotHeld, ale też nie przez setDifficulty.",
+   "repro": "Porównać komentarz R8281 z listą akcji w pętli.",
+   "impact": "Komentarz przecenia pokrycie: setDifficulty na asku, którego primary już nie trzyma, nie ma pomiaru w tej porcji (tier 2 44995 naciska setDifficulty, ale na asku trzymanym).",
+   "recommendation": "Poprawić komentarz na 'dwa' i nazwać setDifficulty jako niemierzony tutaj (okno), albo dodać przypadek z D.wait/askDynamicDifficulty podstawionym, jak robi R8266.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Grep setDifficulty w tests*.mjs i scenariuszach: tier2 44879/44995/119387, 40-flow, 88-flow-length - żaden nie łączy setDifficulty z askiem nieobecnym na primary."},
+  {"id": "T1-3-03",
+   "title": "R5721 mierzy brak ograniczenia (max-width 'none') bez kontroli pozytywnej - przejdzie też na kaskadzie, która nie przeczytała żadnej reguły",
+   "severity": "nit", "area": "testy / siła asercji", "where": "scripts/tests-tier1.mjs:22509-22538",
+   "evidence": "seen = `C.winner(el, [\"max-width\"])?.value?.trim() ?? \"none\"`, want = 'none' dla wszystkich ośmiu odczytów. Pusta kaskada (styleCascade nie rzuca przy nieudanym fetch arkusza, tests-kit.mjs:1060-1066) albo brak dopasowania daje to samo 'none'. Sąsiednie testy kaskady mają strażnika (R4933: `must(C.rules.length > 2000)`, 22561) albo oczekują wartości pozytywnych (R4932, R5720, R3982). Reguła, której R5721 pilnuje, istnieje jawnie: components.css:4153 `max-width: none`, a cap 74ch: stained-glass.css:4936 i 5277.",
+   "repro": "Z czytania: gdyby styleCascade zwróciło 0 reguł, R5721 da 8x 'none' == want.",
+   "impact": "Mały: pusta kaskada wywróciłaby też inne testy. Ale sam R5721 nie odróżnia 'nasza reguła none wygrywa' od 'nikt nic nie deklaruje', np. gdyby elementy przestały pasować do selektorów 74ch.",
+   "recommendation": "Dodać kontrolę: pod Stained Glass zwykły `p` w tym samym oknie (spoza .drpg-gmp-standing) czyta '74ch', albo żądać, by winner pod glass miał selector/file components.css z wartością 'none'.",
+   "confidence": "medium", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzono, że reguły 74ch są top-level (nie pod @media, które kaskada pomija) - więc test obecnie naprawdę widzi konflikt; zarzut dotyczy tylko braku kontroli, nie fałszywego wyniku dziś."}
+ ]
+}

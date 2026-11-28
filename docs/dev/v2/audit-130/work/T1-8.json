@@ -1,6 +1,44 @@
 {
  "chunk": "T1-8",
- "files": [{"path":"scripts/tests-tier1.mjs","lines":"55187-62455","readFully":false,"findings":0,"note":"w toku; porcja 55208-62453 rozszerzona do granic testow R3577..R3857"}],
- "strengths": [],
- "findings": []
+ "files": [{"path": "scripts/tests-tier1.mjs", "lines": "55187-62455", "readFully": true, "findings": 3,
+   "note": "Porcja 55208-62453 rozszerzona do granic testow: od poczatku R3577 (55187) do konca R3857 (62455); 193 testy (R3577..R3857), 7269 linii przeczytane w calosci. Glownie testy CSS przez styleCascade, sekwencje kurtyny/tablic dnia (sequence.mjs, transitions.mjs), Students window, Spectator (E92). Brak dlugich kresek w zakresie. Bez uruchamiania harnessu: zadne znalezisko nie jest major."}],
+ "strengths": [
+  {"title": "Kontrole z podlozonym bledem sprawdzaja sam czytnik, zanim zmierzy modul",
+   "detail": "Kilka testow najpierw udowadnia, ze ich detektor widzi blad: R2050 podklada zla regule na poczatek tabeli i wymaga innej odpowiedzi, R3331 sprawdza skaner na trzech podlozonych zrodlach (dwa zle, jedno dobre), R4700 podklada nieaktualny obrazek, R3716 dwa podlozone nakladajace sie panele, R7780 podklada regule Daggerheart i must() sprawdza, ze dosiega wiersza naglowka.",
+   "evidence": "scripts/tests-tier1.mjs:55894-55895, 59018-59027, 55259, 59812-59817, 58298-58308"},
+  {"title": "Straze przed pustym odczytem kaskady (lekcja P3 z przegladu r112)",
+   "detail": "Testy, ktore porownuja dwa odczyty kaskady, najpierw sprawdzaja przez must(), ze fixture w ogole trafia w reguly arkusza, wiec null == null nie przechodzi po cichu.",
+   "evidence": "scripts/tests-tier1.mjs:58115 (R4109), 58141 (R4110), 58197 (R5860), 58229 (R4112), 58252 (R5840)"},
+  {"title": "Testy czasowe mierza kolejnosc i dolne granice, nie okno zegara sciennego",
+   "detail": "R4420 opisuje zmierzona przyczyne niestabilnosci (1 z 3 / 6 z 20 przebiegow czerwonych) i zastepuje okno [want, want+250] kolejnoscia wywolan i dolnymi granicami; R6850 sam wywoluje zastoj watku, wiec mierzy to samo na wolnej i obciazonej maszynie (flaga `stalled` mowi, ze zastoj zadzialal).",
+   "evidence": "scripts/tests-tier1.mjs:59906-59915, 59994-60001"}
+ ],
+ "findings": [
+  {"id": "T1-8-01", "title": "R5431, R5432, R5434: 'same' porownuje dwa odczyty kaskady bez sprawdzenia, ze ktorykolwiek trafil w regule",
+   "severity": "minor", "area": "testy / kaskada CSS",
+   "where": "scripts/tests-tier1.mjs:57797 (R5431), 57846 (R5432), 57917 (R5434)",
+   "evidence": "`same: stableJson(look(gm)) === stableJson(look(plain))`, a `look` zwraca `C.winner(...)?.value ?? null` dla tla, krawedzi i --brush (R5432: border-left i --kind). Gdy fixture przestanie pasowac do arkuszy (np. zmiana nazwy klasy kafla albo `drpg-gm-route`), obie strony to [null, null, null] i `same` jest true. Czesc 'chip' w tych testach czyta reguly `.drpg-action-gm`, ktore pasuja niezaleznie od kafla, wiec go nie chroni. R4109, R4110, R5860, R4112 i R5840 maja wlasnie ta straz (must(...!== null), 'the r112 review's P3'), a te trzy nie. Z czytania kodu, bez proby.",
+   "repro": "W kopii zmienic selektory w stained-glass.css/danganronpa.css tak, by `.drpg-action-button[data-drpg-cost-kind]` nie dostawal tla ani krawedzi w zadnym motywie; R5431 nadal czyta same: true.",
+   "impact": "Przy dryfie markup/CSS test 'kafel GM wyglada jak zwykly' moze przejsc, choc nic nie zmierzyl; wykrywa tylko regresje, gdy fixture nadal trafia w reguly.",
+   "recommendation": "Dodac przed porownaniem must(look(plain).some(v => v !== null), '... this would measure nothing'), jak w R4110/R5860.",
+   "confidence": "medium", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy inny element tych testow gwarantuje trafienie w reguly kafla: chip czyta reguly `.drpg-action-gm` niezaleznie od kafla; w R5432 'markup' sprawdza tylko HTML. Straz z R4109/R4110 nie zostala tu powtorzona."},
+  {"id": "T1-8-02", "title": "R3713 i R3700: 'nastepny Escape nie jest przejety' mierzony tylko licznikiem skip, defaultPrevented drugiego zdarzenia nie jest czytane",
+   "severity": "nit", "area": "testy / opis obiecuje wiecej",
+   "where": "scripts/tests-tier1.mjs:61983-61984, 61994 (R3713); 59683-59684 (R3700)",
+   "evidence": "R3713: drugi KeyboardEvent jest wysylany bez zachowania referencji, a `notHeld: !hadOwn` przy `hadOwn = skipped !== 1` to drugi zapis `skipped === 1`, juz sprawdzonego w `skipped: 1`. R3700 czyta tylko, ze licznik `sequence.skipped` nie wzrosl. sequence.mjs `onEscape` (1212-1222) dzis jest poprawny (held = null przed skip), ale gdyby nadal wywolywal preventDefault na drugim Escape bez skip, oba testy przeszlyby, a Escape nie dotarlby do okien Foundry.",
+   "repro": "-",
+   "impact": "Nazwa testu obiecuje 'the next Escape is not taken', a pomiar dotyczy tylko tego, czy skip uruchomil sie raz.",
+   "recommendation": "Zachowac drugie zdarzenie i dodac `secondTaken: e2.defaultPrevented` z oczekiwanym false; usunac zdublowane `notHeld`.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Przeczytalem onEscape: zachowanie jest poprawne, wiec to brak pomiaru, nie blad modulu."},
+  {"id": "T1-8-03", "title": "Drobne martwe czesci i zdublowane pomiary w testach",
+   "severity": "nit", "area": "testy / jakosc",
+   "where": "scripts/tests-tier1.mjs:55501, 55535 (R2018); 57126 (R2087); 58783-58788 wobec 59047-59053 (R3142 / R3401)",
+   "evidence": "R2018: `afterHall: true` to literal po obu stronach equal (nic nie mierzy; 'trzeci w liscie' i tak sprawdza `inRows`). R2087 pobiera key-remnants.mjs, ale ani `edits`, ani `options` go nie czytaja. R3142 i R3401 sprawdzaja to samo `isBodyDeath` na niemal tej samej liscie rekordow (komentarz R3142 mowi, ze 'R3401 holds the rule whole').",
+   "repro": "-", "impact": "Kosmetyka: falszywe wrazenie pokrycia (afterHall), zbedne pobranie, podwojny pomiar pod dwoma R.",
+   "recommendation": "Usunac `afterHall` albo naprawde zmierzyc pozycje wierszy; usunac key-remnants.mjs z listy R2087 albo dopisac jego opcje; w R3142 zostawic odwolanie do R3401 zamiast powtarzac asercje.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy afterHall jest gdzies liczone (nie: tylko literal w obiekcie slot), i czy files['key-remnants.mjs'] jest czytane po pobraniu (nie)."}
+ ]
 }
