@@ -22,7 +22,7 @@
 
 import { MODULE_ID, FLAGS, TIMING, LEVEL_UP, moduleVersion } from "./config.mjs";
 import { SETTINGS, getClock, getSetting, setSetting, incidentCast, seasonEpoch, deathRecordFor } from "./settings.mjs";
-import { activeGmIds, primaryGmId, isPrimaryGm, warn, error, debug, plural, esc, localeFormat, listOf } from "./utils.mjs";
+import { activeGmIds, primaryGmId, isPrimaryGm, warn, error, debug, plural, esc, localeFormat, listOf, serverNow } from "./utils.mjs";
 import { emptyOption, drpgWindow, drpgConfirm, box, checkList, tipAttr, tipText, WINDOW_HELP } from "./ui-kit.mjs";
 import { keepFresh } from "./live.mjs";
 import {
@@ -371,6 +371,16 @@ export const INCIDENT_FIGHT = Object.freeze([
  * null for an incident opened anywhere else. The GMs' alone: the roller is sent the die with the invitation, never its
  * cause, and every player's copy holds it null.
  *
+ * `atLights` (2.0 line T1 MURDER-01, 27.11.2026; the owner's D2-07): true for an incident the Eclipse's lights opened
+ * (eclipse.mjs `judgePendingMurders`), false for one opened anywhere else. The opening's veil stands only for the first
+ * (mask-gm.mjs `veilWanted`). The GMs' alone: every player's copy holds it null, as `watchDie`.
+ * `openingThrower` (2.0 line T1 MURDER-04, MURDER-11): `{ userId, at, openedAt }`, the GM throwing the opening for its
+ * player while that window stands (murder-rules.mjs `throwStanding`), null otherwise; a player is not invited while it
+ * stands and its GM is connected (`openingThrowerStands`). The GMs' alone, null in every player's copy.
+ * `question` (2.0 line T1 MURDER-09): `{ kind, openedAt, at, answeredBy, answer }`, the incident's question to every full
+ * GM - `spent` (the victim ran out with two killers) or `noKiller` (every killer fell) - written by the primary, answered
+ * "end" or "cancel" by the first GM (murder-rules.mjs `askIncidentQuestion`). The GMs' alone, null in every copy.
+ *
  * `freeCleanup` (E32+E07 C13, 03.10.2026; audit S04-07, the owner's D13): the actor id of
  * whoever struck a critical Finishing blow, until their first clean-up attempt in Stage 6
  * spends it (cleanup.mjs `consumeFreeCleanup`). Written with the stage that ends the fight,
@@ -395,7 +405,7 @@ export const INCIDENT_FIGHT = Object.freeze([
  * read out of the incident by `readCast` and `castCopyFor`.
  */
 export const CAST_FIELDS = Object.freeze([
-    "killerId", "killerTurnId", "victimId", "thirdId", "thirdSide", "departed", "openingTrait", "watchDie", "freeCleanup", "recent", "lastCrisis", "betrayal", "swung", ...INCIDENT_METHOD,
+    "killerId", "killerTurnId", "victimId", "thirdId", "thirdSide", "departed", "openingTrait", "watchDie", "atLights", "openingThrower", "question", "freeCleanup", "recent", "lastCrisis", "betrayal", "swung", ...INCIDENT_METHOD,
     ...INCIDENT_FIGHT,
     /* A GM's "Silence now" (E72 C8; the plan's A9 of 11.10): `{ [actorId]: true }` for a dead student whose voice leaves
        the room before the body is found (voice.mjs `deathVoiceGone`). Split, so two GMs silencing two students both stay;
@@ -681,6 +691,13 @@ export const projectSightCopy = defineGmCopy({
  * `pendingMurders`); the lights judge that Eclipse's rows and drop every other unjudged. In
  * the incident's reset group: a declaration nobody judged is an incident that has not
  * happened yet. No old key: the first rows come out of the world by `liftPendingMurders`.
+ *
+ * THE 2.0 LINE T1 FIELDS (27.11.2026): `verdict` - the lights' first step's judgement, `{ outcome, room, victimId, trait, n }`,
+ * `outcome` one of "open", "betrayal", "nobody", "witnesses", "second", "refused", "gone" (eclipse.mjs
+ * `judgePendingMurders`, EXP-PL-02, DAY-04); `lightsMark` - the time of day the second step began, the clock's mark
+ * (eavesdrop-gm.mjs `markNow`), which the primary's ready reads (`sweepLostDeclarations`, DAY-04); `receipt` - what paid
+ * a GM's own declaration, `{ grant }`, null for a player's (EXP-PL-07, `refundDeclaration`). A row stays until its
+ * second step has carried it out.
  */
 export const pendingMurderStore = defineGmStore({
     name: "pendingMurders", key: SETTINGS.pendingMurders,
@@ -1039,6 +1056,9 @@ export const watchStore = defineGmStore({
  * GM's discovery window, dropped by the discovery that announces its room or when its body is no longer one to find.
  * Synced, so the GM who becomes the primary asks it; backed up. Cut by the reset's "deaths" group, with the deaths it
  * waits on. No player copy: which body waits, and who saw it, is the GMs'.
+ * 2.0 line T1 MURDER-05: every full GM is asked, and the first answer is written on the row - `answeredBy` (the user),
+ * `answeredAt` (its browser's clock), `answer` ("announce" or "notYet") - by whichever GM gave it; another GM's window
+ * open on the row closes when it reads one younger than its own opening (body.mjs `bodyPromptAnsweredElsewhere`).
  */
 export const pendingBodyStore = defineGmStore({
     name: "pendingBodies", key: SETTINGS.gmPendingBodies,
@@ -1911,6 +1931,39 @@ export const fogCopy = defineGmCopy({
     }
 });
 
+/* ---------------------------------------------------------------------------
+ * THE PLAYERS' MOTIVES (2.0 line T5, D2-23 and D2-24, 27.11.2026; docs/dev/v2/SPEC-MOTIVES.md; scripts/motives.mjs).
+ * ------------------------------------------------------------------------- */
+
+/**
+ * THE MOTIVES (2.0 line T5). A row per student, keyed by its actor id: `{ actorId, chapter, epoch, personal,
+ * relationship }`, each motive `{ text, status, report, reason, at, by, ... }` and the Relationship Motive's
+ * `withActorId`, `status` one of open, reported, done, rejected; a row of another chapter or season is nobody's
+ * (motives.mjs `currentRow`, R356's rule). And two rows of the Monokuma Motive: `monokuma`, a hidden one's words
+ * `{ id, text, penalty }`, never in world data, and `monokumaLog`, `{ entries: [{ id, chapter, epoch, outcome }] }`,
+ * how each of the chapter's Monokuma Motives ended, for the Level Up list after the trial. Written by the primary GM's
+ * runs and by a GM's Despair Call (motives.mjs, rules.mjs); synced; backed up, and every owner sent their copy again
+ * after a restore (R182). Cut by the reset's group "motives". No old key. A row's `exists` is its actor, but for the two
+ * Monokuma rows, which belong to no actor.
+ */
+export const motiveStore = defineGmStore({
+    name: "motives", key: SETTINGS.gmMotives,
+    kind: "ledger", resetGroup: "motives", backup: true, sync: true,
+    afterRestore: () => import("./motives.mjs").then(m => m.retellMotives()),
+    exists: key => key === "monokuma" || key === "monokumaLog" || Boolean(game.actors?.has(key))
+});
+
+/**
+ * AN OWNER'S MOTIVES (2.0 line T5): `{ actorId: { chapter, epoch, personal, relationship } }` for the characters this
+ * user owns, as the primary GM sent them (motives.mjs `sendMotivesTo`, `copyRowsFor`: never another's row, nor the
+ * Monokuma Motive's hidden words), a stamp per character - taken by the offers' rule (`offersCombine`). Read by the
+ * owner's Personal tab (motives-ui.mjs).
+ */
+export const motiveCopy = defineGmCopy({
+    name: "motives", key: SETTINGS.mineMotives, from: "motives", resetGroup: "motives", fallback: {},
+    combine: offersCombine
+});
+
 /** The part of the GMs' fog store that is `user`'s: the rows and tombstones of the characters they own, and the watermark. */
 export function fogSectionFor(user) {
     const all = discoveryStore.section();
@@ -2101,6 +2154,13 @@ export function openGmStores() {
         onGmStoresHydrated(() => {
             compacting = compactGmStores().catch(err => error("The GM stores could not be compacted", err));
         });
+        /* A GM'S OLD MORNING DRAFT, ON EVERY GM (2.0 line T2b, DAY-01, 28.11.2026): the migration's clause
+           `morningLineToStore` runs on the primary alone, and a second GM's draft is on that GM's browser only - so the same
+           lift runs here once this browser's stores have heard the other GMs. It never writes over a line the store holds,
+           and empties the client setting after the read-back (migrate.mjs `liftMorningDraft`; R9038). */
+        onGmStoresHydrated(() => {
+            if (game.user?.isGM) import("./migrate.mjs").then(m => m.liftMorningDraft()).catch(err => error("The old morning draft could not be moved to the GMs' line", err));
+        });
         try {
             await openGmStoreEngine();
         } catch (err) {
@@ -2162,6 +2222,81 @@ export async function answerKeysRefusal() {
         ui.notifications?.error?.(game.i18n.format("DRPG.GmStore.notOpen", { seconds: Math.round(TIMING.gmStoreOpenMs / 1000) }), { permanent: true });
     }
     return "the answer keys are not open on this GM's browser";
+}
+
+/* ---------------------------------------------------------------------------
+ * 2.0 line T2b (DAY-01, split from line T2): the next morning's line, one for the GMs.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * THE NEXT MORNING'S LINE, THE GMS' ONE (2.0 line T2b, DAY-01, 28.11.2026; F1-daily DAY-01, F1-verify: confirmed; on
+ * Forge F3 S2 I1 and S1a "DAY-01" red). A record, `{ text, by, at }`: the line the start-of-day board says under MORNING
+ * ANNOUNCEMENT, the GM who wrote it last and when (`serverNow()`). From E94 C1 to 1.2.129 it was each GM's client setting
+ * `morningLineDraft`: the line one GM typed came out only at that GM's own advance, and stood uncleared there for a later
+ * morning. Now Edit campaign and Season setup write it (`setMorningLine`), the start of day reads it on whichever GM
+ * moves the clock (clock.mjs `morningInputs`) and empties it once it is on the clock (`clearMorningLine`), and a Morning
+ * Eclipse ended without advancing gives it back (`giveBackMorningLine`, eclipse.mjs `endEclipse`). Synced, so both GMs
+ * see and edit the one line. Not backed up: the case's file is the case, and this is a sentence for one morning - a
+ * restore would bring back a line for a day already played, and a lost line is typed again. Cut by the reset's "clock"
+ * group with the clock whose morning it is for. No player copy: the line is the GMs' until the day starts, and reaches
+ * the players on the clock's own write. No old key: migrate.mjs `liftMorningDraft` moves the client drafts in.
+ */
+export const morningLineStore = defineGmStore({
+    name: "morningLine", key: SETTINGS.gmMorningLine,
+    kind: "record", fields: ["text", "by", "at"], resetGroup: "clock", backup: false, sync: true
+});
+
+/** The longest line kept, as Edit campaign and Season setup cut it before (their fields stop at 200; E94 C1). */
+const MORNING_LINE_CAP = 400;
+
+/**
+ * The GMs' next morning's line as this browser holds it: `{ text, by, at }` - "" and nulls for none. A player's browser
+ * holds no copy and reads none. Synchronous: Edit campaign draws it into its field (gm-campaign.mjs `morningLineRow`).
+ */
+export function morningLine() {
+    const row = game.user?.isGM ? (morningLineStore.record() ?? {}) : {};
+    return {
+        text: typeof row.text === "string" ? row.text : "",
+        by: typeof row.by === "string" && row.by ? row.by : null,
+        at: Number.isFinite(row.at) ? row.at : null
+    };
+}
+
+/**
+ * Write the GMs' next morning's line (Edit campaign's Apply, Season setup's Save, the API, a Morning Eclipse's give-back),
+ * cut to MORNING_LINE_CAP, stamped with the writer (`by`, this GM unless handed another) and the server's time. A line
+ * equal to the one held writes nothing, so an Apply that left the field alone stamps no writer over the other GM's line.
+ * GM only; answers the line as held after it, or null on a player's browser.
+ */
+export async function setMorningLine(text, { by = game.user?.id ?? null } = {}) {
+    if (!game.user?.isGM) return null;
+    const line = String(text ?? "").slice(0, MORNING_LINE_CAP);
+    if (line === morningLine().text) return morningLine();
+    await morningLineStore.patch(RECORD, { text: line, by, at: serverNow() });
+    return morningLine();
+}
+
+/**
+ * Empty the line once the day's start has put it on the clock (clock.mjs `clearMorningDraft`): only while the store still
+ * holds the line that was used (`used`), so a line the other GM typed after it was read is kept for the next morning.
+ * GM only; answers whether it was emptied.
+ */
+export async function clearMorningLine(used) {
+    if (!game.user?.isGM) return false;
+    const now = morningLine();
+    if (!now.text || now.text !== String(used ?? "")) return false;
+    await morningLineStore.patch(RECORD, { text: "", by: game.user.id, at: serverNow() });
+    return true;
+}
+
+/**
+ * A Morning Eclipse ended without advancing gives the line its start took back (eclipse.mjs `endEclipse`, `undoOpening`):
+ * written only while the store holds none, as a line written since is the newer one. GM only; answers whether it was.
+ */
+export async function giveBackMorningLine(text) {
+    if (!game.user?.isGM || !String(text ?? "") || morningLine().text) return false;
+    await setMorningLine(text);
+    return true;
 }
 
 /* ---------------------------------------------------------------------------
@@ -2901,13 +3036,15 @@ export function caseWarning() {
 
 /**
  * The primary GM's check, at ready once the other GMs' copies have arrived (or
- * none were waited for, or the wait timed out), and after every restore. When a
- * row is missing: one window with the rows, Restore from a file, and Continue -
- * the default, which leaves a notification that stays and a red line on the GM
- * panel until a check passes. Another GM sees the rows in diagnostics only.
+ * none were waited for, or the wait timed out), after every restore, and since
+ * 2.0 (line T2, PRIM-04) when this GM becomes the primary (`healthOnPrimaryChange`).
+ * When a row is missing: one window with the rows, Restore from a file, and
+ * Continue - the default, which leaves a notification that stays and a red line on
+ * the GM panel until a check passes. Another GM's check runs quietly since PRIM-04:
+ * the red line, no window, no notice (`quietHealthCheck`, at the end of this file).
  */
 export async function runHealthCheck() {
-    if (!isPrimaryGm()) return null;
+    if (!isPrimaryGm()) return quietHealthCheck();
     const report = await gmStoreHealth();
     setLastHealth(report);
     const decide = report?.rows?.some(r => r.id === "mastermindCleared");
@@ -3059,8 +3196,11 @@ export async function openCaseWindow() {
         title: game.i18n.localize("DRPG.Case.tile"),
         classes: ["drpg-panel", "drpg-window-case-copy"],
         // The age a fact row in the kit's body ink (components.css `.drpg-briefing-facts`), the health report's own words.
+        /* WHERE THE CASE COMES FROM (2.0 line T4, FORGE-01, 27.11.2026): a browser that opens empty - a new computer, or
+           The Forge, where the copy on the server can be impossible - is told its three sources, in a line of its own. */
         body: `<p class="drpg-briefing-facts" data-drpg-case-age>${esc(age)}</p>
-            <p class="drpg-briefing-facts" data-drpg-case-server>${esc(copyLine)}</p>`,
+            <p class="drpg-briefing-facts" data-drpg-case-server>${esc(copyLine)}</p>
+            <p class="drpg-help" data-drpg-case-sources>${esc(game.i18n.localize("DRPG.Case.copy.sources"))}</p>`,
         render: (event, dialog) => followWhileOpen(dialog, paintCase),
         footer: {
             primary: { action: "backup", label: game.i18n.localize("DRPG.Case.backup"), tooltip: tipText("DRPG.Tips.Gm.backUpTooltip") },
@@ -3084,6 +3224,8 @@ export async function openCaseWindow() {
 /** The server copy's state as the case window's line says it (E111): the refusal, or found or not. Names no file. */
 export function copyLineText(copy) {
     if (copy?.refused && copy.refused !== "notGm") return game.i18n.localize(`DRPG.Case.copy.refused.${copy.refused}`);
+    // The last write or read could not reach the server (FORGE-01): the host refused, a write failed, the folder would not list.
+    if (["host", "failed", "list"].includes(copy?.last)) return game.i18n.localize(`DRPG.Case.copy.refused.${copy.last}`);
     if (!copy?.found) return game.i18n.localize("DRPG.Case.row.copyNone");
     return plural("DRPG.Case.row.copyFound", { n: copy.count, who: copy.exportedBy ?? "?",
         when: copy.exportedAt ? localeFormat("dateTime", Date.parse(copy.exportedAt)) : "?" });
@@ -3221,8 +3363,14 @@ export function registerCaseHealth() {
         const marked = markUpgrade().then(() => markCaseSince()).then(() => settleTieStates());
         // The marks are the load's writes; the check's window waits for a GM, and the suite does not wait for it.
         marking = marked.catch(() => {});
-        marked.then(() => runHealthCheck()).catch(err => error("The case health check could not run", err));
+        // Marked as it starts, so a take-over from here on checks again and one before it waits for this (PRIM-04).
+        marked.then(() => {
+            checkedAtLoad = true;
+            return runHealthCheck();
+        }).catch(err => error("The case health check could not run", err));
     });
+    // This GM becomes the primary: the primary's whole check (2.0 line T2, PRIM-04; `healthOnPrimaryChange`, below).
+    Hooks.on("drpgPrimaryChanged", change => healthOnPrimaryChange(change)?.catch?.(err => error("The case health check could not run", err)));
     /* The upgrade day's clear is put to the primary whenever the record changes after
        that (the review's M1): the note, or a pick older than it, can arrive by merge from
        a GM who joins later, and the check at load has run by then. */
@@ -3236,7 +3384,9 @@ export function registerCaseHealth() {
        incomplete until the primary reloaded. While the last check found something
        missing, a change to a backed-up store's key checks again - quietly, no window -
        and the line goes once a check passes. A change that lands while one runs asks
-       for one more: a restore's stores arrive one flush at a time. */
+       for one more: a restore's stores arrive one flush at a time. On any GM since 2.0
+       (line T2, PRIM-04, 28.11.2026): a GM who is not the primary has the red line too
+       (`quietHealthCheck`), and a merge takes it down there the same way. */
     /* GATHERED, AND WITHOUT THE BYTES (1.2.122 line ITEMS; the audit's CASE-72). Every write of a backed-up store on the
        primary ran the whole check again while a row was missing - every scene's traces, every bullet, and a read and
        parse of every store's key for a byte count no red line reads. The changes of 0.75 s are one recheck now, and
@@ -3257,9 +3407,95 @@ export function registerCaseHealth() {
         }
     };
     Hooks.on("clientSettingChanged", key => {
-        if (!lastHealth?.missing || healthOpen || !isPrimaryGm()) return;
+        if (!lastHealth?.missing || healthOpen) return;
         if (!gmStoreHandles().some(h => h.spec.backup && key === `${MODULE_ID}.${h.spec.key}`)) return;
         if (rechecking) again = true;
         else if (!gathering) gathering = setTimeout(() => { gathering = null; void recheck(); }, RECHECK_GATHER_MS);
     });
 }
+
+/* ------------------ the check on a GM who is not the primary (2.0 line T2, PRIM-04) ------------------ */
+
+/*
+ * THE SECOND GM SEES THE RED LINE, AND THE GM WHO TAKES THE TABLE OVER GETS THE WINDOW (2.0 line T2, PRIM-04,
+ * 28.11.2026; F1-infra PRIM-04 and C11, TRIAGE-3: fix). Until 2.0 `runHealthCheck` returned at once on a GM who was not
+ * the primary: the check ran on the primary alone, at its load and after a restore. A second GM never saw the red line
+ * handbook 3 promises "while a check has found the case incomplete on this browser", and a GM who became the primary
+ * mid-session with an incomplete copy - whose copy decides from then on (the Key Remnant fee, the incident's cast) -
+ * never got the window. Now a GM who is not the primary checks quietly (`quietHealthCheck`): the report is kept for the
+ * panel's red line, with no window, no notice and no decision of the Mastermind, which stay the primary's (two GMs each
+ * putting Keep or Clear would decide the same record twice). And a GM who becomes the primary runs the primary's whole
+ * check (`healthOnPrimaryChange`, on gm-bridge.mjs's `drpgPrimaryChanged`): the window, Continue's notice, the decision.
+ * No notice of its own for the second GM: the red line is the sign, and line T4's reminder of an empty planner
+ * (FORGE-01) is not said twice. R9056, R9057.
+ */
+let checkedAtLoad = false;
+
+/** A GM's check that is not the primary's: the report kept for `caseWarning`, nothing opened, raised or decided. `health`
+    is the suite's (R9056); left out, this browser's report as `gmStoreHealth` reads it. */
+export async function quietHealthCheck({ health = gmStoreHealth } = {}) {
+    const report = await health();
+    setLastHealth(report);
+    return report;
+}
+
+/**
+ * The hook's step on `drpgPrimaryChanged` (`{ from, to }`, gm-bridge.mjs `notePrimary`): the primary's whole check when
+ * the role has just come to this GM (`to` is `me`), and nothing at the first reading on this browser (`from` null: its
+ * check at load follows and reads the role itself), for any other move, or before this browser's check at load has run
+ * (`loaded`: it has not, and when it does it is the primary's). Answers `run()`'s promise, or null. `me`, `loaded` and
+ * `run` are the suite's (R9057).
+ */
+export function healthOnPrimaryChange(change, { me = game.user?.id ?? null, loaded = checkedAtLoad, run = runHealthCheck } = {}) {
+    if (!change?.from || !change.to || change.to !== me || !loaded) return null;
+    return run();
+}
+
+/* =====================================================================================================================
+ * 2.0 LINE T3 (27-28.11.2026): the line's stores, in one block at the end of the definitions (LINE-T3.md section 4).
+ * ===================================================================================================================== */
+
+/**
+ * A CHANGE OF PHASE INTO OR OUT OF THE CLASS TRIAL, STEP BY STEP (2.0 line T3 TRIAL-08, 28.11.2026; the owner's adopted
+ * recommendation: "Zapis postępu kroków i dokończenie niewykonanych przy ready głównego"). clock.mjs `reconcilePhase` runs
+ * the trial's entry steps (the budget, the record's reset, the dead's microphones, the Key fee, the deaths nobody found,
+ * the hall) and its exit steps (the floor, the vote, the microphones, the sentence, the bodies, the school) on the browser
+ * that wrote the phase, and a page closed half way left the rest undone with no trace. A row per change, keyed by its
+ * stamp: `{ from, to, at, by, done, failed, started }` - written before the first step and after each one, the older
+ * rows dropped by the next change. The primary finishes what a row left (clock.mjs `finishPhaseSteps`). Synced, so the
+ * primary reads another GM's row; not backed up: it is worth the moments of one change. Cut by the reset's "clock"
+ * group with the phase it belongs to. No player copy and no old key.
+ */
+export const phaseStepStore = defineGmStore({
+    name: "phaseSteps", key: SETTINGS.gmPhaseSteps,
+    kind: "ledger", resetGroup: "clock", backup: false, sync: true
+});
+
+/**
+ * A REMNANT ERASED AT A CLEAN-UP (2.0 line T3 EXP-GM-10, 28.11.2026; the owner's adopted recommendation: "Ślad usunięcia
+ * (co, kiedy, w którym sprzątaniu) w oknie Investigation dla GM-ów"). cleanup.mjs `resolveEraseRoad` removes the trace's
+ * row and its token (remnants.mjs `removeRemnant`), and what it was stood on the clean-up's card alone. A row per erased
+ * trace, keyed by its id: `{ name, type, visibility, room, sceneId, chapter, day, timeOfDay, at, by, byName, attempt }` -
+ * the name as the GMs know it, where and when it lay, who cleaned and which attempt - written from the attempt's receipt
+ * (`receipt.erased`) right after the removal, and dropped when a Reroll puts the trace back under its id. Read by the
+ * Investigation window's Remnants tab (investigation.mjs `erasedRemnantsHtml`). Synced and backed up: the case's record.
+ * Cut by the reset's "remnants" group with the traces it was one of. No player copy and no old key.
+ */
+export const erasedRemnantStore = defineGmStore({
+    name: "erasedRemnants", key: SETTINGS.gmErasedRemnants,
+    kind: "ledger", resetGroup: "remnants", backup: true, sync: true
+});
+
+/**
+ * AN OWNER'S COPIES' ORIGINS (2.0 line T3 EXP-PL-17 with D2-30, 28.11.2026; the owner: "pochodzenie kopii nie może być
+ * czytelne w konsoli innych graczy"): `{ itemUuid: { kind, name?, gaveTo? } }` for the Truth Bullets on the characters
+ * this user owns, as a GM sent them - the `origin` field of each bullet's row in `bulletStore` - a stamp per bullet, taken
+ * by the offers' rule as `bulletRefCopy` is, and sent in the same addressed packet (truth-bullets.mjs `sendBulletRefsTo`).
+ * Read by truth-bullets.mjs `copyOriginOf`. No old key: the item flag of the first 2.0 build is lifted into the rows
+ * (`liftCopyOrigins`).
+ */
+export const copyOriginCopy = defineGmCopy({
+    name: "copyOrigins", key: SETTINGS.mineCopyOrigins, from: "bullets", resetGroup: "bullets", fallback: {},
+    combine: offersCombine
+});
+

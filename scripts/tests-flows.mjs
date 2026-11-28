@@ -254,9 +254,11 @@ export const FLOWS = Object.freeze([
     // the primary, 33 from an Assistant GM, 30 arms with none and says yes from p1's console. E18 C1 (19.10.2026): the
     // asker's reports that end the card (`ruling.expired`, `ruling.received`, a Dynamic action's too) - 33's A13 reads
     // the card written on p1's receipt and A17 the card p1's clock ended; 30-security's 4b2e (E18 fix e1-G2) forges both from
-    // p2's console against p1's open ask, and p1's own expiry ends it.
+    // p2's console against p1's open ask, and p1's own expiry ends it. 2.0 line T2, EXP-PL-12 (28.11.2026): the asker's Withdraw
+    // of an ask on a card, a Call's, a Dynamic action's or a statistic's (`ask.withdraw`) - 33's A27 drives p1's own, 30-security's
+    // 2.0 line T2 block p2's forged one against p1's open ask.
     { id: "hope-call", what: "A Hope Call that waits for the GM: the card, the ruling, the Hope charged",
-        entry: { bridge: ["call.approve", "call.yes", "ruling.expired", "ruling.received"] }, scenarios: ["40-flow", "30-security", "33-bridge-paths", "88-flow-length"], status: "covered", stage: "<=1.2.50" },
+        entry: { bridge: ["call.approve", "call.yes", "ruling.expired", "ruling.received", "ask.withdraw"] }, scenarios: ["40-flow", "30-security", "33-bridge-paths", "88-flow-length"], status: "covered", stage: "<=1.2.50" },
     // E12 C0 (11.10.2026): 66-rooms drives the shim's floors (S) and a scene of two floors (G). E12 C9 (11.10.2026): G
     // judges a level-only move - a lock on the floor above refused, the stairs charged as a door, a stairwell's floors
     // free - on the mover's browser; partial until the GM judges the arrival (C12) and the fog is drawn by floor (C10).
@@ -329,8 +331,10 @@ export const FLOWS = Object.freeze([
     // it was gm-rolls-total's, which 83's other phases keep.
     // E50 fix FG2 (30.10.2026; the end review's G7): 87-messenger-sound's part D plays the murder music on four accounts.
     // E128 (22.11.2026): a GM's ask for the opening's card, posted once by the primary (murder.openingCard), in 61 F9 and 97 T.
+    // 2.0 line T1 DAY-03 (27.11.2026): a second GM's lights read the room through the primary (eclipse.judge, gmOnly):
+    // 33-bridge-paths part T1-DAY-03 sends it from the Assistant GM and a player; tier 2 "T1 DAY-03 - ..." judges both.
     { id: "murder-incident", what: "The incident: the opening roll, the crisis actions, the betrayal, the park, the clean-up",
-        entry: { bridge: ["murder.openingResult", "murder.openingCard", "murder.crisis", "murder.betrayal", "murder.park", "murder.cleanup"], sockets: ["incident-store.mjs"] },
+        entry: { bridge: ["murder.openingResult", "murder.openingCard", "murder.crisis", "murder.betrayal", "murder.park", "murder.cleanup", "eclipse.judge"], sockets: ["incident-store.mjs"] },
         scenarios: ["10-murder", "11-killer-secrecy", "13-murder-signals", "19-standing-cast", "30-security", "60-ledger", "61-gmstore-case", "83-roll-integrity",
             "87-messenger-sound", "97-two-gms"],
         suite: ["tests-grid.mjs"], status: "covered", stage: "1.2.69" },
@@ -458,12 +462,26 @@ export const FLOWS = Object.freeze([
     // E128 (22.11.2026; OWNER-128-SECOND-GM): a second full GM's Fix voice is sent by the primary (`voice.reset`, gmOnly);
     // 97-two-gms S drives it from gm2.
     { id: "voice", what: "Voice rooms: who hears whom",
-        entry: { sockets: ["voice.mjs", "voice-client.mjs"], bridge: ["voice.reset"] }, scenarios: ["97-two-gms"], status: "planned", stage: "E58" }
+        entry: { sockets: ["voice.mjs", "voice-client.mjs"], bridge: ["voice.reset"] }, scenarios: ["97-two-gms"], status: "planned", stage: "E58" },
+    // 2.0 line T3 TRIAL-04 (27.11.2026): a second full GM's Reset the season, its plan run on the primary (`season.reset`, gmOnly);
+    // 58-case-two-gms TRIAL-04 drives it from gm2.
+    { id: "season-reset-second-gm", what: "A second full GM's Reset the season, carried out on the primary GM",
+        entry: { bridge: ["season.reset"] }, scenarios: ["58-case-two-gms"], status: "covered", stage: "1.2.130" },
+    // 2.0 line T3 INV-12 (27.11.2026): a player's Observe or Analyze whose resolve the primary never answered, told to the GMs on
+    // one card a roll (`resolve.lost`, quiet); 33-bridge-paths drives its legal road, 58-case-two-gms INV-12 the lost resolve.
+    { id: "resolve-lost", what: "An Observe or Analyze the primary GM did not answer, told to the GMs once a roll",
+        entry: { bridge: ["resolve.lost"] }, scenarios: ["33-bridge-paths", "58-case-two-gms"], status: "covered", stage: "1.2.130" },
+    // 2.0 line T5 (E135, D2-23 and D2-24, 27.11.2026): a GM writes a student's motives (`motive.set`, gmOnly), its player
+    // reports one done (`motive.report`), a GM passes or refuses it (`motive.rule`, gmOnly), all on the primary; the owner's
+    // copy goes to that player alone (motives.mjs's socket, `motives.mine`). 30-security forges each from a player, 33
+    // drives each legal road.
+    { id: "motives", what: "The players' motives: a GM writes a student's, its player reports one done, a GM passes or refuses it, and only its owner is sent them",
+        entry: { sockets: ["motives.mjs"], bridge: ["motive.set", "motive.report", "motive.rule"] }, scenarios: ["30-security", "33-bridge-paths"], status: "covered", stage: "1.2.130" }
 ]);
 
 export const FLOW_EXEMPT = Object.freeze({
-    "gm-bridge.mjs": "the bridge's own plumbing (gmReady, the Stage 4 invitation, the offers); its actions are claimed one by one",
-    "bridge-guards.mjs": "the answers to every request (ack, done, refused), heard for whichever flow asked (E31)",
+    "gm-bridge.mjs": "the bridge's own plumbing (gmReady, playerReady, the Stage 4 invitation, the offers); its actions are claimed one by one",
+    "bridge-guards.mjs": "the answers to every request (ack, done, refused) and an ask's state from the primary (2.0 line T2, EXP-PL-12), heard for whichever flow asked (E31)",
     "sync.mjs": "the world-state echo every flow rides on; 00-boot and 40-flow read it on every client"
 });
 

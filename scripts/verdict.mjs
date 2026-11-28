@@ -38,10 +38,11 @@ import { trialBlackenedIds, trialBlackenedActors, whenTrialReadable } from "./mu
 import { deferredOfferStore, verdictStore } from "./gm-stores.mjs";
 import { RECORD } from "./gm-store.mjs";
 import { judgedFor, flagsHeldNow } from "./sheet-audit.mjs";
-import { announce, whisperToGms, whisperToOwner, primaryGmId, log, warn, error, plural, listOf, esc } from "./utils.mjs";
+import { announce, whisperToGms, whisperToOwner, primaryGmId, isPrimaryGm, log, warn, error, plural, listOf, esc } from "./utils.mjs";
 import { deathRecordFor } from "./settings.mjs";
 import { trialProgress, setTrialProgress, executionLines, executeAtExit } from "./trial-progress.mjs";
 import { runSteps, stepsReport } from "./steps.mjs";
+import { wrongStepsHtml, wrongSkipsOf, skipField, skipsStep, skippedLines, goneVerdictHtml } from "./verdict-skips.mjs";
 // The kit's frame for the verdict's windows: the Final Trial's (E22 C3b), the ordinary verdict and the Blackened's rule
 // (E21 C4).
 import { drpgWindow, box, tipAttr } from "./ui-kit.mjs";
@@ -203,7 +204,7 @@ export async function openVerdictDialog() {
                 <select name="blackened">${blackenedOptions}</select></label>`}
             <p class="notes">${game.i18n.localize(known.length
                 ? "DRPG.Vote.verdictNoteKnown" : "DRPG.Vote.verdictNote")}</p>
-            ${tiedVote ? box("warning", `${
+            ${wrongStepsHtml()}${goneVerdictHtml()}${tiedVote ? box("warning", `${
                 game.i18n.localize("DRPG.Vote.tiedVerdictNote")}`) : ""}
         </form>`,
         /*
@@ -357,16 +358,16 @@ function read(dialog, correct, known, dead = new Set(), choices = []) {
             ui.notifications.warn(game.i18n.localize("DRPG.Vote.pickOneAccused"));
             return NONE_TICKED;
         }
-        return { correct, executedIds: chosen.executedIds, blackenedIds: blackenedIdList };
+        return { correct, executedIds: chosen.executedIds, blackenedIds: blackenedIdList, skip: wrongSkipsOf(f) };
     }
     const executed = String(f.executed?.value ?? "");
     if (executed && dead.has(executed)) {
         const name = game.actors.get(executed)?.name ?? executed;
         warn(`The verdict window named ${name}, who is dead, to execute - nobody is executed.`);
         ui.notifications.warn(game.i18n.format("DRPG.Vote.accusedDead", { names: name }));
-        return { correct, executedIds: [], blackenedIds: blackenedIdList };
+        return { correct, executedIds: [], blackenedIds: blackenedIdList, skip: wrongSkipsOf(f) };
     }
-    return { correct, executedIds: [executed].filter(Boolean), blackenedIds: blackenedIdList };
+    return { correct, executedIds: [executed].filter(Boolean), blackenedIds: blackenedIdList, skip: wrongSkipsOf(f) };
 }
 
 /**
@@ -447,6 +448,9 @@ export async function askBlackenedRule(unfound = []) {
  * (`verdictStopped`), and it closes the door to a second verdict here while the first write is on its way.
  */
 let verdictRunning = false;
+/** Whether a verdict is being given on this browser, and its latch closed (verdict-claim.mjs `claimVerdict`, in its step). */
+export const verdictRunningHere = () => verdictRunning;
+export const latchVerdictHere = () => { verdictRunning = true; };
 
 /**
  * ONE LOCK FOR BOTH VERDICTS (E41 C10b, 1.2.97; S17-28). What refuses a verdict, as the key of what the GM is told:
@@ -477,7 +481,7 @@ export function verdictRefusal() {
  * steps, and kept for a Finish in a GM store (`keepVerdictBlackened`).
  */
 export async function applyVerdict({
-    correct, executedIds, blackenedIds: named, executedId, blackenedId
+    correct, executedIds, blackenedIds: named, executedId, blackenedId, skip = []
 } = {}) {
     if (!game.user.isGM) return null;
 
@@ -508,7 +512,7 @@ export async function applyVerdict({
         const record = {
             stage: "applying", correct: Boolean(correct),
             executedIds: (executedIds ?? [executedId]).filter(id => id && game.actors.get(id)),
-            by: game.user.id, at: Date.now(), done: [], failed: []
+            by: game.user.id, at: Date.now(), done: [], failed: [], ...skipField(correct, skip) // the wrong verdict's steps left out (verdict-skips.mjs)
         };
         const blackenedIds = (named ?? [blackenedId]).filter(id => id && game.actors.get(id));
         await setTrialProgress({ verdictApplied: true, verdict: record });
@@ -553,9 +557,10 @@ async function keepVerdictBlackened(at, blackenedIds) {
  */
 const VERDICT_STEPS = {
     // "bets" (E72 C18): the Monocubs' Ghost Bets settled, after the overflow, on either verdict.
-    correct: ["sentence", "card", "levelUps", "overflow", "bets"],
+    // "motives" (2.0 line T5, D2-23): the motive Level Ups the GM gives after the class's (`verdictMotives`).
+    correct: ["sentence", "card", "levelUps", "motives", "overflow", "bets"],
     // "remind" (E72 C7): the Monocubs this case's death and this chapter's crime touched are told the verdict let the killer go.
-    wrong: ["sentence", "card", "offers", "despair", "rule", "remind", "overflow", "bets"]
+    wrong: ["sentence", "card", "offers", "motives", "despair", "rule", "remind", "overflow", "bets"]
 };
 /*
  * THE FINAL TRIAL'S EXECUTION AND PICK WAIT ON ITS SENTENCE (E42 fix FG1, 03.11.2026; the end review's C-m1). A Final
@@ -564,7 +569,7 @@ const VERDICT_STEPS = {
  * stands for the Finish, which writes the sentence first (tier 2 E42-T11).
  */
 const VERDICT_NEEDS = {
-    card: "sentence", levelUps: "sentence", offers: "sentence", rule: "sentence", remind: "card", bets: "card",
+    card: "sentence", levelUps: "sentence", offers: "sentence", rule: "sentence", remind: "card", bets: "card", motives: "sentence",
     finalExecution: "finalSentence", mastermind: "finalSentence", finalBets: "finalCard"
 };
 
@@ -589,7 +594,7 @@ const VERDICT_STEP_LABELS = {
     card: "DRPG.Vote.verdictSteps.card", levelUps: "DRPG.Vote.verdictSteps.levelUps",
     offers: "DRPG.Vote.verdictSteps.offers", despair: "DRPG.Vote.verdictSteps.despair",
     rule: "DRPG.Vote.verdictSteps.rule", remind: "DRPG.Vote.verdictSteps.remind", overflow: "DRPG.Vote.verdictSteps.overflow",
-    bets: "DRPG.Vote.verdictSteps.bets",
+    bets: "DRPG.Vote.verdictSteps.bets", motives: "DRPG.Vote.verdictSteps.motives",
     finalSentence: "DRPG.Vote.verdictSteps.finalSentence", finalCard: "DRPG.Vote.verdictSteps.finalCard",
     finalClose: "DRPG.Vote.verdictSteps.finalClose", finalExecution: "DRPG.Vote.verdictSteps.finalExecution",
     finalLevelUps: "DRPG.Vote.verdictSteps.finalLevelUps", finalBets: "DRPG.Vote.verdictSteps.finalBets", mastermind: "DRPG.Vote.verdictSteps.mastermind"
@@ -632,7 +637,7 @@ async function runVerdict(record, blackenedIds, final = null) {
         steps: verdictSteps(record).map(key => ({
             key, needs: VERDICT_NEEDS[key],
             // A step that answers false did not do its work (`verdictDespair`'s fill nobody wrote, E42 fix FG1): failed.
-            run: async () => ((await VERDICT_STEP[key](context)) === false ? false : undefined),
+            run: async () => (skipsStep(context.record, key) ? undefined : (await VERDICT_STEP[key](context)) === false ? false : undefined),
             after: key === "card" ? () => verdictExecutedNow(context) : null
         })),
         save: async (run, { end = false } = {}) => {
@@ -656,7 +661,7 @@ async function runVerdict(record, blackenedIds, final = null) {
         await whisperToGms(verdictSummaryContent(final ? finalSummary(final, report) : {
             title: "DRPG.Vote.verdictTitle",
             summary: game.i18n.localize(record.correct ? "DRPG.Vote.correctSummary" : "DRPG.Vote.wrongSummary"),
-            lines: report.lines,
+            lines: [...report.lines, ...skippedLines(record)],
             warning: report.warnings.join(" ")
         }));
     } catch (err) {
@@ -886,6 +891,15 @@ async function verdictLevelUps(context) {
 }
 
 /*
+ * THE MOTIVES' LEVEL UP (2.0 line T5, D2-23 and D2-24): after the class's, motives-ui.mjs `verdictMotivesStep` - who
+ * did every motive of the chapter takes one Level Up - handed this verdict's survivors and its Level Up road.
+ */
+async function verdictMotives(context) {
+    const { verdictMotivesStep } = await import("./motives-ui.mjs");
+    return verdictMotivesStep(context, { survivors: async () => (await verdictReading(context)).survivors, promptAdvancements, setTrialProgress });
+}
+
+/*
  * THE ROW IN FLIGHT (E42 C1c, 1.2.97; E42-05). "A GM gone between a row's Level Up and the write that records it
  * leaves that one row to be given again" (the comment above, since E10 fix r1-G1): the batch's `given` is written
  * after the row's offer or advance, so a tab closed between the two left a row given and not recorded, and a Finish
@@ -1035,7 +1049,7 @@ async function finalVerdictBets(context) {
 const VERDICT_STEP = {
     sentence: readSentence, card: verdictCard,
     levelUps: verdictLevelUps, offers: verdictOffers, despair: verdictDespair, rule: verdictRule, remind: remindOnWrongVerdict,
-    overflow: verdictOverflow, bets: settleBetsStep,
+    overflow: verdictOverflow, bets: settleBetsStep, motives: verdictMotives,
     finalSentence: finalVerdictSentence, finalCard: finalVerdictCard, finalClose: finalVerdictClose,
     finalExecution: finalVerdictExecution, finalLevelUps: finalVerdictLevelUps, finalBets: finalVerdictBets, mastermind: finalVerdictMastermind
 };
@@ -1089,15 +1103,13 @@ export function verdictRunner(progress = trialProgress()) {
 }
 
 /**
- * WHERE A FINISH OF THE VERDICT RUNS (E128, 22.11.2026; OWNER-128-SECOND-GM, line CORE's inventory row 6): "here" on the
- * verdict's runner (`verdictRunner`) or with no runner; "primary" on a second full GM when the runner is the primary GM -
- * the press is asked of the primary (`verdict.finish`), whose own Finish runs it, one browser and one latch as before;
- * "refuse" otherwise (the runner another GM who is connected, or an Assistant GM), told whom to ask. The arguments are the
- * suite's (R8732); this browser's otherwise.
+ * WHERE A FINISH OF THE VERDICT RUNS (E128; 2.0 line T3 TRIAL-03, PRIM-06, 27.11.2026): "claim" on every full GM - taken on
+ * the primary (verdict-claim.mjs `claimVerdict`), its steps run here, so their windows open on the GM who pressed; "here" on
+ * an Assistant GM that runs it or when none does; "refuse" on any other Assistant GM. The arguments are the suite's (R8732).
  */
-export function finishRoute({ runner, me = game.user?.id, primary = primaryGmId(), full = game.user?.role === CONST.USER_ROLES.GAMEMASTER } = {}) {
-    if (!runner || runner === me) return "here";
-    return runner === primary && full ? "primary" : "refuse";
+export function finishRoute({ runner, me = game.user?.id, full = game.user?.role === CONST.USER_ROLES.GAMEMASTER } = {}) {
+    if (full) return "claim";
+    return !runner || runner === me ? "here" : "refuse";
 }
 
 /**
@@ -1107,30 +1119,43 @@ export function finishRoute({ runner, me = game.user?.id, primary = primaryGmId(
  * (`whenTrialReadable`, `trialBlackenedIds`), only when the GMs' store holds none for this verdict -
  * never the world's record, which holds none.
  *
- * ON ONE GM ALONE (E10 fix r1-G1, 1.2.71; the round-1 goal verifier's S06-39, its doubt 2).
+ * ON ONE GM ALONE (E10 fix r1-G1, 1.2.71; the round-1 goal verifier's S06-39, its doubt 2; 2.0 line T3 TRIAL-03).
  * Every GM is offered Finish once a step failed or the verdict's GM left, and this browser's latch
- * (`verdictRunning`) is the only one: two GMs pressing it within one round trip both ran the steps
- * left - two cards, two class windows. One browser runs it now, whose latch holds two presses apart;
- * another GM is told whom to ask. Since fix r2-G2 that browser is the verdict's runner (`verdictRunner`):
- * its own GM while connected, otherwise the primary.
+ * (`verdictRunning`) held only this browser's presses: two GMs pressing it within one round trip both ran the steps
+ * left - two cards, two class windows. Since 1.2.130 a full GM's press takes the verdict on the primary first
+ * (`claimVerdict`: one write in the primary's one queue), and only the GM it grants runs the steps, on its own browser,
+ * whose latch then holds its own presses apart; the race of two presses is the primary's queue's. An Assistant GM runs
+ * a verdict it gave itself, and is told whom to ask otherwise (`finishRoute`).
  */
-export async function finishVerdict() {
+export async function finishVerdict({ say = (key, data = {}) => ui.notifications.warn(game.i18n.format(key, data)) } = {}) {
     if (!game.user.isGM) return null;
-    const progress = trialProgress();
+    let progress = trialProgress();
     const runner = verdictRunner(progress);
     const route = finishRoute({ runner });
-    if (route === "primary") {
-        const { bridgeRequest } = await import("./bridge-guards.mjs");
-        const res = await bridgeRequest("verdict.finish", {}, { settle: "reply", onPrimary: true });
-        return res.ok ? res.value ?? null : null;
-    }
     if (route === "refuse") {
-        ui.notifications.warn(game.i18n.format("DRPG.Vote.finishOtherGm", { name: game.users.get(runner)?.name ?? "?" }));
+        say("DRPG.Vote.finishOtherGm", { name: game.users.get(runner)?.name ?? "?" });
         return null;
     }
-    if (!verdictStopped(progress)) {
-        ui.notifications.warn(game.i18n.localize("DRPG.Vote.verdictAlreadyApplied"));
+    if (verdictRunning || progress?.verdict?.stage !== "applying") {
+        say("DRPG.Vote.verdictAlreadyApplied");
         return null;
+    }
+    // A verdict another GM is still giving, as this browser reads it, is theirs: said before anything is asked of the primary.
+    if (!verdictStopped(progress)) {
+        say("DRPG.Vote.finishTaken", { name: game.users.get(progress.verdict.by)?.name ?? "?" });
+        return null;
+    }
+    if (route === "claim") {
+        if (isPrimaryGm()) {
+            const { claimVerdict } = await import("./verdict-claim.mjs");
+            if (!(await claimVerdict(game.user, { say }))) return null;
+        } else {
+            const { bridgeRequest, tellRelayedRefusal } = await import("./bridge-guards.mjs");
+            const res = await bridgeRequest("verdict.finish", {}, { settle: "reply", onPrimary: true });
+            // The primary's reason, relayed (2.0 line T3 TRIAL-02): said here, and not counted as a grant.
+            if (!res.ok || tellRelayedRefusal(res.value) || res.value?.granted !== true) return null;
+        }
+        progress = trialProgress();
     }
     verdictRunning = true;
     try {

@@ -51,8 +51,8 @@
  */
 
 import { MODULE_ID, FLAGS, TIME_OF_DAY_LABELS, moduleVersion } from "./config.mjs";
-import { SETTINGS, getSetting, setSetting, deathRecord, seasonEpoch } from "./settings.mjs";
-import { log, error, esc, isPrimaryGm, plural, whisperToGms, gmReport, gmIds, forcedDeletion, MESSAGE_FLAG } from "./utils.mjs";
+import { SETTINGS, getSetting, setSetting, deathRecord, seasonEpoch, sameSeason } from "./settings.mjs";
+import { log, error, esc, isPrimaryGm, plural, whisperToGms, gmReport, gmIds, forcedDeletion, MESSAGE_FLAG, serverNow } from "./utils.mjs";
 import { ROOM_FLAG, ROOMS_MARKED_FLAG, hasBehaviours, playerRegionIds, roomDecided } from "./rooms.mjs";
 
 /**
@@ -1200,8 +1200,128 @@ const CLAUSES = [
             if (!isPrimaryGm()) return { notPrimary: true };      // a tile's write: the primary's, once a world
             return await hideBodyTiles(game.scenes ?? []);
         }
+    },
+    {
+        key: "morningLineToStore",
+        since: "1.2.130",
+        /*
+         * A GM'S MORNING DRAFT INTO THE GMS' LINE (2.0 line T2b, DAY-01, 28.11.2026). Until 1.2.130 the next morning's
+         * line was each GM's client setting `morningLineDraft`; it is the GMs' store `morningLine` now (gm-stores.mjs
+         * `morningLineStore`). This browser's draft goes into the store while the store holds no line, and the setting is
+         * emptied either way (`liftMorningDraft`). Not the primary's alone: a draft is on the browser that typed it, so the
+         * clause runs on whichever GM runs the pass, and the same lift runs on every GM once its stores have heard the
+         * others (gm-stores.mjs `openGmStores`). Idempotent: an empty draft does nothing. Reported when it moved or cleared one.
+         */
+        run: async () => liftMorningDraft()
+    },
+    {
+        key: "liftCopyOrigins",
+        since: "1.2.130",
+        /*
+         * HOW A COPY CAME TO ITS HOLDER, OUT OF WORLD DATA (2.0 line T3 EXP-PL-17 with D2-30, 28.11.2026). The first 2.0
+         * build wrote it as the item's `copyOrigin` flag, and every browser holds every item: a console read who had handed
+         * whom which Truth Bullet. Once, on the primary, after the GM stores' copies arrived, with the rules written on
+         * `liftCopyOrigins` (truth-bullets.mjs): the origin into the bullet's row weak and fill-only, off the item only
+         * once the row reads back holding one, then each owner's copy.
+         */
+        run: async () => {
+            const { liftCopyOrigins } = await import("./truth-bullets.mjs");
+            const report = await liftCopyOrigins();
+            return report && (report.notPrimary || report.lifted || report.dropped) ? report : null;
+        }
+    },
+    {
+        key: "oldMotiveGone",
+        since: "1.2.130",
+        /*
+         * THE OLD MOTIVE IS GONE (2.0 line T5, D2-24 #9: "znika"; corrected 27.11.2026 at the review of the five specs: it
+         * does NOT become a Monokuma Motive - the old one was a reason to kill, and a Monokuma Motive is always about the
+         * class working together). Once, on the primary: a world's old record (the setting `motive`, `{ text, consequence,
+         * timesOfDay, remaining, chapter, epoch, ... }`) in force this chapter and season is whispered to the GMs alone -
+         * what it said, its time left, its consequence - with the sentence that a Monokuma Motive is set by the Despair Call;
+         * no Monokuma Motive is made. Then the old key is written empty and read back before anything is reported (the
+         * `motiveTimer` clause's rule): a key that did not empty throws, and the next load tries again. A record of another
+         * chapter or season is cleared with no whisper. The `motiveTimer` clause above stays, for a world older than 1.1.37.
+         */
+        run: async () => {
+            if (!isPrimaryGm()) return { notPrimary: true };
+            const stored = getSetting(SETTINGS.motive) ?? {};
+            if (!stored || typeof stored !== "object" || !Object.keys(stored).length) return null;
+            const { getClock } = await import("./clock.mjs");
+            const fate = oldMotiveFate(stored, { chapter: getClock()?.chapter ?? null, epoch: seasonEpoch() });
+            await setSetting(SETTINGS.motive, {});
+            const check = getSetting(SETTINGS.motive) ?? {};
+            if (Object.keys(check).length) throw new Error("the old motive's key was not emptied");
+            if (fate.tell) {
+                const parts = [`<p>${esc(game.i18n.localize("DRPG.Motive.oldGone"))}</p>`, `<p>${esc(fate.text)}</p>`];
+                if (fate.timesOfDay) parts.push(`<p class="notes">${esc(plural("DRPG.Motive.oldLeft", { n: fate.remaining }))}</p>`);
+                if (fate.consequence) parts.push(`<p class="notes">${esc(game.i18n.format("DRPG.Motive.oldConsequence", { what: fate.consequence }))}</p>`);
+                parts.push(`<p class="notes">${esc(game.i18n.localize("DRPG.Motive.oldGoneNote"))}</p>`);
+                await whisperToGms(parts.join(""));
+            }
+            return { told: fate.tell, text: fate.tell ? fate.text : null };
+        }
     }
 ];
+
+/**
+ * What a GM's old morning draft does (pure; R9038): `draft` this browser's client setting, `held` the GMs' line the store
+ * holds. `{ write, clear }` - the text to write into the store (cut to 400, as the fields cut it) or null, and whether
+ * the setting is emptied. A draft goes in only while the store holds no line: a line held is the other GM's, or newer.
+ * A blank draft writes nothing and is emptied; an empty one is left as it is.
+ */
+export function morningDraftLift({ draft = "", held = "" } = {}) {
+    const text = String(draft ?? "");
+    if (!text) return { write: null, clear: false };
+    if (!text.trim() || String(held ?? "")) return { write: null, clear: true };
+    return { write: text.slice(0, 400), clear: true };
+}
+
+/**
+ * The clause `morningLineToStore`'s pass, and the same on every GM at its stores' hydration (2.0 line T2b, DAY-01): this
+ * browser's `morningLineDraft` into the GMs' line by `morningDraftLift`, read back from storage, and only then the
+ * setting emptied. Answers `{ lifted, kept }` when it moved or emptied one, else null; throws when a line
+ * written is not read back, so the draft stays and the next load tries again. The one reader of the client setting
+ * (R9037). GM only.
+ */
+export async function liftMorningDraft() {
+    if (!game.user?.isGM) return null;
+    let draft = "";
+    try { draft = String(game.settings.get(MODULE_ID, SETTINGS.morningLineDraft) ?? ""); } catch { return null; }
+    if (!draft) return null;
+    const [{ morningLineStore, morningLine }, { RECORD }] = await Promise.all([import("./gm-stores.mjs"), import("./gm-store.mjs")]);
+    if (await morningLineStore.whenHydrated() === "timedOut") {
+        throw new Error("the other GMs' copies of the next morning's line did not arrive; the next load tries again");
+    }
+    const { write, clear } = morningDraftLift({ draft, held: morningLine().text });
+    if (write !== null) {
+        /* At a real stamp, not weak: the store holds no line here, and an emptied line ("" written when a morning used it)
+           carries a real stamp that a weak write would sit under - read back as nothing, and thrown at every load. */
+        await morningLineStore.patch(RECORD, { text: write, by: game.user.id, at: serverNow() });
+        await morningLineStore.idle();
+        const back = morningLineStore.persisted(RECORD);
+        if (typeof back?.text !== "string" || !back.text) throw new Error("the next morning's line was not read back from the GMs' store; the draft stays");
+    }
+    if (clear) await game.settings.set(MODULE_ID, SETTINGS.morningLineDraft, "");
+    return clear ? { lifted: write !== null ? 1 : 0, kept: write === null ? 1 : 0 } : null;
+}
+
+/**
+ * WHAT BECOMES OF THE OLD MOTIVE (`oldMotiveGone`; tier 1 R9351): told to the GMs when it was in force - its words, in
+ * `clock`'s chapter and season (settings.mjs `sameSeason`, by the record's `epoch` or its stamp) - and only cleared
+ * otherwise. Pure: `{ tell, text, timesOfDay, remaining, consequence }`.
+ */
+export function oldMotiveFate(stored, { chapter = null, epoch = 0 } = {}) {
+    const text = String(stored?.text ?? "").trim();
+    const inForce = Boolean(text) && stored.chapter === chapter && sameSeason(stored, epoch);
+    return {
+        tell: inForce,
+        text,
+        timesOfDay: Number.isFinite(stored?.timesOfDay) ? stored.timesOfDay : null,
+        remaining: Math.max(0, Number(stored?.remaining) || 0),
+        consequence: String(stored?.consequence ?? "").trim()
+    };
+}
 
 /**
  * The updates `bodyTilesUnseen` writes (pure; tier 1 R5873): for each of `scenes`, the body tiles (`FLAGS.bodyOf`) whose
@@ -1701,6 +1821,13 @@ export async function migrate1_2_0({ force = false, quiet = false, wasInPlay = n
         ui.notifications.warn(game.i18n.localize("DRPG.Migrate.gmOnly"));
         return null;
     }
+    // The test build's gate (D2-13), before the stamp is read and before any clause: `force` does not pass it.
+    const gated = migrationGate();
+    if (gated) {
+        tellMigrationGate(gated);
+        log(`Migration: skipped (${gated}) - ${moduleVersion()} in the world "${game.world?.id}".`);
+        return { skipped: gated, to: moduleVersion(), clauses: {}, changed: 0 };
+    }
 
     const to = moduleVersion();
     const from = getSetting(SETTINGS.migratedVersion) || "";
@@ -1808,7 +1935,16 @@ let onLoad = null;
  * as safe, it is one race per clause.
  */
 export function runMigrationOnLoad() {
+    /* Every GM hears the test build's gate, not only the primary (D2-13): the warning is about the world, and a second
+       GM who loads it should know its data is not being lifted. The primary's pass meets the same gate in migrate1_2_0. */
+    const gated = migrationGate();
+    if (gated && game.user?.isGM) tellMigrationGate(gated);
     if (!isPrimaryGm()) return;
+    if (gated) {
+        // Neither the clauses nor the DA39 migration after them: the gate stands before both (D2-13).
+        onLoad = Promise.resolve({ skipped: gated, to: moduleVersion(), clauses: {}, changed: 0 });
+        return;
+    }
 
     // Read now, before the first clause - or anything else at `ready` - writes the
     // world: whether it was played before this load (S01-14).
@@ -1845,6 +1981,8 @@ export function migrationStatus() {
         stampedAt: from || null,
         installed: to,
         current: from === to,
+        // The test build's gate (D2-13): its reason while it holds the passes back, else null.
+        skipped: migrationGate(),
         // `pending` is the question the stamp alone cannot answer: a world can
         // be behind on the version and still have nothing owing.
         clauses: CLAUSES.map(c => ({
@@ -1853,4 +1991,37 @@ export function migrationStatus() {
             pending: !from || foundry.utils.isNewerVersion(c.since, from)
         }))
     };
+}
+
+/*
+ * THE TEST BUILD'S GATE (2.0 line T4, D2-13, 27.11.2026; the owner's decision D2-13 in docs/dev/v2/DECISIONS.md: "Wydania
+ * 1.9.x pomijają migracje i ostrzegają w świecie, którego nazwa nie zawiera \"qa\""). The 2.0 road ships test builds -
+ * 1.9.x, or any version with a pre-release suffix (`1.2.130-qa.1`) - that a GM could install over a campaign by mistake,
+ * and every clause above writes the campaign's world data in a shape a later build may not read back. So such a build lifts
+ * nothing in a world whose id or title does not contain "qa" (any case: `drpg-qa-forge-2` / "DRPG-QA-FORGE-2" pass), and
+ * says so to every GM once a load. A version that cannot be read ("?": no module.json) lifts nothing either, in any world:
+ * with no version there is nothing to stamp the pass with. One place, at the runner's entry (migrate1_2_0) and before the
+ * DA39 migration (runMigrationOnLoad): the clauses T2 and T5 append to `CLAUSES` pass through it like every other, and
+ * `force: true` does not open it (the decision names no way round; the owner's question in LINE-T4-REPORT.md). What else
+ * writes the world at `ready` outside `CLAUSES` is not a migration in the decision's sense and is not held here (listed in
+ * the report). A skipped pass writes nothing: no stamp, no clause.
+ */
+
+/** Whether this build may migrate this world's data: null, or why not ("testBuild", "noVersion"). Pure on its arguments. */
+export function migrationGate({ version = moduleVersion(), worldId = game.world?.id, worldTitle = game.world?.title } = {}) {
+    const v = String(version ?? "?").trim();
+    if (!v || v === "?") return "noVersion";
+    if (!/^1\.9\./.test(v) && !v.includes("-")) return null;
+    return /qa/i.test(`${worldId ?? ""} ${worldTitle ?? ""}`) ? null : "testBuild";
+}
+
+/** The gate's reason said once a load for a build and a world, to a GM, until closed (D2-13): the load's pass and every call by
+ *  hand after it say it once between them. */
+const gateTold = new Set();
+function tellMigrationGate(reason) {
+    const said = `${reason}|${moduleVersion()}|${game.world?.id}`;
+    if (gateTold.has(said) || !game.user?.isGM) return;
+    gateTold.add(said);
+    const key = reason === "noVersion" ? "DRPG.Migrate.noVersion" : "DRPG.Migrate.testBuild";
+    ui.notifications.warn(game.i18n.format(key, { version: moduleVersion() }), { permanent: true });
 }

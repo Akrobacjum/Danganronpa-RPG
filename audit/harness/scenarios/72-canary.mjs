@@ -207,6 +207,21 @@ export async function run({ gm, p1, p2, p3, check, phase, settle, canary, dump, 
     check("gm: a trace is revealed, named by the GM and copied onto Aiko's sheet under a name of its own",
         Boolean(foundTrace?.uuid) && foundTrace.hidden === false && foundTrace.named === true, JSON.stringify(foundTrace), { flow: "truth-bullets" });
 
+    /* HOW A COPY CAME TO ITS HOLDER IS ITS HOLDER'S (2.0 line T3 EXP-PL-17, then D2-30 of 28.11.2026: "pochodzenie kopii nie
+       może być czytelne w konsoli innych graczy"). A copy handed to Aiko by a student whose name is the marker, allowed on
+       the GM and on p1 (Aiko's player) alone: the scan at rest finds it nowhere on p2 or p3 - no flag, setting, packet or
+       store - and p1's own copy reads it (truth-bullets.mjs `copyOriginOf`, from `mineCopyOrigins`). Red at dcdfe4c: the
+       origin was the item's flag `copyOrigin`, which every browser holds. */
+    const giverName = canary.marker("bullet.copyOrigin", { allowed: ["gm", "p1"] });
+    const shared = await gm.eval(`const item = await game.drpg.createTruthBullet(game.actors.get("${IDS.aiko}"), { name: "72: a shared note",
+        playerText: "A note in a stranger's hand.", origin: { kind: "shared", name: "${giverName}" } });
+        return item?.uuid ?? null;`, { timeout: 60000 });
+    await settle(1200);
+    const ownOrigin = await p1.eval(`const TB = await import("${repoUrl}/scripts/truth-bullets.mjs"); const item = fromUuidSync(${JSON.stringify(shared ?? "")});
+        return typeof TB.copyOriginOf === "function" && item ? TB.copyOriginOf(item) : null;`);
+    check("p1: Aiko's copy shared by a student says who handed it, from p1's own copy of the GMs' row",
+        Boolean(shared) && ownOrigin?.kind === "shared" && ownOrigin.name === giverName, JSON.stringify({ shared, ownOrigin }), { flow: "truth-bullets" });
+
     phase("rest");
     await settle(1500);
     await canary.scan({ phase: "rest" });
@@ -613,14 +628,21 @@ export async function run({ gm, p1, p2, p3, check, phase, settle, canary, dump, 
        every browser does: its author is the GM, its module flags are those three, and nothing in it
        names Chie or p3, by id or by name. And p1, a bystander, cannot read it (E08+E28 C13): a roll
        the GM drew is read beside the GMs only where the draw's answer or a GM's dice packet says
-       (private-rolls.mjs `readableHere`), which is p3's browser and the victim's, not p1's. */
+       (private-rolls.mjs `readableHere`), which is p3's browser and the victim's, not p1's.
+       AND NOTHING SAYS IT WAS AN INCIDENT'S (2.0 line T1 D2-33, the owner's answer to the line's P13, 28.11.2026): a
+       crisis roll pays no Hope and no Despair (D2-09), and from cdbe1bb to 2bc9bd9 its message said so to every browser -
+       the GM's flag `incidentFree` and Daggerheart's `options.skips.resources`, both read true on p1 on 28.11.2026. The
+       GMs keep it now (private-rolls.mjs `rollPaidNothing`), and p1's copy holds neither: the same three flags, and each
+       roll's skips without `resources` (`skipped`, the skips' keys of each roll). */
     const drawnCopy = await p1.eval(`const m = game.messages.contents.filter(x => x.getFlag("${MOD}", "drawn")).at(-1) ?? null;
         const doc = m ? JSON.stringify(m.toObject()) : "";
         const terms = ["${IDS.chie}", "${IDS.p3}", game.actors.get("${IDS.chie}")?.name, game.users.get("${IDS.p3}")?.name].filter(Boolean);
         return { id: m?.id ?? null, author: m?.author?.id ?? null, flags: Object.keys(m?.flags?.["${MOD}"] ?? {}).sort(), named: terms.filter(t => doc.includes(t)),
-            readable: m ? m.isContentVisible : null };`);
-    check("p1: the GM's message of p3's drawn crisis roll is the GM's, holds three module flags, and names neither Chie nor p3",
+            readable: m ? m.isContentVisible : null,
+            skipped: (m?.rolls ?? []).map(r => Object.keys((typeof r === "string" ? JSON.parse(r) : r?.toJSON?.() ?? r)?.options?.skips ?? {}).sort()) };`);
+    check("p1: the GM's message of p3's drawn crisis roll is the GM's, holds three module flags, names neither Chie nor p3, and says nothing of the incident - no `incidentFree`, no skipped resource step (2.0 line T1 D2-33)",
         Boolean(drawnCopy.id) && drawnCopy.author === IDS.gm && JSON.stringify(drawnCopy.flags) === JSON.stringify(["drawn", "rollId", "supersededRoll"])
+            && drawnCopy.skipped.length > 0 && drawnCopy.skipped.every(keys => !keys.includes("resources"))
             && drawnCopy.named.length === 0, JSON.stringify(drawnCopy));
     check("p1: a bystander's browser cannot read the GM's message of p3's drawn crisis roll",
         Boolean(drawnCopy.id) && drawnCopy.readable === false, JSON.stringify(drawnCopy));

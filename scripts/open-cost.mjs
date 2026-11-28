@@ -45,17 +45,24 @@ export const WARM_IMPORTS = Object.freeze({
        reading of the theme, `isStainedGlass`, so it loads at boot too. */
     everyone: Object.freeze(["settings-window.mjs", "voice-panel.mjs", "notice-history-app.mjs", "frisk.mjs",
         "trial-modes.mjs", "trial-floor-ui.mjs", "trial-zones-ui.mjs",
-        "action-tail.mjs", "action-doors.mjs", "infiltrate-reroll.mjs"]),
+        "action-tail.mjs", "action-doors.mjs", "infiltrate-reroll.mjs",
+        /* A player's waiting card's Withdraw and its state, and the run of `ask.withdraw` on the primary (2.0 line T2,
+           EXP-PL-12, 28.11.2026): imports and functions, nothing run at load. */
+        "ask-withdraw.mjs"]),
     /* The GMs' own: Room setup's Passages tab and the Class Trial console's case schema and summary; and the room action
        editors of Room setup's Facilities tab and a project's window (facility-editor.mjs, the e93 line's E93 C2). */
     gm: Object.freeze(["passages-tab.mjs", "case-trial.mjs", "case-summary.mjs", "facility-editor.mjs",
         /* Echoes, read on the primary GM when a player asks it (E69 C7). */
-        "echoes-gm.mjs"])
+        "echoes-gm.mjs",
+        /* Monokuma's announcement, the GM panel's tile and game.drpg.announce (2.0 line T4, EXP-GM-08, 27.11.2026). */
+        "announce.mjs"])
 });
 
 /* Reached only by `import()` and left cold, each with its reason (R4200 reads that one is written). */
 export const NOT_WARMED = Object.freeze({
-    "patches.mjs": "module.mjs's ready hook imports it on every client already (watchSheetRenders), before this runs"
+    "patches.mjs": "module.mjs's ready hook imports it on every client already (watchSheetRenders), before this runs",
+    // 2.0 line T3 TRIAL-03 (27.11.2026): no window - a stopped verdict's claim on the primary, at a Finish's press.
+    "verdict-claim.mjs": "opens no window: the primary's claim of a stopped verdict at a Finish's press (verdict.mjs `finishVerdict`), a step of the trial's record"
 });
 
 /* How long after ready the first step waits: the boot's own work - the GM stores, the migration, the first canvas

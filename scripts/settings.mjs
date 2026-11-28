@@ -204,6 +204,8 @@ export const SETTINGS = {
     hudTicker: "hudTicker",
     /** The three messenger sounds, muted for this browser alone. */
     messengerSound: "messengerSound",
+    /** A player's notes for themselves, on this browser alone (2.0 line T2c, EXP-PL-09; messenger-app.mjs `privateNote`). */
+    privateNotes: "privateNotes",
     projectsCollapsed: "projectsCollapsed",
     /** How a player's Truth Bullets are grouped in the inventory: "chapter" or "room". */
     bulletSort: "bulletSort",
@@ -613,6 +615,12 @@ export const SETTINGS = {
      * clock until then, which every player's browser holds. Synced, not backed up; no player copy.
      */
     gmTakeBack: "gmTakeBack",
+    /**
+     * THE NEXT MORNING'S LINE, ONE FOR THE GMS (2.0 line T2b, DAY-01, 28.11.2026): a GM store (gm-stores.mjs
+     * `morningLineStore`), one record `{ text, by, at }` - the line the start-of-day board says, who wrote it last and
+     * when. Each GM's client setting `morningLineDraft` until then. Synced, not backed up; no player copy.
+     */
+    gmMorningLine: "gmMorningLine",
     /**
      * THE CLEANING TOOLS A CLEAN-UP USED (E32+E07 C12, 1.2.66; audit S05-38, D13): a GM store
      * (gm-stores.mjs `usedToolStore`), a row per killer `{ chapter, epoch, cleaning, victims }` -
@@ -1124,6 +1132,26 @@ export const SETTINGS = {
      */
     minePassages: "minePassages",
     /**
+     * A CHANGE OF PHASE INTO OR OUT OF THE CLASS TRIAL, STEP BY STEP (2.0 line T3 TRIAL-08, 28.11.2026): a GM store
+     * (gm-stores.mjs `phaseStepStore`), a row per change `{ from, to, at, by, done, failed, started }`, which the primary
+     * finishes when its writer's page was closed half way (clock.mjs `finishPhaseSteps`). Synced, not backed up; no
+     * player copy.
+     */
+    gmPhaseSteps: "gmPhaseSteps",
+    /**
+     * A REMNANT ERASED AT A CLEAN-UP (2.0 line T3 EXP-GM-10, 28.11.2026): a GM store (gm-stores.mjs `erasedRemnantStore`),
+     * a row per erased trace - what it was, where and when it lay, who cleaned and which attempt - for the Investigation
+     * window. Synced and backed up; no player copy.
+     */
+    gmErasedRemnants: "gmErasedRemnants",
+    /**
+     * HOW EACH OF A PLAYER'S OWN COPIES CAME TO THEM (2.0 line T3 EXP-PL-17 with D2-30, 28.11.2026): the player's copy of
+     * the `origin` of their bullets' rows (gm-stores.mjs `copyOriginCopy`, truth-bullets.mjs `copyOriginOf`), read by the
+     * sheet's Copies chip. The first 2.0 build wrote it as the item's flag `copyOrigin`, which every browser holds; the
+     * clause `liftCopyOrigins` takes that off the items.
+     */
+    mineCopyOrigins: "mineCopyOrigins",
+    /**
      * What the primary GM does with a player's token moved through a wall its character could not
      * pass (E79 C4, movement-audit.mjs): "log", a row in the Debug log (the default, the plan's AM-1),
      * or "sendBack", the token put back where it stood, its player told and the GMs warned.
@@ -1144,7 +1172,21 @@ export const SETTINGS = {
      * region fog entirely, for a table that would rather use Foundry's walls
      * and vision as they come.
      */
-    regionFog: "regionFog"
+    regionFog: "regionFog",
+    /**
+     * THE PLAYERS' MOTIVES (2.0 line T5, D2-23 and D2-24, 27.11.2026; scripts/motives.mjs). `monokumaMotive` is the
+     * Monokuma Motive's public part, every browser's by design - a goal the class works on together - and a hidden one's
+     * words are never written here (world-secrets.mjs, the rule `motives`): `{ id, hidden, text, penalty, timesOfDay,
+     * remaining, chapter, epoch, at, ... }` (rules.mjs `setMotive`). `gmMotives` is a GM store (gm-stores.mjs
+     * `motiveStore`): a row per student of their Personal and Relationship Motives, and the Monokuma Motive's hidden
+     * words and outcomes; `mineMotives` each player's copy of their own students' rows (`motiveCopy`). `motivesEnabled`
+     * is the switch (on by default, the line's question 8.7). The old `motive` above stays registered for its clause in
+     * migrate.mjs (`oldMotiveGone`) and its reset (motives.mjs `clearSeasonMotives`), and nothing else reads it.
+     */
+    monokumaMotive: "monokumaMotive",
+    gmMotives: "gmMotives",
+    mineMotives: "mineMotives",
+    motivesEnabled: "motivesEnabled"
 };
 
 /* Foundry's settings window: the module's row marked. Stands here, under the table, since E54 (W3): at the file's end it
@@ -1181,7 +1223,9 @@ const SEASON_SETTINGS = [
     SETTINGS.murderState, SETTINGS.sealedRooms, SETTINGS.restrictions, SETTINGS.projectMeta, SETTINGS.trialQueue,
     SETTINGS.trialProgress, SETTINGS.bodyFound, SETTINGS.bodiesFound, SETTINGS.discoveredRooms, SETTINGS.searchTokens,
     SETTINGS.motive, SETTINGS.killingGameRules, SETTINGS.pendingGather, SETTINGS.gmAssignments, SETTINGS.despairPools,
-    SETTINGS.overflow, SETTINGS.clock, SETTINGS.readyRound, SETTINGS.chapterEnd, SETTINGS.facilityClosed
+    SETTINGS.overflow, SETTINGS.clock, SETTINGS.readyRound, SETTINGS.chapterEnd, SETTINGS.facilityClosed,
+    // 2.0 line T5: the Monokuma Motive, cleared by the reset's group "motives" with the old `motive` (motives.mjs).
+    SETTINGS.monokumaMotive
 ];
 /*
  * The campaign's. The remembered exceptions and the scenes' roles, Room Setup's players' regions, the item tables' music
@@ -1208,7 +1252,9 @@ const TABLE_SETTINGS = [
     SETTINGS.foundryBefore, SETTINGS.foundryGivenBack, SETTINGS.musicEnabled, SETTINGS.sfxVary, SETTINGS.safeword,
     SETTINGS.migratedVersion, SETTINGS.levelUpsMigrated, SETTINGS.caseMark, SETTINGS.moveAudit, SETTINGS.foundryToolWindows, SETTINGS.isoTokenShield,
     SETTINGS.regionFog, SETTINGS.despairFromRolls, SETTINGS.lockRollDialog, SETTINGS.roomVisibility, SETTINGS.lockPlayerResources,
-    SETTINGS.friskForce, SETTINGS.trialVoicesFree, SETTINGS.balanceLog, SETTINGS.autoApproveTraits, SETTINGS.chargeMovement, SETTINGS.sequences, SETTINGS.legacyKeyRemnantPlan, SETTINGS.legacyPendingMurders, SETTINGS.legacyEclipseMoves
+    SETTINGS.friskForce, SETTINGS.trialVoicesFree, SETTINGS.balanceLog, SETTINGS.autoApproveTraits, SETTINGS.chargeMovement, SETTINGS.sequences, SETTINGS.legacyKeyRemnantPlan, SETTINGS.legacyPendingMurders, SETTINGS.legacyEclipseMoves,
+    // 2.0 line T5: whether the table plays with the players' motives (D2-24 #1, optional).
+    SETTINGS.motivesEnabled
 ];
 /** Every world setting the module registers, by its key -> "season", "campaign" or "table" (above). */
 export const WORLD_LIFETIMES = Object.freeze(Object.fromEntries([
@@ -1290,9 +1336,10 @@ export const DEFAULT_CLOCK = {
      */
     mood: null,
     /**
-     * THE GM'S MORNING LINE, or null (E94 C1): the draft (`morningLineDraft`, a client setting) folded in by the
-     * Night-to-Morning advance - or, since 13.11.2026, by the Morning Eclipse's start (eclipse.mjs `startEclipse`) - and
-     * shown on the start-of-day board; cleared by the next move of the clock after the morning (`dayStartPatch`).
+     * THE GM'S MORNING LINE, or null (E94 C1): the GMs' line (gm-stores.mjs `morningLineStore` since 1.2.130, 2.0 line T2b
+     * DAY-01; each GM's client setting `morningLineDraft` before) folded in by the Night-to-Morning advance - or, since
+     * 13.11.2026, by the Morning Eclipse's start (eclipse.mjs `startEclipse`) - and shown on the start-of-day board; cleared by the next move of the
+     * clock after the morning (`dayStartPatch`).
      */
     morningLine: null,
     /**
@@ -1866,9 +1913,10 @@ export function registerSettings() {
         default: true
     });
 
-    /* A GM's morning line for the next day (E94 C1; the plan's default: written in Edit campaign). Per browser and out of
-       the settings window: it stays on the GM's machine, in no world data, until the Night's advance folds it into the
-       clock's one write at the day's start (clock.mjs `advanceTimeOfDay`), and is emptied there. */
+    /* A GM's morning line for the next day as each GM's browser kept it from E94 C1 to 1.2.129. READ BY THE MIGRATION
+       ALONE since 1.2.130 (2.0 line T2b, DAY-01, 28.11.2026; R9037): the line is the GMs' store `morningLine` now
+       (gm-stores.mjs `morningLineStore`), and migrate.mjs `liftMorningDraft` moves a draft left here into it and empties
+       this. Registered for that read only; to be removed after 2.0. */
     game.settings.register(MODULE_ID, SETTINGS.morningLineDraft, {
         scope: "client",
         config: false,
@@ -1920,6 +1968,18 @@ export function registerSettings() {
         config: false,
         type: Boolean,
         default: true
+    });
+
+    /* A PLAYER'S OWN NOTES (2.0 line T2c, EXP-PL-09, 28.11.2026; messenger-app.mjs `privateNote`): the messenger's My notes
+       tab, kept in this browser alone - `client`, so in no world data, never sent over the socket or to a GM - one row a
+       world and user (`privateNoteKey`), so a second account or world on the same browser keeps its own. Out of the
+       settings window. Whether it should follow the player to another computer (a `user` setting, on the world's server,
+       which a GM with the world's data could read) is the owner's question (the LINE-T2c report); until then, here. */
+    game.settings.register(MODULE_ID, SETTINGS.privateNotes, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
     });
 
     game.settings.register(MODULE_ID, SETTINGS.uiScale, {
@@ -2528,6 +2588,13 @@ export function registerSettings() {
     });
     // What the last boundary would take back (E17 fix ci-2): no `onChange` - read when a GM ends an Eclipse or rewinds.
     game.settings.register(MODULE_ID, SETTINGS.gmTakeBack, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
+    });
+    // The next morning's line (2.0 line T2b, DAY-01): no `onChange` - read when a window draws it and when the day starts.
+    game.settings.register(MODULE_ID, SETTINGS.gmMorningLine, {
         scope: "client",
         config: false,
         type: Object,
@@ -3444,6 +3511,30 @@ export function registerSettings() {
         default: {},
         onChange: () => Hooks.callAll("drpgPassagesChanged")
     });
+    // A change of phase into or out of the trial, step by step (2.0 line T3 TRIAL-08): no `onChange` - read by the
+    // primary at its ready and when the GM who wrote the change leaves (clock.mjs `finishPhaseSteps`).
+    game.settings.register(MODULE_ID, SETTINGS.gmPhaseSteps, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
+    });
+    // A Remnant erased at a clean-up (2.0 line T3 EXP-GM-10): no `onChange` - the Investigation window watches the store.
+    game.settings.register(MODULE_ID, SETTINGS.gmErasedRemnants, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
+    });
+    // A player's copy of how each of their copies came to them (2.0 line T3 D2-30): a change redraws their open sheets'
+    // Copies chips (`drpgCopyOriginsChanged`, truth-bullets.mjs).
+    game.settings.register(MODULE_ID, SETTINGS.mineCopyOrigins, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {},
+        onChange: () => Hooks.callAll("drpgCopyOriginsChanged")
+    });
     // The world key before 1.2.64: read once by `liftEclipseMoves`, and empty after.
     game.settings.register(MODULE_ID, SETTINGS.legacyEclipseMoves, {
         scope: "world",
@@ -3547,6 +3638,38 @@ export function registerSettings() {
         // sheets. Redrawing the sheets alone was why the time of day changed in
         // the header while the Eclipse stayed light and tokens stayed visible.
         onChange: () => onWorldChange(SETTINGS.clock)
+    });
+
+    // The players' motives (2.0 line T5, D2-23; SETTINGS above): the Monokuma Motive's public part, the GMs' store, each
+    // owner's copy, the switch. The public part redraws what the clock's change redraws (the Event panel, the sheets).
+    game.settings.register(MODULE_ID, SETTINGS.monokumaMotive, {
+        scope: "world",
+        config: false,
+        type: Object,
+        default: {},
+        onChange: () => onWorldChange(SETTINGS.monokumaMotive)
+    });
+    game.settings.register(MODULE_ID, SETTINGS.gmMotives, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
+    });
+    game.settings.register(MODULE_ID, SETTINGS.mineMotives, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {},
+        onChange: () => import("./clock.mjs").then(m => m.refreshSheets()).catch(() => {})
+    });
+    game.settings.register(MODULE_ID, SETTINGS.motivesEnabled, {
+        name: "DRPG.Settings.motivesEnabled.name",
+        hint: "DRPG.Settings.motivesEnabled.hint",
+        scope: "world",
+        config: false,
+        type: Boolean,
+        default: true,
+        onChange: () => import("./clock.mjs").then(m => m.refreshSheets()).catch(() => {})
     });
 }
 
@@ -4089,6 +4212,19 @@ export async function eclipseInFlight(actorId, waiting, clock = null) {
         else if (now?.eclipse === id) inFlight.delete(actorId);
     }
 }
+
+/*
+ * THE TIME OF DAY THE LIGHTS OPEN IN (2.0 line T1 D2-28). Since the lights wait for an opening's result before the clock
+ * (eclipse.mjs `judgePendingMurders`), a murder the lights open is rolled while the clock still reads the Eclipse; the
+ * time of day it opens in is the one the lights move to - the incoming one, or the same one when the GM ends the Eclipse
+ * without advancing (boundary.mjs "endOnly") - and murder-rules.mjs `atNight` reads it here. Held by `endEclipseNow` for
+ * the length of its judgement on the GM that judges; null otherwise.
+ */
+let lightsOpenIn = null;
+/** The time of day the lights being judged on this browser move to, or null when none are. */
+export function lightsTimeOfDay() { return lightsOpenIn; }
+/** Set (or, with null, clear) the time of day the lights move to; eclipse.mjs `endEclipseNow` alone. */
+export function holdLightsTimeOfDay(timeOfDay) { lightsOpenIn = timeOfDay ?? null; }
 
 /** The time of day a running (or about-to-run) Eclipse leads into. */
 export function incomingTimeOfDay(clock = getClock()) {

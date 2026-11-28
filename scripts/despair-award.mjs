@@ -78,6 +78,16 @@ async function onChatMessage(message) {
             return;
         }
 
+        /* AN INCIDENT'S OPENING AND ITS CRISIS ROLLS FEED NO DESPAIR (2.0 line T1 EXP-PL-03; the owner's D2-09: "Rzuty w
+           incydencie nie daja Despair ani Hope", narrowed by D2-11 to the opening and the crisis rolls). The GM that threw or
+           drew the roll decided it from the incident it holds (`rollPaysResources`) and told it with the roll's subject,
+           which the award has waited for above (`resolveActor`): the GMs' memory, never the message (`incidentRollExempt`,
+           D2-33). */
+        if (await incidentRollExempt(message)) {
+            debug("An incident's opening or crisis roll: no Despair.");
+            return;
+        }
+
         /*
          * NO CRIT HOPE IS PAID HERE, AND THAT IS THE FIX FOR A DOUBLE PAYMENT.
          *
@@ -105,6 +115,38 @@ async function onChatMessage(message) {
     } catch (err) {
         error("Could not award Despair from a roll", err);
     }
+}
+
+/**
+ * WHETHER A ROLL PAYS ITS RESOURCES (2.0 line T1 EXP-PL-03; the owner's D2-09 and D2-11): the Hope Daggerheart's step adds,
+ * a critical's, and the Despair a Despair result feeds. Not the opening roll of an incident waiting on it (`murderOpening`
+ * at `openingRoll`, by the side that rolls it: a direct murder's killer, a trap's victim) and not a crisis action's roll
+ * in the fight (`crisis` at `incident`, by a character of its cast); every other roll pays as before - the same keys with
+ * no incident running, and a bystander's ordinary roll during one (D2-11). `key` is the action the GM drew or threw the
+ * roll for (roll-draw.mjs, action-pipeline.mjs), and `state` the incident the GM holds - never a packet's word. Pure
+ * (R8926).
+ */
+export function rollPaysResources({ key = null, state = null, actorId = null } = {}) {
+    if (!state?.active || !actorId) return true;
+    if (key === "murderOpening") return !(state.stage === "openingRoll" && (state.indirect ? state.victimId : state.killerId) === actorId);
+    if (key === "crisis") return !(state.stage === "incident" && [state.killerId, state.victimId, state.thirdId].includes(actorId));
+    return true;
+}
+
+/**
+ * Whether `message` is the roll of an incident's opening or crisis that paid nothing (`rollPaysResources` on the GM that threw
+ * or drew it), as this GM knows it: kept with the roll's subject (private-rolls.mjs `rollPaidNothing`), or the record of a
+ * roll the GM drew (roll-draw.mjs `noResources`, which outlives a reload). Never read off the message: from cdbe1bb to
+ * 2bc9bd9 a flag there (`incidentFree`) told every browser that the roll was an incident's (2.0 line T1 D2-33, the owner's
+ * answer to P13; world-secrets.mjs holds the flag and the skip off every message). Imported when asked: private-rolls.mjs
+ * imports this file (R161).
+ */
+export async function incidentRollExempt(message) {
+    if (!message) return false;
+    const { rollPaidNothing } = await import("./private-rolls.mjs");
+    if (rollPaidNothing(message)) return true;
+    const { drawnRecordOf } = await import("./roll-draw.mjs");
+    return drawnRecordOf(message)?.noResources === true;
 }
 
 /**

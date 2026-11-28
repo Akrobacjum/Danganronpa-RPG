@@ -7295,6 +7295,273 @@ export async function run({ gm, p1, p2, p3, check, note, phase, settle, permissi
             && fz.counts.refused > fz.counts.tablePackets / 2 && fz.refusalsLogged > 0 && fz.answered.every(a => a.startsWith("note.save ")),
         fzEvidence);
 
+    // 2.0 line T5 (E135, D2-23 and D2-24, 27.11.2026): the motives' three requests, forged from p1's console.
+    /* A PLAYER WRITES NO MOTIVE, RULES ON NONE, AND REPORTS NONE OF ANOTHER'S STUDENT. From p1's console, as a console
+       reaches the bridge: `motive.set` for its own Aiko (gmOnly), `motive.rule` passing Aiko's (gmOnly) and `motive.report`
+       for p2's Botan (owns). Read on the GM: the store `motives` before and after, and the refusal each was told and
+       logged. 33-bridge-paths drives the legal roads. */
+    phase("2.0 line T5: the motives' requests forged from a player");
+    const MOTIVES_READ = `const { motiveStore } = await import("${repoUrl}/scripts/gm-stores.mjs"); await motiveStore.whenHydrated(); return motiveStore.entries();`;
+    const motiveForge = async (action, fields, id) => {
+        await gm.eval(`(await import("${repoUrl}/scripts/utils.mjs")).clearSessionFailures(); return true;`);
+        const before = await gm.eval(MOTIVES_READ);
+        await p1.eval(`
+            if (!globalThis.__motiveTold) {
+                globalThis.__motiveTold = [];
+                game.socket.on("${SOCKET}", payload => {
+                    if (payload?.action === "bridge.refused" || payload?.action === "bridge.done") globalThis.__motiveTold.push([payload.requestId ?? null, payload.action, payload.reason ?? null]);
+                });
+            }
+            globalThis.__motiveTold.length = 0;
+            game.socket.emit("${SOCKET}", { action: "${action}", userId: game.user.id, requestId: "${id}", ...${JSON.stringify(fields)} },
+                { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) });
+            return true;`);
+        await settle(1200);
+        const after = await gm.eval(MOTIVES_READ);
+        const told = await p1.eval(`return globalThis.__motiveTold.filter(t => t[0] === "${id}");`);
+        const logged = await gm.eval(`return (await import("${repoUrl}/scripts/utils.mjs")).sessionFailures()
+            .filter(e => e.message.includes('Refused a "${action}"')).map(e => e.message);`);
+        return { told, logged, unchanged: JSON.stringify(before) === JSON.stringify(after) };
+    };
+    const motiveSet = await motiveForge("motive.set", { actorId: ids.aiko, kind: "personal", text: "S30 a motive I wrote myself", withActorId: null }, "SECMOTIVESET");
+    const motiveRule = await motiveForge("motive.rule", { actorId: ids.aiko, kind: "personal", pass: true, reason: "" }, "SECMOTIVERULE");
+    const motiveReport = await motiveForge("motive.report", { actorId: ids.botan, kind: "personal", text: "S30 Botan did it" }, "SECMOTIVEREPORT");
+    const motiveRefused = sent => sent.unchanged && sent.told.length === 1 && sent.told[0][1] === "bridge.refused" && sent.logged.length >= 1;
+    check("SECURITY: a player's console cannot write a motive, pass one or report another player's student's - each refused, told and logged, the GMs' store unchanged (2.0 line T5)",
+        motiveRefused(motiveSet) && motiveRefused(motiveRule) && motiveRefused(motiveReport)
+            && motiveSet.logged.some(r => /only a GM writes a motive/.test(r)) && motiveRule.logged.some(r => /only a GM rules on a motive/.test(r))
+            && motiveReport.logged.some(r => /sender does not own/.test(r)),
+        JSON.stringify({ motiveSet, motiveRule, motiveReport }), { flow: "motives" });
+
     // summary of what server refused
     check("SECURITY: server logged permission denials for player writes", (permissionDenials ?? []).length >= 2, JSON.stringify((permissionDenials||[]).slice(0,8)));
+
+    // 2.0 line T2
+    /* CALLS-01 (27.11.2026): the primary's word that another GM took over a card (`card.takenOver`, GM -> GM) closes the
+       windows of that GM's claim on the card and marks the claim lost (card-takeover.mjs `onCardTakenOver`). It is taken
+       only from the primary, by Foundry's sender. The GM's own claim runs on a card with its window open (a kit window
+       drawn as a person would see it, `__dialogWindows`); p1's console sends the GM the packet naming that card and itself
+       as the taker. Read on the GM: the window still open, the claim not lost, and no notice naming p1 as the taker. Then
+       the window is closed by hand and the claim ends as a backed-out one. */
+    phase("a forged take-over of a GM's card", { flow: "card-claim" });
+    const TK_TITLE = "S30 T2 CALLS-01 window";
+    const tkOpen = `return [...foundry.applications.instances.values()].some(a => a.rendered && a.title === ${JSON.stringify(TK_TITLE)});`;
+    const tkCard = await gm.eval(`const A = await import("${repoUrl}/scripts/bridge-asks.mjs");
+        const { drpgWindow } = await import("${repoUrl}/scripts/ui-kit.mjs");
+        const m = await ChatMessage.create({ content: "<p>S30 T2 CALLS-01</p>", whisper: [game.user.id] });
+        globalThis.__t2TkWas = globalThis.__dialogWindows;
+        globalThis.__dialogWindows = true;
+        globalThis.__t2Tk = A.claimCard(m, () => drpgWindow({ title: ${JSON.stringify(TK_TITLE)}, body: "<p>S30</p>",
+            footer: { primary: { action: "ok", label: "OK" }, close: { role: "cancel", action: "cancel", callback: () => null } }, rejectClose: false }).then(() => null));
+        const end = Date.now() + 5000;
+        while (Date.now() < end && ![...foundry.applications.instances.values()].some(a => a.rendered && a.title === ${JSON.stringify(TK_TITLE)})) await new Promise(r => setTimeout(r, 50));
+        return m.id;`, { timeout: 30000 });
+    const tkBefore = { open: await gm.eval(tkOpen) };
+    const tkTold = await gm.eval(`return game.i18n.format("DRPG.Bridge.claimTakenOver", { gm: game.users.get("${p1.userId}")?.name ?? "?" });`);
+    const tkNotices = `return [...document.querySelectorAll(".drpg-popup")].filter(n => n.textContent.includes(${JSON.stringify(tkTold)})).length;`;
+    tkBefore.told = await gm.eval(tkNotices);
+    await p1.eval(`game.socket.emit("${SOCKET}", { action: "card.takenOver", messageId: "${tkCard}", userId: "${IDS.gm}", by: game.user.id },
+        { recipients: ["${IDS.gm}"] }); return true;`);
+    await settle(1200);
+    const tkAfter = { open: await gm.eval(tkOpen), told: await gm.eval(tkNotices),
+        lost: await gm.eval(`const K = await import("${repoUrl}/scripts/card-takeover.mjs"); return K.claimLostHere("${tkCard}");`) };
+    await gm.eval(`for (const a of [...foundry.applications.instances.values()]) if (a.title === ${JSON.stringify(TK_TITLE)}) await a.close();
+        await globalThis.__t2Tk; globalThis.__dialogWindows = globalThis.__t2TkWas; delete globalThis.__t2Tk; delete globalThis.__t2TkWas;
+        await game.messages.get("${tkCard}")?.delete(); return true;`, { timeout: 30000 });
+    await settle(400);
+    check("SECURITY: a player's console's card.takenOver closes no GM's window of a card and ends no claim - taken only from the primary GM by Foundry's sender (2.0 line T2, CALLS-01)",
+        Boolean(tkCard) && tkBefore.open === true && tkBefore.told === 0 && tkAfter.open === true && tkAfter.lost === false && tkAfter.told === 0,
+        JSON.stringify({ tkCard, tkBefore, tkAfter }), { flow: "card-claim" });
+
+    // 2.0 line T2
+    /* EXP-PL-12 (28.11.2026): `ask.withdraw` names an ask by its id (`rid`), a claim: the primary ends only an ask it holds
+       on a card for the sender (bridge-guards.mjs `guardAskWithdraw`, ask-withdraw.mjs `askToWithdraw`). p1 asks for a
+       Dynamic Action's difficulty on Aiko as an honest browser does (`dynamic.difficulty`, its card up in p1's thread); p2's
+       console, as Foundry names p2, sends `ask.withdraw` naming p1's ask. Read on the GM: whether the card ended, whether the
+       ask is still held for p1, and the refusals logged. Then the control: p1's own withdrawal ends the card. The card is
+       deleted after. */
+    phase("a forged withdrawal of another player's ask", { flow: "hope-call" });
+    await gm.eval(`(await import("${repoUrl}/scripts/utils.mjs")).clearSessionFailures(); return true;`);
+    const WD_RID = "SECT2ASKOFP10001";
+    await p1.eval(`game.socket.emit("${SOCKET}", { action: "dynamic.difficulty", userId: game.user.id, requestId: "${WD_RID}",
+            description: "SEC T2 EXP-PL-12", actorName: "Aiko", room: null, actorId: "${ids.aiko}" },
+        { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) });
+        return true;`);
+    await settle(1500);
+    const wdRead = `const { cardFlag } = await import("${repoUrl}/scripts/secret.mjs");
+        const C = await import("${repoUrl}/scripts/call-gm.mjs");
+        const card = game.messages.contents.find(m => cardFlag(m, "rid")?.id === "${WD_RID}") ?? null;
+        return card ? { id: card.id, settled: Boolean(cardFlag(card, "settled")), held: Boolean(C.heldAskOf("${WD_RID}", "${IDS.p1}")) } : null;`;
+    const wdCard = await gm.eval(wdRead);
+    if (wdCard) {
+        await p2.eval(`game.socket.emit("${SOCKET}", { action: "ask.withdraw", userId: game.user.id, rid: "${WD_RID}" },
+            { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) }); return true;`);
+        await settle(1200);
+    }
+    const wdForged = wdCard ? { ...(await gm.eval(wdRead)), logged: await gm.eval(`return (await import("${repoUrl}/scripts/utils.mjs")).sessionFailures()
+        .filter(e => /Refused a "ask\\.withdraw"/.test(e.message)).map(e => [e.message, e.count]);`) } : null;
+    if (wdCard) {
+        await p1.eval(`game.socket.emit("${SOCKET}", { action: "ask.withdraw", userId: game.user.id, rid: "${WD_RID}" },
+            { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) }); return true;`);
+        await settle(1200);
+    }
+    const wdOwn = wdCard ? await gm.eval(wdRead) : null;
+    if (wdCard) await gm.eval(`await game.messages.get("${wdCard.id}")?.delete(); return true;`);
+    await settle(400);
+    check("SECURITY: p2's console's ask.withdraw naming p1's ask ends no card and drops no ask - refused in the GM's log; p1's own ends the card (2.0 line T2, EXP-PL-12)",
+        Boolean(wdCard) && wdCard.settled === false && wdCard.held === true
+            && wdForged?.settled === false && wdForged.held === true
+            && wdForged.logged.some(([m]) => /"ask\.withdraw".*holds no ask of the sender/.test(m))
+            && wdOwn?.settled === true && wdOwn.held === false,
+        JSON.stringify({ wdCard, wdForged, wdOwn }), { flow: "hope-call" });
+
+    // 2.0 line T2
+    /* CALLS-04 (28.11.2026): a player's browser that has loaded sends the GMs `bridge.playerReady`, and the primary ends every
+       ask it holds for that sender (ask-withdraw.mjs `askerReloadedOnPrimary`). The packet carries no field: whose asks end is
+       Foundry's sender. p1 asks for a Dynamic Action's difficulty on Aiko as an honest browser does; p2's console sends
+       `bridge.playerReady` with a `userId` naming p1. Read on the GM: whether p1's card ended and whether the ask is still held.
+       Then the control: p1's own packet, as its page sends it at a load, ends the card with the reload's line. Deleted after. */
+    phase("a forged reload of another player's page", { flow: "hope-call" });
+    const RL_RID = "SECT2RELOADP1001";
+    await p1.eval(`game.socket.emit("${SOCKET}", { action: "dynamic.difficulty", userId: game.user.id, requestId: "${RL_RID}",
+            description: "SEC T2 CALLS-04", actorName: "Aiko", room: null, actorId: "${ids.aiko}" },
+        { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) });
+        return true;`);
+    await settle(1500);
+    const rlRead = `const { cardFlag, contentOf } = await import("${repoUrl}/scripts/secret.mjs");
+        const C = await import("${repoUrl}/scripts/call-gm.mjs");
+        const card = game.messages.contents.find(m => cardFlag(m, "rid")?.id === "${RL_RID}") ?? null;
+        return card ? { id: card.id, settled: Boolean(cardFlag(card, "settled")), held: Boolean(C.heldAskOf("${RL_RID}", "${IDS.p1}")),
+            lines: [...contentOf(card).matchAll(/data-drpg-line="([^"]+)"/g)].map(m => m[1]) } : null;`;
+    const rlCard = await gm.eval(rlRead);
+    if (rlCard) {
+        await p2.eval(`game.socket.emit("${SOCKET}", { action: "bridge.playerReady", userId: "${IDS.p1}" },
+            { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) }); return true;`);
+        await settle(1200);
+    }
+    const rlForged = rlCard ? await gm.eval(rlRead) : null;
+    if (rlCard) {
+        await p1.eval(`(await import("${repoUrl}/scripts/gm-bridge.mjs")).tellGmsPlayerReady(); return true;`);
+        await settle(1500);
+    }
+    const rlOwn = rlCard ? await gm.eval(rlRead) : null;
+    if (rlCard) await gm.eval(`await game.messages.get("${rlCard.id}")?.delete(); return true;`);
+    await settle(400);
+    check("SECURITY: p2's console's bridge.playerReady naming p1 ends none of p1's asks - whose asks end is Foundry's sender; p1's own ends its card with the reload's line (2.0 line T2, CALLS-04)",
+        Boolean(rlCard) && rlCard.settled === false && rlCard.held === true
+            && rlForged?.settled === false && rlForged.held === true
+            && rlOwn?.settled === true && rlOwn.held === false && rlOwn.lines.includes("DRPG.Bridge.settledReloaded"),
+        JSON.stringify({ rlCard, rlForged, rlOwn }), { flow: "hope-call" });
+
+    // 2.0 line T2
+    /* EXP-PL-12, FIX-G3 SEC-T2-01 of line T2's end review (28.11.2026): the forged withdrawal above names p2's own id in
+       its `userId`, so it showed that another player's `rid` ends nothing, never that a payload field naming the victim is
+       not read. Here p2's console sends `ask.withdraw` with `userId` naming p1 as well as p1's `rid`: whose ask a withdrawal
+       ends is Foundry's sender (bridge-guards.mjs `guardAskWithdraw`, bridge-runs-acts.mjs `handleAskWithdraw` read
+       `sender.id`; the row's `sanitize: pick({ rid })` keeps no `userId`). Read on the GM: the card still open, the ask
+       still held for p1, the refusal logged. Then p1's own withdrawal ends the card. Deleted after. */
+    phase("a forged withdrawal naming the victim's user", { flow: "hope-call" });
+    await gm.eval(`(await import("${repoUrl}/scripts/utils.mjs")).clearSessionFailures(); return true;`);
+    const WV_RID = "SECT2ASKOFP10002";
+    await p1.eval(`game.socket.emit("${SOCKET}", { action: "dynamic.difficulty", userId: game.user.id, requestId: "${WV_RID}",
+            description: "SEC T2 SEC-T2-01", actorName: "Aiko", room: null, actorId: "${ids.aiko}" },
+        { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) });
+        return true;`);
+    await settle(1500);
+    const wvRead = `const { cardFlag } = await import("${repoUrl}/scripts/secret.mjs");
+        const C = await import("${repoUrl}/scripts/call-gm.mjs");
+        const card = game.messages.contents.find(m => cardFlag(m, "rid")?.id === "${WV_RID}") ?? null;
+        return card ? { id: card.id, settled: Boolean(cardFlag(card, "settled")), held: Boolean(C.heldAskOf("${WV_RID}", "${IDS.p1}")) } : null;`;
+    const wvCard = await gm.eval(wvRead);
+    if (wvCard) {
+        await p2.eval(`game.socket.emit("${SOCKET}", { action: "ask.withdraw", userId: "${IDS.p1}", rid: "${WV_RID}" },
+            { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) }); return true;`);
+        await settle(1200);
+    }
+    const wvForged = wvCard ? { ...(await gm.eval(wvRead)), logged: await gm.eval(`return (await import("${repoUrl}/scripts/utils.mjs")).sessionFailures()
+        .filter(e => /Refused a "ask\\.withdraw"/.test(e.message)).map(e => [e.message, e.count]);`) } : null;
+    if (wvCard) {
+        await p1.eval(`game.socket.emit("${SOCKET}", { action: "ask.withdraw", userId: game.user.id, rid: "${WV_RID}" },
+            { recipients: game.users.filter(u => u.isGM && u.active).map(u => u.id) }); return true;`);
+        await settle(1200);
+    }
+    const wvOwn = wvCard ? await gm.eval(wvRead) : null;
+    if (wvCard) await gm.eval(`await game.messages.get("${wvCard.id}")?.delete(); return true;`);
+    await settle(400);
+    check("SECURITY: p2's console's ask.withdraw whose userId names p1, with p1's ask, ends no card and drops no ask - whose ask ends is Foundry's sender, never a payload field; p1's own ends the card (2.0 line T2, EXP-PL-12, SEC-T2-01)",
+        Boolean(wvCard) && wvCard.settled === false && wvCard.held === true
+            && wvForged?.settled === false && wvForged.held === true
+            && wvForged.logged.some(([m]) => /"ask\.withdraw".*holds no ask of the sender/.test(m))
+            && wvOwn?.settled === true && wvOwn.held === false,
+        JSON.stringify({ wvCard, wvForged, wvOwn }), { flow: "hope-call" });
+
+    // 2.0 line T2
+    /* EXP-PL-12, FIX-G3 SEC-T2-02 of line T2's end review (28.11.2026): `ask.state` (primary -> player) tells an asker that a
+       GM is reading its request; the waiter takes it from the primary alone, by Foundry's sender (bridge-guards.mjs
+       `createWaiter`'s `fromPrimary`, wired to `primaryGmId()` on the receiving browser - the readiness registry since
+       PRIM-03). R9030 measures it with stand-in senders; this is the same on a real client. p1 asks for a Dynamic Action's
+       difficulty on Aiko as its action does (action-dynamic.mjs `performDynamic`'s two steps: popup.mjs `showWaiting` with
+       ask-withdraw.mjs `waitingFor`, then gm-bridge.mjs `requestDynamicDifficulty` under the card's id), so its waiting card
+       and its wait are real. p2's console sends p1 `ask.state` "ruling" for that ask. Read on p1: the waiting card's state
+       line. Then the control on the primary's real road: the GM takes the card (bridge-asks.mjs `claimCard`, its work held
+       open), and p1's line reads "A GM is reading your request."; the work ends, the claim drops, the line reads waiting
+       again; p1's own Withdraw (ask-withdraw.mjs `withdrawAsk`) ends the card. Deleted after. */
+    phase("a forged state of another player's ask", { flow: "hope-call" });
+    const stLine = `const el = [...document.querySelectorAll("[data-drpg-ask]")].find(e => e.dataset.drpgAsk === globalThis.__t2StRid) ?? null;
+        return el ? el.textContent.trim() : null;`;
+    const stRid = await p1.eval(`const { showWaiting } = await import("${repoUrl}/scripts/popup.mjs");
+        const { waitingFor } = await import("${repoUrl}/scripts/ask-withdraw.mjs");
+        const { requestDynamicDifficulty } = await import("${repoUrl}/scripts/gm-bridge.mjs");
+        const { TIMING } = await import("${repoUrl}/scripts/config.mjs");
+        const actor = game.actors.get("${ids.aiko}");
+        const waiting = showWaiting(game.i18n.localize("DRPG.Action.dynamicWaiting"), "S30 T2 SEC-T2-02", waitingFor(TIMING.rulingMs));
+        globalThis.__t2StRid = waiting.requestId;
+        globalThis.__t2StClose = waiting;
+        globalThis.__t2StAsk = requestDynamicDifficulty({ description: "SEC T2 SEC-T2-02", actorName: actor?.name ?? "Aiko", actorId: "${ids.aiko}", room: null },
+            undefined, { requestId: waiting.requestId });
+        return waiting.requestId ?? null;`, { timeout: 30000 });
+    await settle(1500);
+    const stWords = await p1.eval(`return { waiting: game.i18n.localize("DRPG.Action.dynamicWaiting"), ruling: game.i18n.localize("DRPG.Bridge.askRuling") };`);
+    const stRead = `const { cardFlag } = await import("${repoUrl}/scripts/secret.mjs");
+        const C = await import("${repoUrl}/scripts/call-gm.mjs");
+        const card = game.messages.contents.find(m => cardFlag(m, "rid")?.id === ${JSON.stringify(stRid)}) ?? null;
+        return card ? { id: card.id, settled: Boolean(cardFlag(card, "settled")), held: Boolean(C.heldAskOf(${JSON.stringify(stRid)}, "${IDS.p1}")) } : null;`;
+    const stCard = stRid ? await gm.eval(stRead) : null;
+    const stBefore = { line: await p1.eval(stLine) };
+    if (stCard) {
+        await p2.eval(`game.socket.emit("${SOCKET}", { action: "ask.state", userId: "${IDS.p1}", rid: ${JSON.stringify(stRid)}, state: "ruling" },
+            { recipients: ["${IDS.p1}"] }); return true;`);
+        await settle(1200);
+    }
+    const stForged = { line: await p1.eval(stLine) };
+    if (stCard) {
+        await gm.eval(`const A = await import("${repoUrl}/scripts/bridge-asks.mjs");
+            const m = game.messages.get("${stCard.id}");
+            globalThis.__t2StWork = A.claimCard(m, () => new Promise(r => { globalThis.__t2StRelease = r; }));
+            const end = Date.now() + 5000;
+            while (Date.now() < end && !globalThis.__t2StRelease) await new Promise(r => setTimeout(r, 50));
+            return Boolean(globalThis.__t2StRelease);`, { timeout: 30000 });
+        await settle(1200);
+    }
+    const stTaken = { line: await p1.eval(stLine) };
+    if (stCard) {
+        await gm.eval(`globalThis.__t2StRelease?.(null); await globalThis.__t2StWork;
+            delete globalThis.__t2StRelease; delete globalThis.__t2StWork; return true;`, { timeout: 30000 });
+        await settle(1200);
+    }
+    const stDropped = { line: await p1.eval(stLine) };
+    const stOwn = stRid ? { withdrew: await p1.eval(`const { withdrawAsk } = await import("${repoUrl}/scripts/ask-withdraw.mjs");
+        const ok = await withdrawAsk(globalThis.__t2StRid); const res = await globalThis.__t2StAsk;
+        globalThis.__t2StClose?.(); delete globalThis.__t2StClose; delete globalThis.__t2StAsk; delete globalThis.__t2StRid;
+        return [ok, Boolean(res?.ok)];`, { timeout: 30000 }) } : null;
+    await settle(1200);
+    if (stOwn) Object.assign(stOwn, stCard ? await gm.eval(stRead) : {});
+    if (stCard) await gm.eval(`await game.messages.get("${stCard.id}")?.delete(); return true;`);
+    await settle(400);
+    check("SECURITY: p2's console's ask.state naming p1's waiting ask changes nothing on p1's waiting card - taken from the primary GM alone by Foundry's sender; the primary's own take tells p1 a GM is reading it, its drop puts the card back to waiting (2.0 line T2, EXP-PL-12, SEC-T2-02)",
+        Boolean(stRid) && Boolean(stCard) && stCard.settled === false && stCard.held === true
+            && stBefore.line === stWords.waiting && stForged.line === stWords.waiting
+            && stTaken.line === stWords.ruling && stDropped.line === stWords.waiting
+            && stOwn?.withdrew?.[0] === true && stOwn.withdrew[1] === false && stOwn.settled === true && stOwn.held === false,
+        JSON.stringify({ stRid, stCard, stWords, stBefore, stForged, stTaken, stDropped, stOwn }), { flow: "hope-call" });
 }

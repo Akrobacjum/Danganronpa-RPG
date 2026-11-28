@@ -31,10 +31,10 @@ import {
 } from "./messenger.mjs";
 import { noteFor, noteStatus, noteTemplate, saveNote, whenNotesHeld } from "./pre-session-note.mjs";
 // The chat log's own roll-card painter, shared rather than reimplemented.
-import { markOutcome, rollOutcomeOf } from "./private-rolls.mjs";
+import { markOutcome, rollOutcomeOf, rolledByGmOf } from "./private-rolls.mjs";
 import { playSfx } from "./sfx.mjs";
 
-import { contentOf, shownWordsOf, wordsOf, cardFlag, cardWriter, readersLines, dropOldGmLines } from "./secret.mjs";
+import { contentOf, shownWordsOf, wordsOf, cardFlag, cardWriter, readersLines, dropOldGmLines, MAX_PLAYER_BYTES } from "./secret.mjs";
 import { gmMessengerClass, MESSENGER_WINDOW_SIZES, messengerSize } from "./messenger-gm.mjs";
 
 
@@ -130,7 +130,8 @@ export function openMessenger(playerUserId = game.user.id) {
            until the reader found it. It is read once it is seen (`seesThread`): `maximize` marks it when the fold has
            gone, `bringToFront` before that marks nothing. */
         if (existing.minimized) Promise.resolve(existing.maximize()).catch(err => debug("Could not unfold the conversation", err));
-        existing.bringToFront();
+        // Raised only once drawn: see openGmMessenger's note (2.0 line T4, R1066).
+        if (existing.rendered) existing.bringToFront();
         return existing;
     }
 
@@ -253,6 +254,11 @@ export class DrpgMessengerApp extends DrpgApp() {
             root.append(this._buildNote(context));
             return root;
         }
+        // My notes: the player's own, in their own window alone (EXP-PL-09, `privateNotesShown`).
+        if (this.tab === PRIVATE_TAB && privateNotesShown(this.playerUserId)) {
+            root.append(this._buildPrivateNote());
+            return root;
+        }
 
         const log = document.createElement("div");
         log.className = "drpg-messenger-log";
@@ -276,12 +282,14 @@ export class DrpgMessengerApp extends DrpgApp() {
         return root;
     }
 
-    /** Chat | Note, on the kit's bar (E44 C4a). The note carries a dot when there is something written. */
+    /** Chat | Note, on the kit's bar (E44 C4a), and My notes on a player's own window (EXP-PL-09). The note carries a dot when there is something written. */
     _buildTabs(context) {
         const made = document.createElement("template");
         made.innerHTML = kitTabBar([
             { key: "chat", label: game.i18n.localize("DRPG.Messenger.tabChat"), tooltip: tipText("DRPG.Tips.Sweep.More.chatTabTooltip") },
-            { key: "note", label: game.i18n.localize("DRPG.Note.tab"), tooltip: tipText("DRPG.Tips.Setup.chatNoteTabsTooltip") }
+            { key: "note", label: game.i18n.localize("DRPG.Note.tab"), tooltip: tipText("DRPG.Tips.Setup.chatNoteTabsTooltip") },
+            ...(privateNotesShown(this.playerUserId)
+                ? [{ key: PRIVATE_TAB, label: game.i18n.localize("DRPG.Note.privateTab"), tooltip: game.i18n.localize("DRPG.Note.privateTabTooltip") }] : [])
         ], { active: this.tab });
         const bar = made.content.firstElementChild;
         if (context.note.trim()) {
@@ -375,6 +383,54 @@ export class DrpgMessengerApp extends DrpgApp() {
     }
 
     /**
+     * MY NOTES (2.0 line T2c, EXP-PL-09, 28.11.2026; F1-blind-player EXP-PL-09, E-PL-53). The Note is read by the GMs
+     * (`DRPG.Note.intro`) and a player has no journals (the sidebar is hidden), so a player had nowhere to write for
+     * themselves. One box, saved as it is typed (half a second after the last key, and when it loses the focus) into this
+     * browser's own setting (`privateNote`, `setPrivateNote`) and nowhere else: no socket packet, no chat card, no GM's
+     * store. The intro says it stays in this browser. Past the Note's own cap (secret.mjs `MAX_PLAYER_BYTES`) it is not
+     * saved, and the status says so, as the Note's Save does (`DRPG.Note.tooLong`).
+     */
+    _buildPrivateNote() {
+        const wrap = document.createElement("div");
+        wrap.className = "drpg-messenger-note drpg-messenger-private";
+
+        const intro = document.createElement("p");
+        intro.className = "drpg-messenger-note-intro";
+        intro.textContent = game.i18n.localize("DRPG.Note.privateIntro");
+        wrap.append(intro);
+
+        const area = document.createElement("textarea");
+        area.className = "drpg-messenger-note-text drpg-messenger-private-text";
+        area.value = privateNote();
+        area.placeholder = game.i18n.localize("DRPG.Note.privatePlaceholder");
+        // Who reads it, as the Note's box says who reads that one.
+        setTip(area, "DRPG.Note.privateTabTooltip");
+        wrap.append(area);
+
+        const status = document.createElement("span");
+        status.className = "drpg-messenger-note-status";
+        const row = document.createElement("div");
+        row.className = "drpg-messenger-note-actions";
+        row.append(status);
+        wrap.append(row);
+
+        let timer = null;
+        const save = async () => {
+            clearTimeout(timer);
+            timer = null;
+            const kept = await setPrivateNote(area.value);
+            status.textContent = kept ? game.i18n.localize("DRPG.Note.privateSaved")
+                : game.i18n.format("DRPG.Note.tooLong", { kb: MAX_PLAYER_BYTES / 1024 });
+        };
+        area.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => { void save(); }, PRIVATE_SAVE_MS);
+        });
+        area.addEventListener("change", () => { void save(); });
+        return wrap;
+    }
+
+    /**
      * The note changed on this browser (E05 fix r1-G4; review M5): the status line says so
      * at once, and the textarea takes the new words only while it still holds the ones it
      * was drawn with - never over what is being typed. No redraw.
@@ -424,7 +480,8 @@ export class DrpgMessengerApp extends DrpgApp() {
         // What was typed and not sent or saved survives the redraw (CTRL-13, CTRL-24): read off the boxes drawn over...
         const chatWas = content.querySelector(".drpg-messenger-input textarea");
         if (chatWas) this.drafts.chat = chatWas.value;
-        const noteWas = content.querySelector(".drpg-messenger-note-text");
+        // My notes' box is the Note's in look alone (EXP-PL-09): it saves itself and keeps no draft here.
+        const noteWas = content.querySelector(".drpg-messenger-note-text:not(.drpg-messenger-private-text)");
         if (noteWas) {
             const typed = noteWas.value !== (noteWas.drpgShown ?? noteWas.value);
             this.drafts.note = typed ? noteWas.value : null;
@@ -435,7 +492,7 @@ export class DrpgMessengerApp extends DrpgApp() {
         // the note changed under it (`saveNote`'s `base`).
         const chatNow = content.querySelector(".drpg-messenger-input textarea");
         if (chatNow && this.drafts.chat) chatNow.value = this.drafts.chat;
-        const noteNow = content.querySelector(".drpg-messenger-note-text");
+        const noteNow = content.querySelector(".drpg-messenger-note-text:not(.drpg-messenger-private-text)");
         if (noteNow && this.drafts.note !== null) {
             noteNow.value = this.drafts.note;
             noteNow.drpgShown = this.drafts.noteBase;
@@ -594,7 +651,9 @@ export class DrpgMessengerApp extends DrpgApp() {
 export const DrpgGmMessengerApp = gmMessengerClass(DrpgMessengerApp, {
     buildBubble: message => buildBubble(message),
     previewOf: message => stripHtml(contentOf(message)),
-    savePosition: (key, position) => savePosition(key, position)
+    savePosition: (key, position) => savePosition(key, position),
+    // Who ran a player's action roll the Timeline lists (EXP-GM-07, EXP-GM-16).
+    rolledByGmOf: message => rolledByGmOf(message)
 });
 
 /** The GM's messenger window opened, or raised and turned to `view` ("console" or a player's id). */
@@ -603,7 +662,12 @@ export function openGmMessenger(view = "console") {
     if (existing) {
         if (existing.view !== view) existing.setView(view);
         if (existing.minimized) Promise.resolve(existing.maximize()).catch(err => debug("Could not unfold the messenger", err));
-        existing.bringToFront();
+        /* RAISED ONLY ONCE DRAWN (2.0 line T4, FORGE-09c R1066, 27.11.2026). A second open in the tick of the first - a
+           launcher pressed twice, R1066's two calls - found the window the first had only begun to render, with no element
+           yet, and its `bringToFront` threw "Cannot read properties of undefined (reading 'style')" on Foundry 14.370 at
+           The Forge (docs/dev/v2/F3-forge-PC-2.md). The first render puts the window in front itself; the view asked for
+           is set above and drawn by it. */
+        if (existing.rendered) existing.bringToFront();
         return existing;
     }
     const app = new DrpgGmMessengerApp(view);
@@ -846,8 +910,13 @@ export function wireCallActions(body, message = null) {
 
     if (!game.user.isGM) {
         for (const button of buttons) button.closest(".drpg-call-actions")?.remove();
+        // Its asker's own card reads whether a GM is reading it, as the primary last said (2.0 line T2, EXP-PL-12).
+        void import("./ask-withdraw.mjs").then(m => m.markAskCard(body, message)).catch(err => debug("An ask's card could not show its state", err));
         return;
     }
+
+    // Who is ruling on the card, on every GM's copy (2.0 line T2, EXP-GM-05; `signClaim`, below).
+    signClaim(body, message);
 
     /*
      * EVERY BUTTON OF THE CARD IS HELD WHILE ONE CLICK RUNS (E09 C10, 08.10.2026). Only
@@ -881,7 +950,7 @@ export function wireCallActions(body, message = null) {
                 // Sent on by the primary, which writes the card's line once the player has it (E18 C1): held till it redraws.
                 if (outcome?.held) return;
                 if (outcome?.settled) {
-                    await settleCall(message, outcome.settled, outcome.ruling ?? null);
+                    await settleCall(message, outcome.settled, outcome.ruling ?? null, outcome.gmNote ?? null);
                     return; // The card redraws itself; these buttons are gone.
                 }
                 // Answered already, on the other copy of this card (F118: a GM's log and messenger both wire a thread's
@@ -897,6 +966,89 @@ export function wireCallActions(body, message = null) {
     }
 }
 
+/*
+ * WHO IS RULING ON A CARD, ON THE CARD (2.0 line T2, EXP-GM-05, 27.11.2026; F1-blind-gm EXP-GM-05, E-GM-15). A second
+ * GM learnt that another GM was ruling on a card only by pressing it and being refused (`DRPG.Bridge.claimBusy`). Every
+ * GM's copy of a card - the chat log's and the messenger's, both drawn through `wireCallActions` - now carries, while
+ * another GM's claim holds it (a pending row of a GM who is here in the GMs' `ruledCardStore`, not run out:
+ * call-gm.mjs `claimRanOut`), a line "{gm} has been ruling on this card since {time}." and Take over, in the card's
+ * answers' block, which a player's copy never has (it is removed above) - so nothing of it is drawn for a player. Its
+ * own GM's claim draws nothing. Drawn again when the store changes here (`clientSettingChanged` on its key: a write of
+ * this primary's, or another GM's row merged in) and once the claim's hold has run out; it goes with the block when the
+ * card is ruled. Take over takes the claim over and keeps it (card-takeover.mjs `takeOverFromCard`; it let it go at once
+ * until FIX-G2, T2-GOAL-05): the other GM's window closes, and this GM presses an answer as usual, which rules under it.
+ */
+const CLAIM_SIGN_CLASS = "drpg-call-claim";
+let claimSignsWatched = false;
+
+/** Draw the card's claim sign in its answers' block and keep it drawn (EXP-GM-05). */
+function signClaim(body, message) {
+    const actions = body.querySelector(".drpg-call-actions");
+    if (!actions || !message?.id) return;
+    actions.dataset.drpgClaimOf = message.id;
+    watchClaimSigns();
+    void paintClaimSign(actions).catch(err => debug("Could not draw who is ruling on a card", err));
+}
+
+/** Every drawn card's sign, drawn again when the GMs' `ruledCardStore` changes on this browser; once per browser. */
+function watchClaimSigns() {
+    if (claimSignsWatched) return;
+    claimSignsWatched = true;
+    Hooks.on("clientSettingChanged", key => {
+        if (key !== `${MODULE_ID}.${SETTINGS.gmRuledCards}`) return;
+        for (const actions of document.querySelectorAll(".drpg-call-actions[data-drpg-claim-of]")) {
+            void paintClaimSign(actions).catch(err => debug("Could not draw who is ruling on a card", err));
+        }
+    });
+}
+
+/**
+ * The claim sign of one card's answers' block (EXP-GM-05), drawn from the card's row in the GMs' `ruledCardStore` (or
+ * `row`, a test's: R9023): the line and Take over when another GM who is here holds a claim that has not run out,
+ * nothing otherwise, and nothing on a player's browser. Answers the GM it names, or null.
+ */
+export async function paintClaimSign(actions, { row = undefined } = {}) {
+    const id = actions?.dataset?.drpgClaimOf;
+    if (!id) return null;
+    const read = row !== undefined ? row : (await import("./gm-stores.mjs")).ruledCardStore.get(id);
+    const { claimRanOut } = await import("./call-gm.mjs");
+    const by = game.user?.isGM && read?.pending && read.by && read.by !== game.user.id && !claimRanOut(read)
+        && game.users.get(read.by)?.active ? read.by : null;
+    actions.querySelector(`.${CLAIM_SIGN_CLASS}`)?.remove();
+    if (!by) return null;
+    const sign = document.createElement("div");
+    sign.className = `${CLAIM_SIGN_CLASS} drpg-gm-only`;
+    sign.dataset.drpgClaimBy = by;
+    const line = document.createElement("p");
+    line.textContent = game.i18n.format("DRPG.Bridge.claimedBy", { gm: game.users.get(by)?.name ?? "?", time: bubbleTime(read.at) });
+    const take = document.createElement("button");
+    take.type = "button";
+    take.dataset.drpgClaimTake = id;
+    take.textContent = game.i18n.localize("DRPG.Bridge.takeOver");
+    setTip(take, "DRPG.Bridge.takeOverTooltip");
+    take.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        take.disabled = true;
+        try {
+            const { takeOverFromCard } = await import("./card-takeover.mjs");
+            await takeOverFromCard(id);
+        } catch (err) {
+            error("Could not take the card over", err);
+        } finally {
+            take.disabled = false;
+        }
+    });
+    sign.append(line, take);
+    actions.prepend(sign);
+    // Drawn again once the claim's hold has run out, when no store change says so.
+    const { TIMING } = await import("./config.mjs");
+    const { serverNow } = await import("./utils.mjs");
+    const left = typeof read.at === "number" ? read.at + TIMING.claimHoldMs - serverNow() : null;
+    if (left !== null) setTimeout(() => { if (actions.isConnected) void paintClaimSign(actions).catch(() => {}); }, Math.max(0, left) + 1000);
+    return by;
+}
+
 /**
  * One of a card's actions run on this GM's browser by the road a press takes (E68 C2): claimed on the primary,
  * ruled, and the card settled with the ruling's line - what `wireCallActions` does for a click, with no button.
@@ -906,7 +1058,7 @@ export async function pressCard(message, action, data = {}) {
     if (!message?.id || !game.user?.isGM) return null;
     const { claimCard, settleCall } = await import("./gm-bridge.mjs");
     const outcome = await claimCard(message, () => runCallAction(action, { ...data }, message));
-    if (outcome?.settled && !outcome.held) await settleCall(message, outcome.settled, outcome.ruling ?? null);
+    if (outcome?.settled && !outcome.held) await settleCall(message, outcome.settled, outcome.ruling ?? null, outcome.gmNote ?? null);
     return outcome;
 }
 
@@ -963,7 +1115,8 @@ async function askItemEffect(item) {
 // to the asking client over the packet the old dialog used; the player's
 // own `spendHopeCall` asks the GM to arm it on a yes, and the GM charges the
 // Hope then. A yes goes by the primary, which keeps it for that arm (E29 fix
-// r2-H4): one it could not keep closes the card with "The player was no longer waiting." (`askNotHeld`, 1.2.122),
+// r2-H4): one it could not keep closes the card as an ask that ran out, "The player was no longer waiting." the GMs'
+// own line under it (`askNotHeld`, 1.2.122; 2.0 line T2, CALLS-14),
 // or leaves it open where the bridge said why. The primary writes
 // "Approved" on the card once the player's browser has the yes (E18 C1). The
 // card pressed goes with it: the primary keeps a yes only for the ask held on
@@ -972,7 +1125,7 @@ async function ruleApproveCallOrRefuseCall(action, data, message = null) {
     const { answerHopeCall } = await import("./gm-bridge.mjs");
     const yes = action === "approveCall";
     const out = {};
-    if (!(await answerHopeCall(data.rid, data.asker, yes, message?.id ?? null, out))) return askNotHeld(out);
+    if (!(await answerHopeCall(data.rid, data.asker, yes, message?.id ?? null, out))) return askNotHeld(out, message);
     return yes ? { held: true } : settled("DRPG.Bridge.settledDeclined");
 }
 
@@ -986,33 +1139,69 @@ async function ruleApproveCallOrRefuseCall(action, data, message = null) {
 // the ask held on the card pressed alone (`dynamicOnPrimary`, fix early-C2-G2).
 async function ruleSetDifficulty(action, data, message = null) {
     const { askDynamicDifficulty } = await import("./action-rolls.mjs");
+    // The card's time, which the window counts down to (2.0 line T2, CALLS-03, 28.11.2026).
+    const { askCardExpiry } = await import("./call-gm.mjs");
     const ruling = await askDynamicDifficulty({
-        description: data.desc ?? "", actorName: data.name ?? "?", actorId: data.by || null, room: data.room || null, proposed: data.proposed || null
+        description: data.desc ?? "", actorName: data.name ?? "?", actorId: data.by || null, room: data.room || null, proposed: data.proposed || null,
+        expires: message ? askCardExpiry(message) : null
     });
+    // Taken over by another GM while the window stood open: nothing from it is ruled (2.0 line T2, CALLS-01).
+    if (await takenOverMeanwhile(message)) return null;
     // The window's Refuse is the card's Refuse (1.2.122, CTRL-27); closed with no answer, the card stays open.
     if (ruling === false) return ruleRefuseDynamic(action, data, message);
     if (!ruling) return null;
     const { answerDynamic } = await import("./gm-bridge.mjs");
     const out = {};
-    return (await answerDynamic(data.rid, data.asker, ruling, message?.id ?? null, out)) ? { held: true } : askNotHeld(out);
+    return (await answerDynamic(data.rid, data.asker, ruling, message?.id ?? null, out)) ? { held: true } : askNotHeld(out, message);
+}
+
+/*
+ * A RULING'S WINDOW ANOTHER GM TOOK OVER RULES NOTHING (2.0 line T2, CALLS-01, 27.11.2026). When another GM takes over a
+ * card whose window is open here, the primary says so and the claim's windows are closed (bridge-asks.mjs
+ * `cardTakenOverHere`): a kit window closed answers null, so the ruling returns nothing. Of the two ways the spec of the
+ * line gives a ruling that acts with no primary - ask the primary with a step of the claim, or read a mark this browser
+ * keeps - this reads the mark (`claimLostHere`), in every ruling of `CARD_ACTIONS` whose effect follows its window here:
+ * the difficulty (whose answer goes by the primary, which refuses a GM it no longer holds the card for, call-gm.mjs
+ * `claimedByAnother`), Reply and an item's effect. The rulings whose window carries out its own effect - a project's,
+ * a trap's plant and target, an item given, a Key Remnant placed, the item tables - are held by the window's close alone;
+ * an Observe's pick goes by the primary. The rulings with no window act at the press. A take-over the primary's packet
+ * did not bring here is caught by the primary alone, and on the rulings that go by it.
+ */
+async function takenOverMeanwhile(message) {
+    if (!message?.id) return false;
+    const { claimLostHere } = await import("./card-takeover.mjs");
+    return claimLostHere(message.id);
 }
 
 /**
  * A ruling on an ask the primary no longer holds (1.2.122, the audit's CTRL-23): the player reloaded and asked again
  * elsewhere, or its time ran out. The buttons came back with a line in the console alone, so the GM pressed again; the
- * card says so now and settles with "The player was no longer waiting.". Where the bridge said why (no primary to ask,
- * no answer: `out.told`), the buttons come back and nothing more is said.
+ * card says so now and settles. Where the bridge said why (no primary to ask, no answer: `out.told`), the buttons come
+ * back and nothing more is said.
+ *
+ * THE GMS' LINE IS THE GMS' (2.0 line T2, CALLS-14, 27.11.2026; F1-calls CALLS-14). It settled with "The player was no
+ * longer waiting." as the card's own line, so the player read about themselves in the third person in their own thread,
+ * where the GM handbook (6.3) says the card ends "Nobody answered in time. You can ask again." for everyone and that line
+ * for the GMs. It ends now as the primary's own end of such a card writes it (call-gm.mjs `endExpired`): the line for
+ * everyone and the GMs' note, both by key, so each reader writes them in its own language (secret.mjs `readersLines`),
+ * and the note in the card's `.drpg-gm-only`, which a player's copy of the words never holds. `wireCallActions` and
+ * `pressCard` hand the note to `settleCall`. R9036, tier 2's "E132 CALLS-14".
  */
-function askNotHeld(out) {
+function askNotHeld(out, message = null) {
     if (out?.told) return null;
     ui.notifications.warn(game.i18n.localize("DRPG.Bridge.askNotHeld"));
-    return settled("DRPG.Bridge.settledGone");
+    // A card ended already - its player withdrew the ask, "Request withdrawn." (2.0 line T2, EXP-PL-12), a reload or its
+    // time ended it - gets no second line; the GM is still told nothing was sent, as the spec of the line says (2.3
+    // point 3). Until FIX-G2 (T2-GOAL-04, 28.11.2026) this returned before the notice: a GM whose window was open when
+    // the player withdrew pressed OK and saw nothing happen. R9114.
+    if (message && cardFlag(message, MESSENGER_FLAGS.settled)) return null;
+    return { settled: { key: "DRPG.Bridge.settledExpired" }, gmNote: { key: "DRPG.Bridge.settledGone" } };
 }
 
 async function ruleRefuseDynamic(action, data, message = null) {
     const { answerDynamic } = await import("./gm-bridge.mjs");
     const out = {};
-    return (await answerDynamic(data.rid, data.asker, false, message?.id ?? null, out)) ? { held: true } : askNotHeld(out);
+    return (await answerDynamic(data.rid, data.asker, false, message?.id ?? null, out)) ? { held: true } : askNotHeld(out, message);
 }
 
 /**
@@ -1036,6 +1225,10 @@ function rulingThread(actor, message) {
 // "Approve" and each "Change to" are this one action, and the list's guard holds both - a
 // "Change to" off the list is refused here as any pick is. The ruling keeps the proposal and
 // `how` ("approved", "changed", or "picked" with none), read as the button's data says it.
+// The card's line says the pick is not confirmed (`DRPG.Bridge.settledUnconfirmed`, by key, each reader's language):
+// it goes from this browser to the asker and nothing here knows it arrived; the primary writes it "Answered by" on
+// the asker's receipt (2.0 line T2, CALLS-05, 28.11.2026; pick-receipt.mjs `pickReceived`). The valve's own press keeps its
+// "Approved automatically.", made by the primary as the card goes up.
 async function rulePickTrait(action, data) {
     // The valve's press (E68 C2; call-gm.mjs `askTraitByCard`): no card's button carries `auto`, only the primary's own call.
     const auto = data.auto === "1";
@@ -1050,7 +1243,7 @@ async function rulePickTrait(action, data) {
     if (!answerTraitRuling(data.rid, data.asker, data.trait)) return null;
     const proposed = listedTraits(spec).includes(data.proposed) ? data.proposed : null;
     const how = !proposed ? "picked" : proposed === data.trait ? "approved" : "changed";
-    return { ...(auto ? { settled: game.i18n.localize("DRPG.TraitRuling.autoApproved") } : settled("DRPG.Bridge.settledAnswered")),
+    return { settled: auto ? game.i18n.localize("DRPG.TraitRuling.autoApproved") : { key: "DRPG.Bridge.settledUnconfirmed", name: game.user.name },
         ruling: { type: "trait", actorId: data.by, ...spec, trait: data.trait, ...(proposed ? { proposed } : {}), how, ...(auto ? { auto: true } : {}) } };
 }
 
@@ -1082,7 +1275,9 @@ async function ruleItemWorksOrItemNoEffectOrItemRefuse(action, data, message = n
     }
     // One ruling at a time on an item, and none on one gone or used up meanwhile (E14 part 1 C5; audit S08-35):
     // held on this GM by `ruleCreativeUse`, which reads the item before the window and again after it.
-    const ask = action === "itemNoEffect" ? async () => ({ amounts: {}, consume: true }) : () => askItemEffect(item);
+    // Taken over by another GM while the effect's window stood open: no effect (2.0 line T2, CALLS-01; `takenOverMeanwhile`).
+    const ask = action === "itemNoEffect" ? async () => ({ amounts: {}, consume: true })
+        : () => askItemEffect(item).then(async r => ((await takenOverMeanwhile(message)) ? null : r));
     const done = await ruleCreativeUse(actor, item.id, ask,
         ruling => grantItemEffect(actor, actor.items.get(item.id) ?? item, ruling.amounts, { consumeItem: ruling.consume }));
     if (done?.busy) {
@@ -1289,7 +1484,7 @@ async function ruleReply(action, data, message = null) {
     // `{ text }`, so a ruling reading "cancel" is a ruling (E18 C0, S11-60): Cancel answers its action's name,
     // "cancel" (its callback's null falls back to the action in DialogV2), and the words bare could not be told from it.
     const text = typeof answer?.text === "string" ? answer.text : "";
-    if (!text) return null;
+    if (!text || (await takenOverMeanwhile(message))) return null;   // Taken over meanwhile (2.0 line T2, CALLS-01).
 
     const { postToThread } = await import("./messenger.mjs");
     const owner = rulingThread(actor, message);
@@ -1564,7 +1759,11 @@ const CARD_ACTIONS = {
     cubNotNow: ruleCubHope
 };
 
-/** Give 1, Give 2 or Not now on a Monocub's Ask for Hope (E72 C5): the GM's own Despair, or none. */
+/**
+ * Give 1, Give 2 or Not now on a Monocub's Ask for Hope (E72 C5): the pressing GM's own Despair, or none. A presser whose
+ * pool can spend nothing is told so with the pool's name, and the card stays open for another GM or Not now
+ * (monocub.mjs `answerHopeAsk` answers null; 2.0 line T2, CALLS-07, 28.11.2026).
+ */
 async function ruleCubHope(action, data) {
     const actor = game.actors.get(data.actor);
     if (!actor) return settled("DRPG.Bridge.settledNoCharacter");   // Deleted meanwhile (CTRL-23): said, not silent.
@@ -1743,4 +1942,47 @@ export function stripHtml(html) {
     for (const block of wrap.querySelectorAll("h1, h2, h3, h4, h5, h6")) block.append(" - ");
     for (const block of wrap.querySelectorAll("p, div, li, blockquote, br")) block.after(" ");
     return wrap.textContent.replace(/\s+/g, " ").replace(/\s+-\s*$/, "").trim();
+}
+
+/* ==========================================================================
+ * A PLAYER'S OWN NOTES (2.0 line T2c, EXP-PL-09; the window's `_buildPrivateNote`)
+ * ========================================================================== */
+
+/* At the file's end, after the window's class and not before it (28.11.2026): the tooltip census reads the class's
+   controls inside the top-level function that comes before the class (tests-tips.mjs `tipPlacement`, R4754), and
+   these helpers there would have ended that cut at the class's door. */
+
+/** The My notes tab's key, and how long the box waits after the last key before it saves. */
+const PRIVATE_TAB = "mine";
+const PRIVATE_SAVE_MS = 500;
+
+/** Whether the window of `playerUserId`'s thread draws My notes here: a player's own window alone, never a GM's. Pure but for the defaults. */
+export function privateNotesShown(playerUserId, { user = game.user } = {}) {
+    return Boolean(user && !user.isGM && playerUserId && playerUserId === user.id);
+}
+
+/** The setting's row for this world and user (settings.mjs `privateNotes`). Pure. */
+export function privateNoteKey(worldId = game.world?.id, userId = game.user?.id) {
+    return `${worldId ?? "?"}.${userId ?? "?"}`;
+}
+
+/** This user's own notes in this world, as this browser holds them, or "". */
+export function privateNote() {
+    const rows = game.settings.get(MODULE_ID, SETTINGS.privateNotes) ?? {};
+    const text = rows[privateNoteKey()];
+    return typeof text === "string" ? text : "";
+}
+
+/**
+ * Keep `text` as this user's own notes in this browser: the client setting alone, nothing sent anywhere. Answers false,
+ * and keeps the last text, when it is over the Note's cap (`MAX_PLAYER_BYTES`); true once written.
+ */
+export async function setPrivateNote(text) {
+    const words = String(text ?? "");
+    if (new Blob([words]).size > MAX_PLAYER_BYTES) return false;
+    const rows = { ...(game.settings.get(MODULE_ID, SETTINGS.privateNotes) ?? {}) };
+    if (words) rows[privateNoteKey()] = words;
+    else delete rows[privateNoteKey()];
+    await game.settings.set(MODULE_ID, SETTINGS.privateNotes, rows);
+    return true;
 }

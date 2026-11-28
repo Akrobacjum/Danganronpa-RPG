@@ -442,6 +442,10 @@
       "highContrast": {
         "name": "Wysoki kontrast",
         "hint": "Jaśniejszy drobny tekst, pełne cienkie linie, nieprzezroczyste panele i żadnego rozmycia za elementami interfejsu. Gdy twój system prosi o większy kontrast, ten wygląd działa także przy wyłączonym ustawieniu. Dotyczy tylko tej przeglądarki."
+      },
+      "motivesEnabled": {
+        "name": "Cele graczy",
+        "hint": "Każdy żywy uczeń dostaje w każdym rozdziale Personal Motive i Relationship Motive, a każdy zaliczony cel daje Hope. Wyłączone: przy tym stole nie ma celów."
       }
     },
     "SettingsWindow": {
@@ -493,7 +497,8 @@
       "sealed": "Tego pokoju nie przeszukasz: nie ma tu nic do znalezienia o żadnej porze dnia.",
       "roomSetupLine": "Liczba Search Tokenów na pokój to {max}. Tokeny odnawiają się z każdą porą dnia. Przyciski - i + zmieniają tylko pokój w swoim wierszu.",
       "sealedColumn": "Bez Search",
-      "sealedNote": "„Bez Search” zamyka pokój na Search, dopóki tego nie odznaczysz."
+      "sealedNote": "„Bez Search” zamyka pokój na Search, dopóki tego nie odznaczysz.",
+      "lostRace": "Ktoś zabrał ostatni Search Token tego pokoju w tej samej chwili."
     },
     "Sheet": {
       "ultimateLabel": "Ultimate",
@@ -656,7 +661,12 @@
       "notEnough": "{call} kosztuje {cost} Despair, a pula, która za niego płaci, może wydać tylko {held}.",
       "unknownCall": "Nieznany Despair Call: {key}.",
       "poolEmpty": "Ta pula nie ma Despair do oddania.",
-      "hopeAlreadyFull": "Ich Hope jest już na maksimum.",
+      "hopeAlreadyFull": {
+        "one": "{name} ma już maksimum Hope.",
+        "few": "Wszyscy ({n}) mają już maksimum Hope.",
+        "many": "Wszyscy ({n}) mają już maksimum Hope.",
+        "other": "Wszyscy ({n}) mają już maksimum Hope."
+      },
       "hopeConverted": "{who} zamienia dla ciebie część swojego Despair na Hope. Zyskujesz {n} Hope.",
       "owed": {
         "one": "{n} do spłaty",
@@ -1126,13 +1136,13 @@
       "tierShort": "Tier {tier}",
       "situationAfterRoll": "{n} przez sytuację: liczy się wynik {total}.",
       "waitsForGm": "GM",
-      "murderSpendsAnyway": "Potwierdzając, wydajesz akcję bez względu na wynik. Czy się udało, dowiesz się po zakończeniu Eclipse albo wcześniej, jeśli GM ją odrzuci.",
+      "murderSpendsAnyway": "Potwierdzając, wydajesz akcję. Odmowa GM-a ją zwraca, a pusty pokój albo świadek po zakończeniu Eclipse już nie. Czy się udało, dowiesz się po zakończeniu Eclipse albo wcześniej, jeśli GM odmówi.",
       "murderPromptParked": "Co robisz i jak? Notatka trafia do GM-a razem ze zgłoszeniem, a GM ma ją przed sobą także po zakończeniu Eclipse.",
       "murderParkedConfirm": "Podejmij próbę",
       "murderDeclareYes": "Zadeklaruj morderstwo",
-      "murderParked": "Zgłoszenie jest przyjęte. Jeśli GM odmówi, dowiesz się od razu; jeśli pozwoli, nic nie usłyszysz do końca Eclipse. Wtedy incydent się otworzy, jeśli zostaniesz z kimś sam na sam i żaden incydent nie będzie jeszcze otwarty.",
+      "murderParked": "Zgłoszenie jest przyjęte. Jeśli GM odmówi, dowiesz się od razu i odzyskasz akcję; jeśli pozwoli, nic nie usłyszysz do końca Eclipse. Wtedy incydent się otworzy, jeśli zostaniesz z kimś sam na sam i żaden incydent nie będzie jeszcze otwarty.",
       "murderParkedToast": "Zgłoszenie przyjęte. Wynik poznasz po zakończeniu Eclipse.",
-      "murderSecondDeclaration": "{killer} też zgłasza Direct Murder podczas Eclipse, ale incydent jest już otwarty. Próba zostaje odrzucona, a akcja przepada.",
+      "murderSecondDeclaration": "{killer} też zgłasza Direct Murder podczas Eclipse, ale incydent jest już otwarty. Próba zostaje odrzucona, a akcja wraca do zabójcy.",
       "murderCancelled": "Direct Murder ({killer}) w pokoju {room} nie dochodzi do skutku: {reason}",
       "murderNobodyGm": "w pokoju nie było nikogo poza zabójcą.",
       "murderWitnessGm": { "one": "poza ofiarą była tam jeszcze {n} osoba, która by to zobaczyła.", "few": "poza ofiarą były tam jeszcze {n} osoby, które by to zobaczyły.", "many": "poza ofiarą było tam jeszcze {n} osób, które by to zobaczyły.", "other": "poza ofiarą było tam jeszcze {n} osób, które by to zobaczyły." },
@@ -1146,18 +1156,20 @@
       "murderNeedsApproval": "Zgłoszono Direct Murder podczas Eclipse. Bez zgody GM-a nic się nie otworzy. Z kim zabójca zostanie sam na sam, okaże się dopiero po zakończeniu Eclipse, więc nawet po zgodzie próba może jeszcze przepaść.",
       "murderAllow": "Pozwól: {stat}",
       "murderRefuse": "Odmów",
-      "murderRefused": "Zgłoszenie zostaje odrzucone. Akcja przepada.",
+      "murderRefused": "Zgłoszenie zostaje odrzucone. Akcja wraca do ciebie.",
       "murderApprovedGm": "Pozwalasz na Direct Murder ({name}). Czy dojdzie do incydentu, okaże się po zakończeniu Eclipse.",
-      "murderRefusedGm": "Odmawiasz Direct Murder ({name}). Akcja przepada.",
+      "murderRefusedGm": "Odmawiasz Direct Murder ({name}). Akcja wraca do zabójcy.",
       "murderNotParked": "To zgłoszenie już nie czeka: Eclipse się skończyło albo zgłoszenie jest już rozstrzygnięte.",
       "murderRulingTitle": "Decyzja do podjęcia",
       "murderAsk": "Direct Murder podczas Eclipse: {killer} zostaje sam na sam z postacią {victim} w pokoju {room}. Otworzyć incydent?",
-      "murderAskNote": "Nikt nie odpowiedział na kartę zgłoszenia, więc pytanie wraca teraz. Odmowa albo zamknięcie okna niczego nie otwiera, a akcja i tak przepada.",
+      "murderAskNote": "Nikt nie odpowiedział na kartę zgłoszenia, więc pytanie wraca teraz. Nowa pora dnia zacznie się po twojej odpowiedzi. Odmowa albo zamknięcie okna niczego nie otwiera, a zabójca i tak odzyskuje akcję.",
       "sabotageSeenOn": "Robisz to na oczach innych. Akcja jest już wydana, więc sabotaż idzie dalej.",
       "palmTitle": "{action} - {trait}, przebij {n}",
       "needed": "potrzeba {n}",
       "observeGmMode": "Sposób patrzenia: {mode}.",
-      "dynamicMissedGm": "Rzut się nie udał. Nie ma czego dawać; akcja zostaje wydana."
+      "dynamicMissedGm": "Rzut się nie udał. Nie ma czego dawać; akcja zostaje wydana.",
+      "murderNoteCloseSends": "Zamknięcie okna wysyła zgłoszenie bez notatki: akcja jest już wydana.",
+      "murderSendNoNote": "Wyślij bez notatki"
     },
     "Analyze": {
       "analyseBullet": "Zidentyfikuj Truth Bullet",
@@ -1165,6 +1177,8 @@
       "whichBullet": "Który Truth Bullet?",
       "onBullet": "Analyze: {name}",
       "noBullets": "Nie masz teraz żadnego Truth Bulletu do analizy.",
+      "unresolved": "Przeglądarka GM-a nie odpowiedziała, więc ta akcja Analyze nie jest rozliczona. Akcja jest wydana; GM-owie dostali kartę i rozliczą rzut ręcznie.",
+      "unresolvedGms": "Analyze ucznia {actor} (wynik {total}) nie zostało rozliczone: główny GM nie odpowiedział. Akcja jest wydana; rozlicz ją ręcznie (Daj Truth Bullet albo odpowiedź w wątku gracza).",
       "sent": "Analizujesz Truth Bullet „{name}”. Wynik przyjdzie na osobnej karcie.",
       "identifiedTitle": "Zidentyfikowano",
       "identified": "{name} to {type}.",
@@ -1318,7 +1332,10 @@
     },
     "Body": {
       "noToken": "Token postaci {name} nie stoi na żadnej scenie z pokojami, więc na mapie nie będzie ciała. Rzeczy tej postaci przeszukuje się przy jej tokenie.",
-      "tile": "Ciało: {name}"
+      "tile": "Ciało: {name}",
+      "answeredElsewhere": "Na odkrycie w pokoju {room} odpowiedział już GM {gm}.",
+      "loneFinderTitle": "Ciało znalezione w pojedynkę",
+      "loneFinderGm": "{finder} w pojedynkę znajduje ciało ({name}) w pokoju {room}. Nic nie zostaje ogłoszone: znalazca dostał informację prywatnie."
     },
     "Monocub": {
       "meddleRefused": "Confusion ich nie dosięga. Nie tracisz akcji ani Hope.",
@@ -1471,7 +1488,9 @@
       "silencedTooltip": "Jesteś świadkiem: nie możesz mówić o zbrodni do końca tego rozdziału; Confusion wciąż działa.",
       "invite": "Zaproś jako Monocuba",
       "onlyTwoActions": "Monocub chodzi swobodnie i używa swoich kafelków: Confusion, Tinker, Redeem, Ask for Hope i Ghost Bet.",
-      "giveAtLeast": "Wpisz co najmniej {n} Despair do zamiany na Hope."
+      "giveAtLeast": "Wpisz co najmniej {n} Despair do zamiany na Hope.",
+      "askFromYourPool": "Daj płaci z puli Despair GM-a, który go naciśnie.",
+      "askPoolEmpty": "Twoja pula Despair ({pool}) nie ma Despair do oddania, a Daj płaci z puli GM-a, który go naciska. Karta zostaje otwarta: Daj może nacisnąć GM, który ma Despair, albo możesz nacisnąć Nie teraz."
     },
     "Mastermind": {
       "lair": {
@@ -1669,7 +1688,12 @@
       }
     },
     "Floor": {
+      "waitingIntro": "Te prośby nadal czekają na decyzję GM-a. Zacząć Class Trial mimo to?",
+      "startAnyway": "Zacznij mimo to",
+      "waitingObserve": "znalezisko w pokoju {room} czeka na opis",
+      "holderGone": "Głos ma {name}, a ta osoba jest rozłączona. Naciśnij Pomiń albo Zakończ ten tryb na pasku rozprawy.",
       "next": {
+        "announceVote": "Głosy policzone. Ogłoś wynik stołowi.",
         "start": "Żaden Class Trial nie trwa. Zacznij Class Trial.",
         "openDebate": "Class Trial toczy się w dyskusji. Otwórz debatę, gdy sala będzie na nią gotowa.",
         "openAgain": "GM oddalił Objection po jego wymianie. Otwórz debatę ponownie z czasem, który jej został.",
@@ -1681,7 +1705,7 @@
         "vote": "Karty są rozesłane. Gdy wrócą, użyj Zamknij i policz w oknie Głosowanie.",
         "verdict": "Głosy policzone. Ogłoś werdykt.",
         "finishVerdict": "Werdykt zatrzymał się, zanim wykonał wszystkie kroki. Dokończ werdykt.",
-        "finishElsewhere": "Werdykt zatrzymał się, zanim wykonał wszystkie kroki. Dokończyć go może tylko {name}.",
+        "finishElsewhere": "Werdykt zatrzymał się, zanim wykonał wszystkie kroki. Dokończyć go może pełny GM, na przykład {name}.",
         "verdictElsewhere": "Werdykt wydaje {name}. Zakończ rozdział, gdy werdykt będzie wydany.",
         "chapterEnd": "Werdykt zapadł. Zakończ rozdział.",
         "caseSummary": "Werdykt zapadł. Pokaż podsumowanie sprawy.",
@@ -1728,6 +1752,7 @@
       },
       "trialEnded": "Class Trial się skończył; rozdział jeszcze nie.",
       "lead": {
+        "announceVote": "Głosy policzone. Teraz ogłoś wynik stołowi.",
         "start": "Żaden Class Trial nie trwa. Naciśnij przycisk Zacznij Class Trial: faza się zmieni, stół dostanie ogłoszenie, a rozprawa zacznie się dyskusją.",
         "openDebate": "Class Trial jest w fazie dyskusji. Otwórz debatę, gdy stół będzie gotów do sporu, a gdy spór się wyczerpie, wyślij karty z okna Głosowanie.",
         "openAgain": "GM oddalił Objection po jego wymianie i Class Trial jest w fazie dyskusji. Otwórz debatę ponownie z czasem, który jej został, albo wyślij karty z okna Głosowanie.",
@@ -1737,7 +1762,7 @@
         "vote": "Karty są rozesłane. Gdy wrócą, użyj Zamknij i policz w oknie Głosowanie.",
         "verdict": "Głosy są policzone. Teraz ogłoś werdykt.",
         "finishVerdict": "Werdykt zatrzymał się, zanim wykonał wszystkie kroki. Przycisk Dokończ werdykt wykona pozostałe.",
-        "finishElsewhere": "Werdykt zatrzymał się, zanim wykonał wszystkie kroki, a dokończyć go może tylko {name}. Poproś o to tę osobę przed zakończeniem rozdziału.",
+        "finishElsewhere": "Werdykt zatrzymał się, zanim wykonał wszystkie kroki, a Asystent GM-a nie może go dokończyć. Poproś pełnego GM-a, na przykład {name}, żeby zrobił to przed zakończeniem rozdziału.",
         "verdictElsewhere": "Werdykt wydaje {name}. Jeśli temu GM-owi przeładowała się strona w trakcie, Dokończ werdykt jest w jego konsoli. Nie kończ rozdziału, dopóki werdykt nie będzie wydany.",
         "chapterEnd": "Werdykt zapadł. Użyj Zakończ rozdział, by przejść do ujawnienia i następnego rozdziału.",
         "caseSummary": "Werdykt zapadł. Pokaż graczom podsumowanie sprawy, potem zakończ rozdział.",
@@ -1774,6 +1799,7 @@
         "overrule": "Oddalenie",
         "endMode": "Zakończ ten tryb",
         "notTrial": "Tylko w trakcie Class Trial.",
+        "notPrimary": "Główny GM się zmienił. Spróbuj jeszcze raz.",
         "noMode": "Nie trwa żaden tryb. Najpierw otwórz debatę albo zacznij inny tryb.",
         "noTurn": "Debata nie ma tury do pominięcia. Żeby ją zamknąć, naciśnij Zakończ ten tryb.",
         "noTime": "Debacie nie zostało już czasu do odjęcia.",
@@ -2097,9 +2123,12 @@
           "few": "Wydaje {n} akcje i daje ci zaznaczone korzyści odpoczynku",
           "many": "Wydaje {n} akcji i daje ci zaznaczone korzyści odpoczynku",
           "other": "Wydaje {n} akcji i daje ci zaznaczone korzyści odpoczynku"
-        }
+        },
+        "murderSendNoNoteTooltip": "Wysyła zgłoszenie od razu, bez notatki. Zamknięcie okna robi to samo."
       },
       "Trial": {
+        "notYetTooltip": "Zostawia wynik nieogłoszony: następny krok konsoli i okno głosowania podsuwają Ogłoś",
+        "announceTooltip": "Wysyła kartę wyniku głosowania do całego stołu, raz",
         "moveToChapterToTooltip": "Przesuwa zegar na następny rozdział i kończy Investigation, jeśli wciąż trwa",
         "countThisAsSessionTooltip": "Podnosi numer sesji i kończy Investigation, jeśli wciąż trwa",
         "finishTheChapterSTooltip": "Wykonuje kroki, które się nie skończyły, w ich kolejności",
@@ -2140,7 +2169,12 @@
         "scrubAtItTooltip": "Rzut na wytarcie wybranego Remnantu",
         "carryItThereTooltip": "Rzut na przeciągnięcie ciała do wybranego pokoju",
         "killerTooltip": "Wybór zabójcy zaznacza Morderstwo pośrednie, gdy ma gotową pułapkę, a w przeciwnym razie je odznacza",
-        "executedEachTooltip": "Zaznaczone: stracenie, jeśli stół się pomylił. Odznacz, by oszczędzić tę osobę."
+        "executedEachTooltip": "Zaznaczone: stracenie, jeśli stół się pomylił. Odznacz, by oszczędzić tę osobę.",
+        "wrongStepOffersTooltip": "Zaznaczone: błędny werdykt daje Blackened Reinforced Level Up. Odznacz, żeby go pominąć.",
+        "wrongStepRuleTooltip": "Zaznaczone: błędny werdykt pyta Blackened o nową zasadę. Odznacz, żeby to pominąć.",
+        "wrongStepDespairTooltip": "Zaznaczone: błędny werdykt napełnia pulę Despair każdego Monokumy. Odznacz, żeby to pominąć.",
+        "ballotChoiceTooltip": "Głos na tego ucznia. Twój wybór widzą tylko GM-owie. Oddanego głosu nie zmienisz.",
+        "startAnywayTooltip": "Zaczyna Class Trial, choć te prośby nadal czekają; ich karty zostają bez zmian"
       },
       "CasePlan": {
         "clearPlanTooltip": "Czyści zaplanowane Key Remnanty i schemat sprawy jednego rozdziału, po pytaniu, które je liczy",
@@ -2292,7 +2326,8 @@
         "placeFinalNowTooltip": "Stawia Final Truth Remnant w wybranym pokoju, tak jak zrobiłby to Zapisz",
         "keepForLaterTooltip": "Twoje słowa zostają, a na mapie nic nie staje; Zapisz postawi go później",
         "allOpenTooltip": "Włączone: każdy węzeł pokazuje swoje pola. Wyłączone: węzeł pokazuje skrót, dopóki go nie klikniesz.",
-        "foldedListTooltip": "Rozwija listę: zaznacz, z czego wynika ten węzeł albo co obala."
+        "foldedListTooltip": "Rozwija listę: zaznacz, z czego wynika ten węzeł albo co obala.",
+        "nodeOpensMapTooltip": "Otwiera ten węzeł na Mapie w oknie Investigation"
       },
       "Sweep": {
         "Actions": {
@@ -2417,7 +2452,8 @@
           "experienceUpTooltip": "To doświadczenie da o jeden więcej, gdy użyjesz go w rzucie przez Talent Call",
           "newExperienceTooltip": "Talent Call doda je do pasującego rzutu, gdy GM się zgodzi",
           "acceptRuleTooltip": "Twój uczeń od razu staje się Monocubem i obowiązuje go Zasada powyżej",
-          "revokeRuleTooltip": "Po Zapisz zasada zostaje cofnięta; z zaznaczonym „Ogłoś zmiany” wszyscy zobaczą to na karcie"
+          "revokeRuleTooltip": "Po Zapisz zasada zostaje cofnięta; z zaznaczonym „Ogłoś zmiany” wszyscy zobaczą to na karcie",
+          "pickedTargetTooltip": "Zaznaczony uczeń dostaje własną kopię tego Truth Bulletu."
         },
         "Setup": {
           "facilityCostsActionTooltip": "Włączone: użycie kosztuje ucznia akcję. Wyłączone: jest darmowe. Toll z Overflow dolicza się w obu przypadkach",
@@ -2478,7 +2514,8 @@
           "bulletNoteTooltip": "Trafia do Truth Bulletu, gdy go wydasz. Czytają ją tylko GM-owie",
           "bulletRecipientTooltip": "Dla kogo otworzy się okno Daj Truth Bullet. Wszystkim daje kopię każdemu żywemu uczniowi",
           "finalNoteTooltip": "Trafia do Final Truth Remnantu, gdy go postawisz. Czytają ją tylko GM-owie",
-          "finalRoomAskTooltip": "Postaw umieszcza Final Truth Remnant w losowym miejscu tego pokoju, ze wszystkim, co zapisano w planie"
+          "finalRoomAskTooltip": "Postaw umieszcza Final Truth Remnant w losowym miejscu tego pokoju, ze wszystkim, co zapisano w planie",
+          "erasedListTooltip": "Remnanty usunięte przy sprzątaniu, od najnowszego. Reroll, który przywraca Remnant, zdejmuje go z tej listy."
         },
         "More": {
           "brochureTabTooltip": "Zasady na jednej stronie: statystyki, zasoby i to, co niesie każda pora dnia.",
@@ -2586,6 +2623,23 @@
       }
     },
     "Vote": {
+      "silentGone": {
+        "one": "{n} z tych kart ma gracz, który jest teraz rozłączony: {names}.",
+        "few": "{n} z tych kart mają gracze, którzy są teraz rozłączeni: {names}.",
+        "many": "{n} z tych kart mają gracze, którzy są teraz rozłączeni: {names}.",
+        "other": "{n} z tych kart mają gracze, którzy są teraz rozłączeni: {names}."
+      },
+      "notYet": "Jeszcze nie",
+      "announce": "Ogłoś wynik",
+      "previewIntro": "Widzą to tylko GM-owie. Stół dostanie kartę, gdy ją ogłosisz.",
+      "previewTitle": "Wynik głosowania",
+      "verdictSkipped": "Pominięte w oknie werdyktu: {steps}.",
+      "wrongSteps": {
+        "legend": "Gdy się pomylili",
+        "offers": "Reinforced Level Up dla Blackened",
+        "rule": "Nowa zasada Blackened",
+        "despair": "Napełnienie każdej puli Despair"
+      },
       "openTitle": "Głosowanie",
       "openIntro": "Wyślij karty, poczekaj, aż wrócą, potem zamknij i policz.",
       "privacyNote": "Karty trafiają tylko do GM-ów i zostają u nich do otwarcia następnej rundy głosowania. Stół widzi tylko sumy.",
@@ -2620,6 +2674,7 @@
       "ballotTitle": "Kto to zrobił?",
       "ballotIntro": "Zagłosuj na tego, kto twoim zdaniem jest Blackened. Możesz głosować na siebie, na każdego Monokumę z osobna i na zmarłych.",
       "ballotNote": "Twój głos trafia tylko do GM-ów. Stół widzi wyłącznie sumy.",
+      "ballotFinal": "Oddanego głosu nie da się zmienić.",
       "who": "Twój głos",
       "cast": "Oddaj głos",
       "castConfirmed": "Twój głos oddany.",
@@ -2721,7 +2776,7 @@
       "verdictAlreadyApplied": "Ten Class Trial ma już werdykt. Następny krok podaje konsola Class Trial.",
       "storeNotReady": "Ta przeglądarka wciąż wczytuje karty, więc nie pokaże jeszcze, kto zagłosował.",
       "movedOn": "Od otwarcia tego okna głosowanie się zmieniło, więc to, co w nim wybrano, się nie liczy.",
-      "openNoBallots": "Trwa głosowanie (runda {n}), ale ta przeglądarka nie ma żadnej z jego kart. Przycisk Zamknij i policz nadal działa, bo karty liczy główny GM; możesz też zacząć głosowanie od nowa.",
+      "openNoBallots": "Trwa głosowanie (runda {n}), ale ta przeglądarka nie ma żadnej z jego kart. Przycisk Zamknij i policz nadal działa, bo karty liczy główny GM.",
       "verdictCardTitle": "WERDYKT",
       "verdictRight": "Klasa trafiła.",
       "verdictWrong": "Klasa się pomyliła.",
@@ -2746,8 +2801,10 @@
         "finalExecution": "egzekucja",
         "finalLevelUps": "Level Upy, które czekały",
         "finalBets": "Ghost Bet",
-        "mastermind": "czyszczenie wyboru Masterminda"
-      }
+        "mastermind": "czyszczenie wyboru Masterminda",
+        "motives": "Level Upy za cele"
+      },
+      "finishTaken": "{name} już dokańcza ten werdykt."
     },
     "Music": {
       "notSet": "- nie ustawiono -",
@@ -3224,7 +3281,8 @@
         "spent": "nie jest już dostępna",
         "failed": "nie udało się otworzyć incydentu",
         "trial": "trwa Class Trial",
-        "dead": "jedna z dwóch osób już nie żyje"
+        "dead": "jedna z dwóch osób już nie żyje",
+        "second": "przy tych światłach pierwsze otworzyło się inne morderstwo"
       },
       "victimUnderAttackBy": "<strong>{killer} rusza na ciebie.</strong> Incydent się zaczął, a pierwsza tura jest twoja. Na arkuszu postaci, w zakładce Akcje, naciśnij „Broń się”.",
       "victimSomeoneMoves": "<strong>Ktoś rusza na ciebie.</strong> Incydent się zaczął, a pierwsza tura jest twoja. Na arkuszu postaci, w zakładce Akcje, naciśnij „Broń się”.",
@@ -3256,7 +3314,24 @@
       "castMissingHere": "Ta przeglądarka nie zna obsady trwającego incydentu, więc nie oddasz tu tury ani nie wpuścisz trzeciej osoby. Użyj „Wpisz obsadę ręcznie” w oknie „Sprawa w tej przeglądarce”.",
       "castNotArrived": "Obsada incydentu od pozostałych GM-ów jeszcze tu nie dotarła. Spróbuj za chwilę.",
       "deniedByIncident": "Incydent odebrał ci tę akcję.",
-      "trackerScore": "{total} wobec {n}"
+      "trackerScore": "{total} wobec {n}",
+      "victimAttemptFailed": "Ktoś próbował cię zabić, ale mu się nie udało.",
+      "incidentRollFree": "Ten rzut nie daje ci Hope i nie zasila Despair.",
+      "openingWaitsOnPick": "Otwarcie czeka, aż GM wybierze statystykę. Jeśli to okno zostało zamknięte, Poproś o rzut otwarcia ponownie otworzy je jeszcze raz.",
+      "trackerStageSixWaits": "Stage 6 trwa, dopóki nie naciśniesz Zakończ morderstwo.",
+      "stageSixEndsByGm": "Etap Tamper kończy GM. Gdy skończysz sprzątać, napisz do GM-a w swoim wątku komunikatora.",
+      "throwForPlayer": "Rzuć za gracza",
+      "throwForPlayerConfirm": "Rzut pada tutaj, na twoim ekranie. Okno rzutu gracza się zamyka, a gracz dowiaduje się, że rzucasz za niego.",
+      "openingThrownByGm": "GM {gm} rzuca za ciebie rzut otwarcia.",
+      "awayTitle": "Uczestnik wyszedł",
+      "awayGm": "{user} wychodzi i nikt teraz nie gra postacią {name}.",
+      "awayTracker": "Nikt, kto gra postacią {name}, nie jest połączony.",
+      "awayHint": {
+        "openingRoll": "Możesz nacisnąć Rzuć za gracza.",
+        "incident": "Możesz nacisnąć Oddaj turę.",
+        "resolution": "Możesz nacisnąć Zakończ morderstwo."
+      },
+      "questionAnswered": "Na pytanie o incydent odpowiedział już GM {gm}."
     },
     "Investigation": {
       "clearPlan": {
@@ -3407,6 +3482,7 @@
       },
       "finalFoundBy": "Kto znalazł",
       "finalNobody": "Nikt go nie znalazł",
+      "chargeUnanswered": "Główny GM nie odpowiedział na opłatę za Key Remnanty przy otwarciu Class Trial, więc nie została pobrana. Pobierz ją przyciskiem niżej.",
       "chargeTooLate": "Nie naliczono Despair za nieznalezione Key Remnanty. Zegar jest już w rozdziale {now}, a ostatnia sprawa dotyczyła rozdziału {was}, więc ten rozdział nie ma sprawy, z której można by je policzyć.",
       "traceAnalysis": "Co ujawnia analiza",
       "keyOffPlan": {
@@ -3424,7 +3500,16 @@
       "newTraceDone": "{type} jest teraz w pokoju {room}.",
       "noRooms": "Na tej scenie nie ma jeszcze pokoi, więc nie ma gdzie postawić Remnantu. Najpierw narysuj regiony; jak to zrobić, wyjaśniają Ustawienia pokoi.",
       "keyDcNote": "Key Remnant to najłatwiejsza do zauważenia rzecz w pokoju, a jak łatwo go zauważyć, zależy od jego widoczności: {list}. Zwykły dowód o tej samej widoczności ma próg wyższy o {low} do {high}. Skala powyżej nie zmienia tego progu; mówi tylko, ile trop zdradza.",
-      "newTraceUnfindable": "Observe nie ma progu dla Remnantu tego rodzaju przy tej widoczności, więc nikt by go nie znalazł. Otwórz Nowy Remnant jeszcze raz i wybierz inny rodzaj albo inną widoczność."
+      "newTraceUnfindable": "Observe nie ma progu dla Remnantu tego rodzaju przy tej widoczności, więc nikt by go nie znalazł. Otwórz Nowy Remnant jeszcze raz i wybierz inny rodzaj albo inną widoczność.",
+      "erasedTitle": {
+          "one": "Usunięte przy sprzątaniu ({n})",
+          "few": "Usunięte przy sprzątaniu ({n})",
+          "many": "Usunięte przy sprzątaniu ({n})",
+          "other": "Usunięte przy sprzątaniu ({n})"
+      },
+      "erasedRow": "{name}, {room}: rozdział {chapter}, dzień {day}, {time}. Usunięte przy sprzątaniu. Sprzątanie: {who}.",
+      "erasedRowNobody": "{name}, {room}: rozdział {chapter}, dzień {day}, {time}. Usunięte przy sprzątaniu.",
+      "erasedNoRoom": "bez pokoju"
     },
     "Live": {
       "movedUnder": "Gdzie indziej zmieniono to pole na {value}",
@@ -3585,6 +3670,19 @@
       "imageBroken": "To zdjęcie się nie wczytuje. Wybierz plik jeszcze raz."
     },
     "Chapter": {
+      "newChapter": {
+        "title": "Zaczyna się rozdział {chapter}",
+        "fresh": "Zaczyna się od nowa:",
+        "kept": "Zostaje:",
+        "morning": "Nowy poranek, z odnowionymi akcjami i Search Tokenami.",
+        "sweep": "Truth Bullety z poprzedniej sprawy są zebrane, poza Faint i Final Truth.",
+        "faint": "Faint Remnanty znikają z mapy.",
+        "keys": "Key Remnanty z poprzedniej sprawy znikają z mapy.",
+        "items": "To, co masz w ekwipunku.",
+        "keptFaint": "Twoje Truth Bullety Faint i Final Truth.",
+        "bullets": "Twoje Truth Bullety.",
+        "nothing": "Tylko numer rozdziału."
+      },
       "deathTitle": "Postać umiera",
       "whoDied": "Kto zginął?",
       "chooseOne": "- wybierz -",
@@ -3648,6 +3746,7 @@
       "bodyFound": "W pokoju {room} znaleziono ciało.",
       "bodyFoundNamed": "{name} nie żyje. Ciało leży w pokoju {room}.",
       "bodyCalled": "Wszystkie tokeny stoją teraz w pokoju z ciałem. Investigation jeszcze nie trwa. Rozpocznie je GM.",
+      "bodyCalledNext": "Gdy się zacznie, Observe i Analyze dają Truth Bullety do rozprawy, a kończy je GM, zaczynając Class Trial.",
       "bodyDone": "Wszystkich sprowadzono do pokoju {room}.",
       "promoted": {
         "one": "{n} Remnant liczy się teraz jako dowód tego morderstwa.",
@@ -3733,7 +3832,8 @@
         "clock": "przesuwanie zegara",
         "trial": "zamykanie Class Trial",
         "morning": "otwieranie następnego ranka",
-        "hold": "zamykanie odkrycia ciała"
+        "hold": "zamykanie odkrycia ciała",
+        "players": "ogłaszanie stołowi, z czym zaczyna się nowy rozdział"
       }
     },
     "TrialScene": {
@@ -3823,6 +3923,12 @@
       "castToken": "Token w sali"
     },
     "Trial": {
+      "objectionAimedElsewhere": "Objection trafiło w {target}: cel wybiera to, co słyszy główny GM.",
+      "objectionSpeakersFresh": "Kto mówił, słyszy przeglądarka głównego GM-a; gdy główny się zmienia, zaczyna od nowa. Poczekaj, aż ktoś się odezwie.",
+      "recordWrittenHere": "Główny GM {name} nie odpowiedział na zapis przebiegu Class Trial, więc zapisała go przeglądarka GM-a {gm}. Jeśli konsola rozprawy pokazuje coś dziwnego, sprawdź ją na obu ekranach.",
+      "sentenceNotCarried": "Wyrok na {names} nie został wykonany: główny GM nie odpowiedział. Jeśli uczeń nadal żyje, naciśnij Wykonaj wyrok ponownie.",
+      "sentenceAgain": "Wykonaj wyrok ponownie",
+      "sentenceAgainTooltip": "Prosi głównego GM-a o wykonanie wyroku. Wyrok już wykonany nie zostanie wykonany drugi raz.",
       "presentTooltip": "Przedstaw ten Truth Bullet: wszyscy go zobaczą, a pozostali uczestnicy rozprawy dostaną jego kopię.",
       "presentTitle": "Przedstaw dowód {name}",
       "presentIntro": "Wszyscy zobaczą dowód {name} ({type}) na karcie czatu. Na kartę trafia tylko to, co widać na twoim arkuszu, bez notatek GM-a.",
@@ -3947,7 +4053,10 @@
       },
       "objectionClosingNobody": "Teraz nikt nie mówi w Closing Argument, więc nie masz wobec kogo wnieść Objection.",
       "objectionClosingSpeaker": "W Closing Argument Objection można zgłosić tylko wobec osoby, która mówi.",
-      "objectionClosingDecision": "Po wymianie GM decyduje, kto kontynuuje Closing Argument: mówca czy ktoś, kto zgłosił Objection."
+      "objectionClosingDecision": "Po wymianie GM decyduje, kto kontynuuje Closing Argument: mówca czy ktoś, kto zgłosił Objection.",
+      "phaseStepsEntryFinished": "Rozpoczęcie Class Trial przerwało się w przeglądarce {gm}, zanim się skończyło. Ta przeglądarka dokończyła pozostałe kroki.",
+      "phaseStepsExitFinished": "Zakończenie Class Trial przerwało się w przeglądarce {gm}, zanim się skończyło. Ta przeglądarka dokończyła pozostałe kroki.",
+      "phaseBudgetCut": "Przeglądarka {gm} rozdawała akcje na rozprawę, gdy się przerwała. Ta przeglądarka nie rozdała ich drugi raz: sprawdź akcje każdego ucznia w oknie Uczniowie."
     },
     "Handover": {
       "alreadyHasKey": "{who} ma już klucz do tego pokoju.",
@@ -4033,7 +4142,10 @@
       "pickGone": "Nikt już nie czeka na to Observe: gracz przestał czekać, minął czas albo inny GM odpowiedział pierwszy.",
       "tiedFlag": "powiązany ze zbrodnią",
       "describeTitle": "Znalezisko z Observe",
-      "describeRecovered": "Znalezisko ucznia {actor} w pokoju {room} czekało na okno opisu, które zamknęło odświeżenie strony. Trafiło do niego pod nazwą domyślną, bez opisu: dopisz go w oknie Investigation.",
+      "describeRecovered": "Znalezisko ucznia {actor} w pokoju {room} czekało na okno opisu, które zamknęło się bez odpowiedzi (odświeżenie strony albo wyjście GM-a). Trafiło do niego pod nazwą domyślną, bez opisu: dopisz go w oknie Investigation.",
+      "describing": "GM opisuje twoje znalezisko. Wynik przyjdzie, gdy GM skończy, najpóźniej za kilka minut.",
+      "unresolved": "Przeglądarka GM-a nie odpowiedziała, więc ta akcja Observe nie jest rozliczona. Akcja jest wydana; GM-owie dostali kartę i rozliczą rzut ręcznie.",
+      "unresolvedGms": "Observe ucznia {actor} (wynik {total}) nie zostało rozliczone: główny GM nie odpowiedział. Akcja jest wydana; rozlicz ją ręcznie (Daj Truth Bullet albo odpowiedź w wątku gracza).",
       "describeWaiting": "Znalezisko ucznia {actor} w pokoju {room} czeka na opis na ekranie GM-a {gm}.",
       "describeHere": "Opisz tutaj",
       "describeHereTooltip": "Otwiera tutaj okno tego znaleziska. Znalezisko dostaje opis napisany pierwszy, tutaj albo na ekranie drugiego GM-a.",
@@ -4058,9 +4170,19 @@
       "specificHint": "Wpisz, czego szukasz; GM, nie znając wyniku, wybiera Remnant. Puste pole to rozglądanie się.",
       "anythingHint": "Coś poza Remnantem. Rozstrzyga GM.",
       "resolveLost": "{name} rzuca {total} na Observe, a ta przeglądarka nie ma zapisu, na co patrzyła ta osoba. Nic się nie znajduje, Sanity postaci zostaje bez zmian, a wydana akcja nie wraca. Zapytaj gracza, jak się rozglądał, i jeśli było coś do znalezienia, daj mu Truth Bullet ręcznie.",
-      "resolveLostOwner": "Nie dało się ocenić twojego Observe: GM nie ma zapisu, na co patrzysz. Niczego nie znajdujesz i zachowujesz Sanity, ale akcja zostaje wydana. Powiedz GM-owi, jakie było twoje zgłoszenie."
+      "resolveLostOwner": "Nie dało się ocenić twojego Observe: GM nie ma zapisu, na co patrzysz. Niczego nie znajdujesz i zachowujesz Sanity, ale akcja zostaje wydana. Powiedz GM-owi, jakie było twoje zgłoszenie.",
+      "describeTakenBy": "Znalezisko ucznia {actor} ma już opis od GM-a {gm} i wyszło pod nazwą „{name}”. To, co wpisano tutaj, nie zostało wysłane: dopisz to w oknie Investigation.",
+      "describeTakenTimedOut": "Nikt nie odpowiedział w porę na znalezisko ucznia {actor}, więc wyszło pod nazwą „{name}”, bez opisu. Dopisz go w oknie Investigation.",
+      "describeTimedOutGms": "Znalezisko ucznia {actor} w pokoju {room} wyszło pod nazwą „{name}”, bez opisu: nikt nie odpowiedział w porę w jego oknie. Dopisz opis w oknie Investigation."
     },
     "TruthBullet": {
+      "copyChanged": "GM zmienił twój Truth Bullet „{old}”: {parts}.",
+      "copyPart": {
+        "name": "nazwę, teraz „{name}”",
+        "words": "opis",
+        "image": "obraz",
+        "reading": "odczyt"
+      },
       "title": "Truth Bullet",
       "give": "Daj Truth Bullet",
       "takeAway": "Zabierz Truth Bullet",
@@ -4129,7 +4251,19 @@
         "other": "{n} Truth Bulletu ze starszej wersji modułu ma teraz typ, widoczność i rozdział. Widoczność odtworzono dokładnie, ale prawdziwych typów nie, więc każdy zapisano jako Neutral; lista jest poniżej. Żeby nadać któremuś prawdziwy typ, GM zabiera go w Daj / zabierz przedmioty i daje nowy z tym typem."
       },
       "editReverted": "{player} zmienia nazwę, opis albo typ swojego Truth Bulletu „{bullet}”. Moduł cofnął tę zmianę, bo treść Truth Bulletu zapisuje tylko GM.",
-      "editUnrestored": "{player} zmienia Truth Bullet „{bullet}”, a moduł nie ma wcześniejszej wersji, którą mógłby przywrócić. Zmiana zostaje tylko na tej kopii i nie trafia do Remnantu ani do innych kopii. Sprawdź ją ręcznie."
+      "editUnrestored": "{player} zmienia Truth Bullet „{bullet}”, a moduł nie ma wcześniejszej wersji, którą mógłby przywrócić. Zmiana zostaje tylko na tej kopii i nie trafia do Remnantu ani do innych kopii. Sprawdź ją ręcznie.",
+      "recipientPicked": "Wybrani uczniowie",
+      "pickedLegend": "Kto dostaje kopię",
+      "pickedNone": "Zaznacz przynajmniej jednego ucznia.",
+      "copyOrigin": {
+          "label": "Kopie",
+          "found": "To twoje znalezisko. Inni uczniowie mogą mieć własną kopię tego Remnantu, jeśli też go znaleźli.",
+          "shared": "{name} przekazuje ci tę kopię i też ma własną.",
+          "given": "Ten Truth Bullet dał ci GM.",
+          "givenMany": "Ten Truth Bullet GM dał też innym uczniom.",
+          "autopsy": "Tę autopsję dostali też inni uczniowie.",
+          "gave": "Twoją kopię dostali też: {names}."
+      }
     },
     "Inventory": {
       "overCap": "{actor} przekracza limit ({category}: {held}/{limit}), ale przedmiot i tak trafia do ekwipunku.",
@@ -4272,7 +4406,8 @@
         "whyBedroom": "To cudza sypialnia.",
         "whyDoors": { "one": "Ten pokój ma więcej niż {n} otwarte drzwi.", "few": "Ten pokój ma więcej niż {n} otwarte drzwi.", "many": "Ten pokój ma więcej niż {n} otwartych drzwi.", "other": "Ten pokój ma więcej niż {n} otwartych drzwi." },
         "seenBy": "{name} barykaduje od środka: {room}.",
-        "done": "Barykadujesz pokój {room}. Dopóki z niego nie wyjdziesz albo nie skończy się pora dnia, nikt nie wejdzie drzwiami, chyba że je wyważy."
+        "done": "Barykadujesz pokój {room}. Dopóki z niego nie wyjdziesz albo nie skończy się pora dnia, nikt nie wejdzie drzwiami, chyba że je wyważy.",
+        "whyBarricaded": "W tym pokoju stoi już barykada."
       },
       "tail": {
         "nobody": "Nikt inny nie stoi w tym pokoju, by go śledzić.",
@@ -4667,10 +4802,10 @@
       "silencedBadge": "Silence",
       "chainedBadge": "Chained",
       "motiveSet": {
-        "one": "Motive jest ogłoszony. Na zegarze została jedna pora dnia.",
-        "few": "Motive jest ogłoszony. Na zegarze zostały {n} pory dnia.",
-        "many": "Motive jest ogłoszony. Na zegarze zostało {n} pór dnia.",
-        "other": "Motive jest ogłoszony. Na zegarze zostało {n} pór dnia."
+        "one": "Monokuma Motive jest ogłoszony. Termin: jedna pora dnia.",
+        "few": "Monokuma Motive jest ogłoszony. Termin: {n} pory dnia.",
+        "many": "Monokuma Motive jest ogłoszony. Termin: {n} pór dnia.",
+        "other": "Monokuma Motive jest ogłoszony. Termin: {n} pór dnia."
       },
       "freeShort": "Za darmo",
       "gatherTitle": "Public Announcement",
@@ -4696,7 +4831,8 @@
       "choiceAsk": "Które z dwóch?",
       "talentAsk": "Na następny rzut: doświadczenie czy Ultimate?",
       "rowNoExperiences": "Na arkuszu nie ma jeszcze doświadczeń.",
-      "rowArmed": "Masz to już na następny rzut."
+      "rowArmed": "Masz to już na następny rzut.",
+      "motiveSetOpen": "Monokuma Motive jest ogłoszony, bez terminu."
     },
     "Monokuma": {
       "toggle": "Oznacz jako Monokumę",
@@ -4730,7 +4866,7 @@
       "unmarked": "{name} nie jest już Widzem.",
       "talk": "Porozmawiaj z Widzami",
       "talkBack": "Słuchaj w swoim pokoju",
-      "noChat": "Widz nie ma czatu."
+      "noChat": "Widz nie ma czatu. Do GM-ów piszesz w swoim wątku komunikatora."
     },
     "Class": {
       "notInClass": "Poza klasą",
@@ -4875,16 +5011,16 @@
         "other": "Gasną światła. Każdy uczeń ma {n} przejść między połączonymi pokojami. Dopóki trwa Eclipse, nikt nie widzi tokenów pozostałych uczniów."
       },
       "yourMoves": {
-        "one": "Masz jedno przejście między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą.",
-        "few": "Masz {n} przejścia między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą.",
-        "many": "Masz {n} przejść między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą.",
-        "other": "Masz {n} przejść między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą."
+        "one": "Masz jedno przejście między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą. Powrót do pokoju też jest przejściem.",
+        "few": "Masz {n} przejścia między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą. Powrót do pokoju też jest przejściem.",
+        "many": "Masz {n} przejść między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą. Powrót do pokoju też jest przejściem.",
+        "other": "Masz {n} przejść między pokojami. Jesteś w pokoju {room}. Przeciągnij token do połączonego pokoju; zamknięte drzwi wciąż cię nie wpuszczą. Powrót do pokoju też jest przejściem."
       },
       "moved": {
-        "one": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostało ci {left} przejście.",
-        "few": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostały ci {left} przejścia.",
-        "many": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostało ci {left} przejść.",
-        "other": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostało ci {left} przejść."
+        "one": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostało ci {left} przejście. Powrót do pokoju też jest przejściem.",
+        "few": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostały ci {left} przejścia. Powrót do pokoju też jest przejściem.",
+        "many": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostało ci {left} przejść. Powrót do pokoju też jest przejściem.",
+        "other": "Jesteś teraz w pokoju {room}. Do końca Eclipse zostało ci {left} przejść. Powrót do pokoju też jest przejściem."
       },
       "noMovesLeft": "W tym Eclipse nie masz już przejść. Token stoi tam, gdzie stał wcześniej, a akcje zostają.",
       "actionsLocked": "Podczas Eclipse działają tylko Move i Direct Murder. Reszta czeka, aż zapali się światło, a akcje są już odnowione.",
@@ -4905,7 +5041,11 @@
       "murderLocked": "Podczas Eclipse nie otworzysz incydentu. Direct Murder zgłoszony w ciemności zostanie rozpatrzony, gdy Eclipse się skończy.",
       "bodyLocked": "Podczas Eclipse ciała nie da się odkryć, ani ręcznie, ani automatycznie.",
       "panelLocked": "Zablokowane, dopóki trwa Eclipse.",
-      "murderWindowLocked": "Podczas Eclipse nie otworzysz incydentu. Karta pułapki zachowuje swój przycisk, więc użyjesz go po Eclipse."
+      "murderWindowLocked": "Podczas Eclipse nie otworzysz incydentu. Karta pułapki zachowuje swój przycisk, więc użyjesz go po Eclipse.",
+      "declarationLost": "Twoje zgłoszenie Direct Murder z Eclipse przepadło, zanim światło mogło je rozstrzygnąć. Akcja wraca do ciebie.",
+      "declarationLostGm": "Direct Murder ({killer}) zgłoszono w Eclipse, które już się skończyło, a jego światło nigdy go nie rozstrzygnęło. Zgłoszenie przepada, a akcja wraca do zabójcy.",
+      "declarationLostOpenGm": "Direct Murder ({killer}) został dopuszczony przy świetle, ale jego incydent nie otworzył się przed przeładowaniem i teraz już nie może. Zgłoszenie przepada, a akcja wraca do zabójcy.",
+      "lightsWaitOpening": "Światła czekają na rzut otwarcia postaci {name}. Jeśli gracz nie może rzucić, naciśnij Rzuć za gracza w trackerze incydentu albo Zakończ morderstwo."
     },
     "Movement": {
       "unlawfulArrival": "Postać {name} weszła {into} przejściem, na które zasady nie pozwalają, i jej token nie wrócił na miejsce. Dopóki nie stanie tam, dokąd mogła dojść {from}, nie jest świadkiem przy ciele ani trzecią osobą przy morderstwie. Gdy token przesunie GM, nowe miejsce jest dozwolone.",
@@ -5465,7 +5605,17 @@
         "trial.present": "Przedstawienie Truth Bulletu",
         "ready.open": "Pytanie graczy, czy skończyli",
         "ready.answer": "Twoja odpowiedź dla GM-a",
-        "ready.end": "Zamknięcie pytania do graczy"
+        "ready.end": "Zamknięcie pytania do graczy",
+        "card.takenOver": "Karta przejęta przez innego GM-a",
+        "ask.withdraw": "Wycofanie twojej prośby",
+        "ask.state": "Stan twojej prośby, od GM-a",
+        "bridge.playerReady": "Wiadomość dla GM-ów, że twoja strona się wczytała",
+        "eclipse.judge": "Pokoje przy świetle, odczytane u głównego GM-a",
+        "season.reset": "Reset sezonu przez drugiego GM-a, u głównego GM-a",
+        "resolve.lost": "Observe albo Analyze, na które główny GM nie odpowiedział",
+        "motive.set": "Zapisanie celu",
+        "motive.report": "Zgłoszenie realizacji celu",
+        "motive.rule": "Decyzja o celu"
       },
       "notDone": "Prośba „{what}” nie została wykonana. {why}",
       "nothingSpent": "Nie tracisz akcji ani Hope.",
@@ -5551,7 +5701,9 @@
         "noBudget": "Nie masz już Free Move ani akcji.",
         "eclipseSpent": "Przejścia Eclipse wyczerpane.",
         "roundMovedOn": "GM pyta ponownie: odpowiedz na nowe pytanie.",
-        "notInRound": "To pytanie jest do graczy, których uczniowie są w grze, a twój nie jest."
+        "notInRound": "To pytanie jest do graczy, których uczniowie są w grze, a twój nie jest.",
+        "roundOpen": "Inny GM zadaje teraz graczom inne pytanie.",
+        "barricadeStands": "W tym pokoju stoi już barykada."
       },
       "criticalHint": "To krytyk, więc daj graczowi solidną podpowiedź.",
       "send": "Wyślij do GM-a",
@@ -5569,7 +5721,7 @@
       "settledGone": "Gracz już nie czekał.",
       "settledUnconfirmed": "{name} odpowiada, ale nie wiadomo, czy odpowiedź dotarła.",
       "alreadyRuled": "Ta karta jest już rozstrzygnięta przez GM-a {gm}.",
-      "askNotHeld": "Gracz już nie czeka na tę kartę: przeładował stronę i zapytał ponownie albo minął jej czas. Nic nie zostało wysłane.",
+      "askNotHeld": "Gracz już nie czeka na tę kartę: wycofał prośbę, przeładował stronę albo minął jej czas. Nic nie zostało wysłane.",
       "notTheirCharacter": "Ta karta wskazuje postać, której jej autor nie jest właścicielem. Nic nie zostało rozstrzygnięte, a karta jest zamknięta.",
       "claimBusy": "Tę kartę rozstrzyga właśnie GM {gm}.",
       "alreadySettled": "Ta karta ma już odpowiedź.",
@@ -5584,7 +5736,25 @@
       "createItemStays": "„Utwórz przedmiot” nie zamyka tej karty, więc możesz jeszcze wybrać inną odpowiedź.",
       "giveItem": "Daj istniejący przedmiot",
       "keyRemnantHere": "Utwórz tu Key Remnant",
-      "unnamed": "bez nazwy"
+      "unnamed": "bez nazwy",
+      "claimedBy": "Tę kartę rozstrzyga GM {gm} od {time}.",
+      "takeOver": "Przejmij kartę",
+      "takeOverTitle": "Przejęcie karty",
+      "takeOverAsk": "Tę kartę rozstrzyga GM {gm} od {time}. Przejąć ją? Okno tej karty u GM-a {gm} się zamknie.",
+      "claimTakenOver": "Tę kartę przejmuje GM {gm}. Twoje okno tej karty jest zamknięte i nic z niego nie poszło.",
+      "claimOwnOpen": "Masz już otwarte okno tej karty. Dokończ je albo zamknij.",
+      "takeOverTooltip": "Zamyka okno tej karty u drugiego GM-a i zatrzymuje kartę dla ciebie. Potem wybierz na niej odpowiedź.",
+      "takeOverNowTooltip": "Zamyka okno tej karty u drugiego GM-a i otwiera u ciebie okno tej odpowiedzi.",
+      "timeLeft": "Czas na decyzję: {time}.",
+      "timeUp": "Czas minął: gracz już nie czeka na tę decyzję.",
+      "withdraw": "Wycofaj prośbę",
+      "withdrawTooltip": "Kończy tę prośbę. Zachowujesz wszystko, co by kosztowała.",
+      "withdrawn": "Prośba wycofana. Zachowujesz wszystko, co by kosztowała.",
+      "askRuling": "GM czyta twoją prośbę.",
+      "waitLeft": "Prośba czeka jeszcze {time}.",
+      "settledWithdrawn": "Prośba wycofana.",
+      "askerLeft": "{name}: rozłączenie o {time}. Jeśli wróci po przeładowaniu strony, zapyta od nowa.",
+      "settledReloaded": "Po przeładowaniu strony ta prośba już nie czeka. Możesz zapytać jeszcze raz."
     },
     "Tables": {
       "installed": "Tabele przedmiotów są gotowe: utworzono {created}, a {skipped} zostawiono bez zmian.",
@@ -5710,7 +5880,17 @@
       "searchTokensRestocked": "Każdy pokój ma znowu komplet Search Tokenów",
       "woundedNote": "Wounded zabiera akcję o tej porze dnia: {names}.",
       "rewindDuringEclipse": "Trwa Eclipse. Najpierw je zakończ.",
-      "takenBack": "Początek tej pory dnia jest cofnięty: akcje, Free Move, to, co dały Sprint i Burst, Search Tokeny pokoi i pieczęcie wracają do stanu sprzed niego."
+      "takenBack": "Początek tej pory dnia jest cofnięty: akcje, Free Move, to, co dały Sprint i Burst, Search Tokeny pokoi i pieczęcie wracają do stanu sprzed niego.",
+      "morningLineShared": "Wspólne dla GM-ów.",
+      "morningLineSharedBy": "Wspólne dla GM-ów. Ostatnia zmiana: {gm}.",
+      "rewindDuringIncident": "Trwa incydent, który nie doszedł do Stage 6. Zakończ go albo naciśnij Przejdź do Stage 6 w Śledzeniu incydentu, zanim cofniesz zegar.",
+      "rewindAskTitle": "Cofnąć zegar?",
+      "rewindAskIntro": "Cofnięcie o jedną porę dnia zrobi tyle:",
+      "rewindAskTime": "Zegar wraca z pory „{from}” na „{to}”.",
+      "rewindAskDay": "Dzień i sesja cofają się o jeden: do dnia {day} i sesji {session}.",
+      "rewindAskTakeBack": "Akcje, Free Move, to, co dały Sprint i Burst, Search Tokeny pokoi i pieczęcie wracają do stanu sprzed początku tej pory dnia.",
+      "rewindAskClockOnly": "Nic więcej nie wraca: akcje i Search Tokeny zostają, jakie są, a pieczęcie tej pory dnia się kończą.",
+      "rewindAskYes": "Cofnij"
     },
     "Context": {
       "lost": "Przeglądarka gracza {name} utraciła kontekst rysowania ({scene})."
@@ -5869,7 +6049,43 @@
         "monokumas": "Monokumy",
         "spectators": "Widzowie",
         "notInClass": "Poza klasą"
-      }
+      },
+      "primaryGm": "Główny GM: {name}",
+      "primaryGmYou": "Główny GM: {name} (ty)",
+      "primaryGmTooltip": "Przeglądarka głównego GM-a prowadzi automatykę stołu: głos, rzuty graczy, audyt arkuszy i mgłę.",
+      "primaryTitle": "Główny GM",
+      "primaryNowYou": "Jesteś teraz głównym GM-em: twoja przeglądarka prowadzi automatykę stołu (głos, rzuty graczy, audyt arkuszy, mgłę). Zostaw tę kartę przeglądarki otwartą.",
+      "primaryNow": "Głównym GM-em jest teraz {name}.",
+      "primaryBack": "Głównym GM-em jest teraz {name}. Twoja przeglądarka już nie prowadzi automatyki stołu.",
+      "reviveAskTitle": "Przywrócić do życia?",
+      "reviveAskIntro": "Zastosuj przywraca do życia: {names}. Anuluj nie zapisuje żadnej zmiany z tego okna. Co zrobi przywrócenie:",
+      "reviveAskYes": "Przywróć",
+      "reviveFxMark": "Śmierć znika z arkusza postaci i z żetonów, a ciało znika z mapy.",
+      "reviveFxSpectator": "Widz tej postaci, jeśli jest, znika z mapy.",
+      "reviveFxMonocub": "Monocub przestaje być Monocubem.",
+      "reviveFxUnfound": "Śmierć, której nikt nie znalazł, znika z zapisu GM-ów.",
+      "reviveFxVoice": "W czacie głosowym znowu rozmawia z żywymi.",
+      "reviveFxBullets": "Truth Bullety zniszczone przez śmierć nie wracają.",
+      "nextReadyBy": "GM {gm} pyta graczy, czy już kończą ({kind}). Naciśnij przycisk, żeby dołączyć do tego pytania.",
+      "connectedHeading": "Gracze",
+      "connectedTooltip": "Każde konto gracza, uczeń, którego prowadzi, i to, czy jest teraz połączone. Tę listę widzą tylko GM-owie.",
+      "plays": "prowadzi {actor}",
+      "noCharacter": "bez ucznia",
+      "connected": "połączony",
+      "notConnected": "niepołączony",
+      "roomColumn": "Pokój",
+      "waitingColumn": "Czeka",
+      "waitingColumnTooltip": "Karty o tym uczniu, które czekają na decyzję GM-a, tak jak pokazuje je Oś czasu.",
+      "waitingCount": {
+        "one": "Na decyzję GM-a czeka {n} karta o tym uczniu.",
+        "few": "Na decyzję GM-a czekają {n} karty o tym uczniu.",
+        "many": "Na decyzję GM-a czeka {n} kart o tym uczniu.",
+        "other": "Na decyzję GM-a czeka {n} karty o tym uczniu."
+      },
+      "connectionColumn": "Połączenie",
+      "ownerConnection": "{player}, {state}",
+      "grantAction": "+1 akcja ponad maksimum, do końca tej pory dnia",
+      "grantedAction": "{name} ma 1 akcję ponad maksimum do końca tej pory dnia."
     },
     "Character": {
       "notACharacter": "To działa tylko na postaci.",
@@ -6084,7 +6300,8 @@
         "several": "Tak jak te konta nazywa się więcej niż jedna postać: {names}. Przypisz im postacie w konfiguracji użytkownika.",
         "same": "Te konta nazywają się tak samo: {names}. Zmień nazwę jednego z nich albo przypisz im postacie w konfiguracji użytkownika.",
         "owned": "Postać o tej samej nazwie co konto {account} ma już właściciela ({owner}), więc konto {account} nie dostaje postaci. Przypisz mu postać w konfiguracji użytkownika.",
-        "owns": "Konto {account} ma już uprawnienia Właściciela do postaci {students}, więc nie dostaje kolejnej. Przypisz mu postać w konfiguracji użytkownika."
+        "owns": "Konto {account} ma już uprawnienia Właściciela do postaci {students}, więc nie dostaje kolejnej. Przypisz mu postać w konfiguracji użytkownika.",
+        "title": "Konta i uczniowie"
       }
     },
     "Anonymity": {
@@ -6482,7 +6699,8 @@
       "awayNothing": "nic (reakcja)",
       "awayClaimed": "(rzut podał {claimed}; lista GM-a daje {legal})",
       "grantAll": "Przyznaj wszystkie",
-      "grantNone": "Nie przyznawaj"
+      "grantNone": "Nie przyznawaj",
+      "rolledByGm": "Rzucił GM {name}."
     },
     "Messenger": {
       "launcherTooltip": "Komunikator",
@@ -6516,7 +6734,18 @@
         "playerTip": "Pokaż rozmowę z tą osobą.",
         "filterTip": "Wybierz, co pokazuje oś czasu.",
         "inThread": "Rozmowa: {player}",
-        "event": "Wydarzenie"
+        "event": "Wydarzenie",
+        "rollKind": "Rzut",
+        "rollTitle": "{actor}, {action}",
+        "rollResult": "Wynik {total}.",
+        "rollResultWay": "Wynik {total}, {result}.",
+        "told": {
+          "title": "Zmiana innego GM-a",
+          "bullet": "{actor} dostaje od {gm} Truth Bullet „{item}”.",
+          "states": "{gm} zmienia stan uczniów: {list}.",
+          "stateOf": "{name} ({state})",
+          "pool": "{gm} ustawia Despair w puli {pool} na {n}."
+        }
       }
     },
     "Voice": {
@@ -6527,7 +6756,7 @@
       "mainRoom": "główny pokój",
       "deadRoom": "pokój Widzów",
       "claimTrial": "podczas Class Trial wszyscy są w jednym pokoju",
-      "trialMuteLeft": "Mikrofon gracza {name} jest nadal zablokowany po rozprawie. Odblokuj go w „Kogo słyszysz” na kafelku głosu, gdy {name} jest w twoim kanale głosowym: lista pokazuje tylko osoby, które słyszysz.",
+      "trialMuteLeft": "Mikrofon gracza {name} jest nadal zablokowany po rozprawie. Odblokuj go w oknie Uczniowie, w kolumnie Mikrofon.",
       "needsAvclient": "Ustawienie „Głos osobno w każdym pokoju” jest włączone, ale LiveKit AVClient nie jest aktywny. Włącz go w Zarządzaj modułami i przeładuj świat.",
       "avDisabled": "Ustawienie „Głos osobno w każdym pokoju” jest włączone, ale Audio/Wideo jest wyłączone dla tego świata. Włącz je w Konfiguracji ustawień.",
       "resetDone": {
@@ -6712,7 +6941,12 @@
         "noRoomsFix": "Nazwij regiony, żeby ich rozdzielić.",
         "dupes": "„{scene}” ma kilka regionów o nazwie {names}, które razem tworzą jeden pokój głosowy.",
         "dupesHint": "Przewidziane dla korytarza narysowanego w dwóch częściach; w innym razie to pomyłka."
-      }
+      },
+      "serverLost": "Brak połączenia z serwerem gry. Jeśli strona nie wróci sama, naciśnij F5, gdy sieć wróci.",
+      "micColumn": "Mikrofon",
+      "micBlock": "Zablokuj",
+      "micUnblock": "Odblokuj",
+      "micNoVoice": "Tu nie ma głosu: klient LiveKit nie działa, więc nie ma mikrofonu do zablokowania."
     },
     "States": {
       "drpgBreakdown": {
@@ -6750,18 +6984,32 @@
       "saveFailed": "Nie udało się zapisać zasad, więc zostają bez zmian i nic nie ogłoszono. Otwórz jeszcze raz okno Zasady killing game i wprowadź zmiany od nowa."
     },
     "Motive": {
-      "title": "Motive",
-      "banner": "MOTIVE OD MONOKUMY",
-      "withdrawn": "Wycofano Motive: nie obowiązuje już ani jego żądanie, ani termin, ani konsekwencja.",
-      "none": "Żaden Motive nie obowiązuje.",
-      "withdraw": "Wycofaj Motive",
-      "withdrawNote": "Wycofanie ogłasza wszystkim, że Motive już nie obowiązuje.",
-      "changedMeanwhile": "Motive zmienił się, gdy okno było otwarte. Teraz widać ten, który obowiązuje; naciśnij Wycofaj Motive jeszcze raz, żeby go wycofać.",
+      "title": "Monokuma Motive",
+      "banner": "MONOKUMA MOTIVE",
+      "none": "Żaden Monokuma Motive nie obowiązuje.",
+      "unknown": "Monokuma Motive istnieje, ale nikt jeszcze nie wie, co mówi.",
+      "hiddenTag": "ukryty",
+      "hiddenNote": "Ukryty: gracze widzą tylko, że istnieje.",
+      "noDeadline": "Bez terminu",
+      "penalty": "Jeśli się nie uda: {what}",
+      "withdraw": "Wycofaj Monokuma Motive",
+      "reveal": "Odsłoń",
+      "withdrawNote": "Wycofanie pyta, czy go zaliczono, i ogłasza wszystkim, że już nie obowiązuje. Zaliczenie daje każdemu żywemu uczniowi 3 Hope.",
+      "withdrawnPassed": "Został zaliczony: każdy żywy uczeń dostaje do 3 Hope.",
+      "withdrawnFailed": "Nie został zaliczony.",
+      "changedMeanwhile": "Monokuma Motive zmienił się, gdy okno było otwarte. Teraz widać ten, który obowiązuje; naciśnij Wycofaj Monokuma Motive jeszcze raz, żeby go wycofać.",
+      "passedQuestion": "Czy obowiązujący Monokuma Motive został zaliczony?",
+      "passedNote": "Tak daje każdemu żywemu uczniowi 3 Hope, do jego maksimum.",
+      "passedYes": "Tak, zaliczony",
+      "passedNo": "Nie",
+      "lastPassed": "Poprzedni Monokuma Motive został zaliczony.",
+      "lastFailed": "Poprzedni Monokuma Motive nie został zaliczony.",
+      "inForce": "Teraz obowiązuje: {text}",
       "deadline": {
-        "one": "Jedna pora dnia, by coś z tym zrobić.",
-        "few": "{n} pory dnia, by coś z tym zrobić.",
-        "many": "{n} pór dnia, by coś z tym zrobić.",
-        "other": "{n} pór dnia, by coś z tym zrobić."
+        "one": "Termin: jedna pora dnia.",
+        "few": "Termin: {n} pory dnia.",
+        "many": "Termin: {n} pór dnia.",
+        "other": "Termin: {n} pór dnia."
       },
       "left": {
         "one": "została 1 pora dnia",
@@ -6769,22 +7017,145 @@
         "many": "zostało {n} pór dnia",
         "other": "zostało {n} pór dnia"
       },
-      "orElse": "Jeśli nikt tego nie zrobi: {what}",
-      "dueBanner": "CZAS NA MOTIVE MINĄŁ",
+      "dueBanner": "TERMIN MONOKUMA MOTIVE MINĄŁ",
       "dueShort": "termin minął",
-      "demandLabel": "Czego chce Monokuma?",
-      "demandPlaceholder": "np. Ktoś ginie, zanim wróci światło, albo każdy sekret ląduje na tablicy ogłoszeń.",
-      "deadlineLabel": "Ile pór dnia?",
-      "deadlineNote": "Liczone w porach dnia. Pięć to jeden dzień, a Eclipse się nie liczy.",
-      "consequenceLabel": "A jeśli nikt tego nie zrobi?",
-      "consequencePlaceholder": "np. Każdy sekret zostaje odczytany przy śniadaniu.",
-      "publicNote": "Wpisz żądanie i konsekwencję, żeby przejść dalej. Żądanie, konsekwencja i termin trafią słowo w słowo na jedną kartę dla całego stołu.",
+      "dueNote": "Karę Monokuma wykonuje ręcznie. Moduł niczego nie zabiera.",
+      "demandLabel": "Co klasa ma zrobić razem?",
+      "demandPlaceholder": "np. Odkryć wszystkie pokoje na drugim piętrze albo ukończyć projekt szklarni.",
+      "hiddenLabel": "Ukryty: gracze widzą tylko, że Monokuma Motive istnieje",
+      "deadlineLabel": "Z terminem",
+      "deadlineCount": "Ile pór dnia?",
+      "deadlineNote": "Liczone w porach dnia. Pięć to jeden dzień, a Eclipse się nie liczy. Bez terminu obowiązuje do zmiany, wycofania albo końca rozdziału.",
+      "consequenceLabel": "Kara, jeśli się nie uda (opcjonalnie)",
+      "consequencePlaceholder": "np. Jutro nie ma śniadania.",
+      "publicNote": "Wpisz, co klasa ma zrobić, żeby przejść dalej. Trafi to na kartę dla całego stołu, a gdy cel jest ukryty, tylko wiadomość, że istnieje.",
+      "oldGone": "Ten świat miał Motive sprzed 1.2.130. Takich Motive już nie ma, więc został wyczyszczony. Brzmiał:",
+      "oldLeft": {
+        "one": "Została 1 pora dnia.",
+        "few": "Zostały {n} pory dnia.",
+        "many": "Zostało {n} pór dnia.",
+        "other": "Zostało {n} pór dnia."
+      },
+      "oldConsequence": "Jego konsekwencja: {what}",
+      "oldGoneNote": "Nic go nie zastąpiło. Monokuma Motive ustawia się Despair Callem Monokuma Motive.",
       "migrated": {
         "one": "Ten Motive ogłoszono, zanim Motive miały terminy, więc jego termin to teraz {n} pora dnia. Jeśli chcesz inny termin, wycofaj go i kup Motive jeszcze raz.",
         "few": "Ten Motive ogłoszono, zanim Motive miały terminy, więc jego termin to teraz {n} pory dnia. Jeśli chcesz inny termin, wycofaj go i kup Motive jeszcze raz.",
         "many": "Ten Motive ogłoszono, zanim Motive miały terminy, więc jego termin to teraz {n} pór dnia. Jeśli chcesz inny termin, wycofaj go i kup Motive jeszcze raz.",
         "other": "Ten Motive ogłoszono, zanim Motive miały terminy, więc jego termin to teraz {n} pór dnia. Jeśli chcesz inny termin, wycofaj go i kup Motive jeszcze raz."
+      },
+      "revealedNote": "Ukryty Monokuma Motive został odsłonięty.",
+      "withdrawn": "Wycofano Monokuma Motive: nie obowiązuje już ani to, czego chciał, ani termin, ani kara.",
+      "tip": {
+        "hidden": "Gracze widzą tylko, że Monokuma Motive istnieje. Możesz go odsłonić później w oknie Zasady killing game.",
+        "withDeadline": "Wyłączone: Monokuma Motive obowiązuje, dopóki go nie zmienisz albo nie wycofasz, albo do końca rozdziału.",
+        "passedYes": "Każdy żywy uczeń dostaje 3 Hope, do swojego maksimum.",
+        "passedNo": "Nikt nie dostaje za niego Hope."
       }
+    },
+    "Motives": {
+      "tab": "Personal",
+      "title": "Cele",
+      "personal": "Personal Motive",
+      "relationship": "Relationship Motive",
+      "notGiven": "Nienadany w tym rozdziale.",
+      "noneYet": "GM nie nadał ci jeszcze celów w tym rozdziale.",
+      "with": "dotyczy: {name}",
+      "stateLine": "Stan: {state}",
+      "reportLine": "Zgłoszenie: {text}",
+      "reportEmpty": "(bez opisu)",
+      "reasonLine": "Powód GM-a: {text}",
+      "state": {
+        "open": "otwarty",
+        "reported": "zgłoszony, jeszcze niezaliczony",
+        "done": "zaliczony",
+        "rejected": "odrzucony",
+        "none": "brak"
+      },
+      "report": "Zgłoś realizację",
+      "reportTitle": "Zgłoś realizację: {what}",
+      "reportLabel": "Co zrobiłeś?",
+      "reportPlaceholder": "Napisz GM-owi, co zrobiła twoja postać i kiedy.",
+      "reportNote": "Czytają to tylko GM-owie. GM zalicza albo odrzuca.",
+      "reportSend": "Wyślij GM-om",
+      "reportSent": "Twoje zgłoszenie trafiło do GM-ów.",
+      "edit": "Edytuj cele",
+      "editTitle": "Cele: {name}",
+      "editNote": "Wpisz cele ręcznie, razem z graczem albo za niego. Widzą je tylko GM-owie i gracz tego ucznia. Zostaw pole puste, żeby zabrać ten cel.",
+      "withLabel": "Relationship Motive dotyczy",
+      "save": "Zapisz",
+      "replaceQuestion": "Ten uczeń ma już ten cel w tym rozdziale. Zastąpić go?",
+      "replace": "Zastąp",
+      "holdsNone": "Ta postać nie ma celów: mają je tylko żywi uczniowie.",
+      "pass": "Zalicz",
+      "reject": "Odmów",
+      "rejectTitle": "Odmów zaliczenia ({name}): {what}",
+      "rejectLabel": "Dlaczego? (opcjonalnie, gracz to przeczyta)",
+      "givenPersonal": "GM nadał ci Personal Motive. Znajdziesz go w zakładce Personal na arkuszu.",
+      "givenRelationship": "GM nadał ci Relationship Motive. Znajdziesz go w zakładce Personal na arkuszu.",
+      "passedYou": {
+        "one": "Zaliczono twój cel: {what}. Dostajesz {n} Hope.",
+        "few": "Zaliczono twój cel: {what}. Dostajesz {n} Hope.",
+        "many": "Zaliczono twój cel: {what}. Dostajesz {n} Hope.",
+        "other": "Zaliczono twój cel: {what}. Dostajesz {n} Hope."
+      },
+      "rejectedYou": "Twoje zgłoszenie odrzucono: {what}. Możesz zgłosić je jeszcze raz.",
+      "rejectedWhy": "Twoje zgłoszenie odrzucono: {what}. Powód: {why} Możesz zgłosić je jeszcze raz.",
+      "passedGm": {
+        "one": "{gm} zaliczył cel ({name}): {what}. Doszło {n} Hope.",
+        "few": "{gm} zaliczył cel ({name}): {what}. Doszło {n} Hope.",
+        "many": "{gm} zaliczył cel ({name}): {what}. Doszło {n} Hope.",
+        "other": "{gm} zaliczył cel ({name}): {what}. Doszło {n} Hope."
+      },
+      "rejectedGm": "{gm} odrzucił zgłoszenie ({name}): {what}.",
+      "cardTitle": "{name} zgłasza realizację: {what}",
+      "monokumaPassedTitle": "Monokuma Motive zaliczony. Każdy żywy uczeń dostaje do 3 Hope:",
+      "monokumaRow": {
+        "one": "{name}: {n} Hope",
+        "few": "{name}: {n} Hope",
+        "many": "{name}: {n} Hope",
+        "other": "{name}: {n} Hope"
+      },
+      "reasonPart": "{what}: {state}",
+      "reasonMonokuma": {
+        "one": "Monokuma Motive: zaliczone {n} z {total}",
+        "few": "Monokuma Motive: zaliczone {n} z {total}",
+        "many": "Monokuma Motive: zaliczone {n} z {total}",
+        "other": "Monokuma Motive: zaliczone {n} z {total}"
+      },
+      "reasonNoMonokuma": "brak Monokuma Motive w tym rozdziale",
+      "levelUpTitle": "Kto zrealizował wszystkie cele?",
+      "levelUpNote": "Zaznacz, kto zrealizował wszystkie cele tego rozdziału: Personal Motive, Relationship Motive i każdy Monokuma Motive. Zaznaczenia według zapisów są już ustawione; zmień je według własnej oceny. Każdy zaznaczony dostaje 1 Level Up.",
+      "levelUpGive": "Daj Level Upy",
+      "levelUpNone": "Brak celów w tym rozdziale.",
+      "levelUpNobody": "Nikt nie dostał Level Upu za cele.",
+      "levelUpGiven": {
+        "one": "1 uczeń dostaje Level Up za cele.",
+        "few": "{n} uczniów dostaje Level Up za cele.",
+        "many": "{n} uczniów dostaje Level Up za cele.",
+        "other": "{n} uczniów dostaje Level Up za cele."
+      },
+      "tile": "Cele",
+      "tileOff": "Stół gra bez celów (Ustawienia).",
+      "overviewTitle": "Cele",
+      "waiting": {
+        "one": "Czeka 1 zgłoszenie.",
+        "few": "Czekają {n} zgłoszenia.",
+        "many": "Czeka {n} zgłoszeń.",
+        "other": "Czeka {n} zgłoszeń."
+      },
+      "nobody": "Żaden żywy uczeń nie ma celów.",
+      "column": "Cele",
+      "cellPersonal": "P: {state}",
+      "cellRelationship": "R: {state}",
+      "tip": {
+        "report": "Powiedz GM-om, że twoja postać to zrobiła. GM zalicza albo odmawia zaliczenia.",
+        "pass": "Oznacz ten cel jako zaliczony. Uczeń dostaje 3 Hope, do swojego maksimum.",
+        "reject": "Odmów zaliczenia. Gracz może zgłosić cel jeszcze raz.",
+        "edit": "Wpisz albo zmień cele tego ucznia. Widzą je tylko GM-owie i gracz tego ucznia.",
+        "reason": "Opcjonalnie. Gracz przeczyta to pod odrzuconym zgłoszeniem."
+      },
+      "nobodyOption": "- nikt -"
     },
     "Secret": {
       "speaker": "Monokuma",
@@ -6840,7 +7211,12 @@
       "q4": "Czy zgadzam się na wątek romansowy z udziałem mojej postaci?",
       "q5": "Czy mam jakieś triggery?",
       "q6": "Jak planuję grać? Jakie mam cele?",
-      "q7": "Planuję spróbować: … (złożone projekty zmieniające grę)"
+      "q7": "Planuję spróbować: … (złożone projekty zmieniające grę)",
+      "privateTab": "Moje notatki",
+      "privateTabTooltip": "Notatki, które czytasz tylko ty. Zostają na tym komputerze, w tej przeglądarce.",
+      "privateIntro": "Te notatki czytasz tylko ty. Zostają na tym komputerze, w tej przeglądarce: nie ma ich na innym komputerze ani w innej przeglądarce i nie dostaje ich żaden GM.",
+      "privatePlaceholder": "Twoje teorie, podejrzenia i przypomnienia",
+      "privateSaved": "Zapisano w tej przeglądarce."
     },
     "Ready": {
       "titleNext": "Koniec tej pory dnia",
@@ -6874,7 +7250,9 @@
       "goAnyway": "Dalej",
       "answerAgain": "GM wciąż czeka na twoją odpowiedź. Kliknij tutaj, by odpowiedzieć.",
       "goneEnded": "GM, który wcześniej zapytał graczy, nie ma połączenia, więc to pytanie zostało zamknięte.",
-      "barred": "Runda się skończyła, a zegar się nie przesunął: w jej trakcie zaczął się incydent albo Class Trial."
+      "barred": "Runda się skończyła, a zegar się nie przesunął: w jej trakcie zaczął się incydent albo Class Trial.",
+      "otherRoundOpen": "GM {gm} pyta właśnie graczy, czy już kończą ({kind}). Żeby dołączyć, naciśnij przycisk w linii Dalej w panelu GM-a; Anuluj w oknie tego pytania je kończy.",
+      "ownRoundOpen": "Już pytasz graczy, czy kończą ({kind}). Odpowiedz w oknie tego pytania albo naciśnij tam Anuluj, żeby je zakończyć."
     },
     "Summary": {
       "title": "Podsumowanie pory dnia",
@@ -6971,7 +7349,7 @@
       "introOutstanding": "Jeszcze {n} do zrobienia. Sezon może ruszyć i bez nich.",
       "introReady": "Każdy wiersz, którego ta lista wymaga, jest zrobiony. Przed pierwszą sesją przeczytaj dalsze sprawdzenia poniżej.",
       "resourcesButton": "Nadaj zasoby startowe",
-      "cursorButton": "Ukryj kursor GM-ów",
+      "cursorButton": "Ukryj wszystkie kursory",
       "openIt": "Otwórz",
       "fixed": {
         "one": "Nadano zasoby startowe {n} postaci.",
@@ -7268,7 +7646,7 @@
         "mastermind": "Mastermind",
         "passages": "Kto zna które tajne przejście, przejścia zbudowane w projektach i ich wyłomy (przejścia GM-ów zostają, a kto znał je na początku sezonu, zna je znowu)",
         "seals": "Wciąż obowiązujące Despair Calls i każdy Call uzbrojony na rzut",
-        "motive": "Motive",
+        "motives": "Cele graczy",
         "rules": "Stałe zasady Monokumy",
         "doors": "Zamknięte drzwi, z powrotem do stanu z otwarcia sezonu",
         "eclipseMoves": "Wykorzystane przejścia Eclipse",
@@ -7279,9 +7657,35 @@
         "assignments": "Podział uczniów między Monokumy w Despair Flow, więc każdy uczeń wraca do pierwszej puli",
         "overflow": "Overflow i jego zaciemnienie",
         "clock": "Zegar, z powrotem na rozdział 1, dzień 1, rano"
-      }
+      },
+      "step.cursor": "Kursory są prywatne",
+      "step.rulers": "Linijka ruchu graczy jest ukryta",
+      "hint.cursor": "Inaczej wszyscy widzą każdy kursor na mapie, także kursor zabójcy w Eclipse.",
+      "hint.rulers": "Inaczej stół widzi trasę gracza, także przez tajne przejście, i trasę zabójcy w Eclipse.",
+      "step.pings": "Pingi graczy są wyłączone",
+      "hint.pings": "Inaczej każdy ekran widzi, gdzie gracz pinguje, także pokój zabójcy w Eclipse.",
+      "hidePings": "Ukryj",
+      "showPings": "Pokaż",
+      "fixedPings": {
+        "one": "Pingi są teraz wyłączone dla {n} roli.",
+        "few": "Pingi są teraz wyłączone dla {n} ról.",
+        "many": "Pingi są teraz wyłączone dla {n} ról.",
+        "other": "Pingi są teraz wyłączone dla {n} roli."
+      },
+      "undonePings": {
+        "one": "Pingi są znów włączone dla {n} roli.",
+        "few": "Pingi są znów włączone dla {n} ról.",
+        "many": "Pingi są znów włączone dla {n} ról.",
+        "other": "Pingi są znów włączone dla {n} roli."
+      },
+      "step.players": "Każde konto gracza gra uczniem",
+      "hint.players": "Inaczej ten gracz nie ma kim grać: wybierz ucznia konta w jego konfiguracji w Foundry (Otwórz).",
+      "step.tokens": "Każdy żywy uczeń ma token na scenie szkoły",
+      "hint.tokens": "Inaczej tego ucznia nie ma na mapie: przeciągnij postać na scenę szkoły (Otwórz ją pokazuje).",
+      "noSchoolScene": "brak sceny szkoły"
     },
     "Explain": {
+      "investigationStarted": "Zaczyna się Investigation. Trwa, dopóki GM nie zacznie Class Trial.",
       "state": {
         "window": "Gdzie jesteśmy",
         "title": "Sezon"
@@ -7297,7 +7701,7 @@
           "other": "do {n} połączonego pokoju"
         },
         "dailyLife": "Zwykłe dni w szkole. Masz {actions} na każdą porę dnia: na przeszukiwanie pokoi, pracę nad projektami, odpoczynek, rozmowy i przygotowania. W tym rozdziale nie znaleziono jeszcze ciała. To czas, w którym decydujesz, komu ufasz.",
-        "investigation": "Znaleziono ciało. Używaj Observe na Remnantach na mapie, Analyze na tym, co zbierzesz, a każdy Truth Bullet, który zbudujesz, możesz przedstawić w Class Trial. Czego nie znajdziesz, tego nie będziesz mieć.",
+        "investigation": "Znaleziono ciało. Używaj Observe na Remnantach na mapie, Analyze na tym, co zbierzesz, a każdy Truth Bullet, który zbudujesz, możesz przedstawić w Class Trial. Czego nie znajdziesz, tego nie będziesz mieć. Investigation trwa, dopóki GM nie zacznie Class Trial.",
         "classTrial": "Wszyscy są w sali, a ktoś z uczniów to zrobił. Zeznania, Objections i wreszcie głosowanie. Jeśli klasa wskaże zabójcę, zabójca zostanie ukarany; jeśli nie, ukarani zostaną wszyscy pozostali."
       },
       "time": {
@@ -7376,7 +7780,8 @@
       "cleared": "Debug log w tej przeglądarce jest teraz pusty.",
       "copy": "Kopiuj do schowka",
       "copied": "Dziennik jest w schowku. Wklej go (Ctrl+V) tam, gdzie ma trafić.",
-      "copyFailed": "Ta przeglądarka nie pozwoliła skopiować tekstu do schowka. Nic nie zostało skopiowane."
+      "copyFailed": "Ta przeglądarka nie pozwoliła skopiować tekstu do schowka. Nic nie zostało skopiowane.",
+      "elsewhere": "Wpisy automatyki stołu i odmowy próśb przekazanych głównemu GM-owi są w Dzienniku debugowania głównego GM-a. Głównym GM-em jest {name}."
     },
     "Fog": {
       "scenesPrepared": {
@@ -7583,7 +7988,9 @@
         "other": "Danganronpa RPG: {n} części danych tego świata zaktualizowano do {version}."
       },
       "failed": "Danganronpa RPG: migracja danych nie dokończyła się ({clauses}). Ruszy znowu przy następnym wczytaniu tego świata; szczegóły są w konsoli.",
-      "notPrimary": "Danganronpa RPG: nie jesteś głównym GM-em. Migrację danych przeprowadzi główny GM, gdy wczyta ten świat."
+      "notPrimary": "Danganronpa RPG: nie jesteś głównym GM-em. Migrację danych przeprowadzi główny GM, gdy wczyta ten świat.",
+      "testBuild": "Danganronpa RPG: to wydanie testowe ({version}), a ten świat nie jest światem testowym (w nazwie nie ma „qa”). Migracja danych nie rusza, żeby nie zmienić danych kampanii. Wróć do zwykłego wydania albo uruchom to wydanie w świecie testowym.",
+      "noVersion": "Danganronpa RPG: nie da się odczytać wersji modułu, więc migracja danych nie rusza. Zainstaluj moduł ponownie."
     },
     "Popup": {
       "centre": {
@@ -8121,8 +8528,8 @@
           "effect": "Żywi uczniowie i Monocuby zostają wezwani do jednego pokoju i trafiają tam na początku następnej pory dnia, a gdy przed nią wypada Eclipse, dopiero po nim."
         },
         "motive": {
-          "label": "Motive",
-          "effect": "Monokuma ogłasza Motive: żądanie, ile pór dnia jest na jego spełnienie, i cenę za niespełnienie. Zegar odlicza pozostałe pory dnia."
+          "label": "Monokuma Motive",
+          "effect": "Ustawia albo zmienia Monokuma Motive: cel, nad którym pracuje cała klasa, jawny albo ukryty, z terminem i karą, jeśli Monokuma je poda. Zaliczony daje każdemu żywemu uczniowi 3 Hope."
         },
         "newRule": {
           "label": "New Rule",
@@ -8321,7 +8728,7 @@
           "hope": "Incydent się zaczyna. Zabójca jest ukryty za „?”, dopóki się nie ujawni albo nie skończy się pora dnia.",
           "despair": "Incydent się zaczyna. Ofiara traci całe Sanity i w tym incydencie nie może wziąć Role Reversal. Zabójca nie jest ukryty: ofiara od razu dowiaduje się, kto to.",
           "critical": "Incydent się zaczyna. Zabójca jest ukryty za „?”, dopóki się nie ujawni albo nie skończy się pora dnia.",
-          "failure": "Incydentu nie ma, a ofiara nigdy się nie dowie o próbie. Akcja przepada; zabójca może spróbować znowu o innej porze dnia.",
+          "failure": "Incydentu nie ma. Ofiara dowiaduje się, że ktoś próbował i mu się nie udało, ale nie kto. Akcja przepada; zabójca może spróbować znowu o innej porze dnia.",
           "selfInflicted": {
             "label": "Rzut otwarcia - z własnej ręki",
             "hope": "Stało się. Nic w pokoju nie zostało zaaranżowane: scena jest dokładnie tak prosta jak sam czyn i tak się będzie czytać.",
@@ -8550,8 +8957,12 @@
           "hint": "Nowa zasada trafia na listę „Zasady Monokumy” na arkuszach postaci. Pochodzi z Calla New Rule Monokumy albo od Blackened, który uszedł z rozprawy cało. Słyszy cały stół."
         },
         "motive": {
-          "label": "Motive",
-          "hint": "Monokuma ogłasza Motive i drugi raz, gdy mija termin. Słyszy cały stół."
+          "label": "Monokuma Motive",
+          "hint": "Monokuma ustawia, zmienia, odsłania albo cofa Monokuma Motive, a także gdy mija jego termin. Słyszy cały stół."
+        },
+        "motivePassed": {
+          "label": "Twój cel zaliczony",
+          "hint": "Słyszy tylko gracz, którego cel GM zaliczył. Bez własnego pliku gra dźwięk Użyto Hope Call."
         },
         "publicAnnouncement": {
           "label": "Zwołano zgromadzenie",
@@ -8832,11 +9243,11 @@
           "many": "Masz {held} Hope.",
           "other": "Masz {held} Hope."
         },
-        "stressAfterHope": {
-          "one": "Nie masz już akcji ani Hope, więc to kosztuje {n} Sanity.",
-          "few": "Nie masz już akcji ani Hope, więc to kosztuje {n} Sanity.",
-          "many": "Nie masz już akcji ani Hope, więc to kosztuje {n} Sanity.",
-          "other": "Nie masz już akcji ani Hope, więc to kosztuje {n} Sanity."
+        "hopeAfterSanity": {
+          "one": "Nie masz już akcji ani Sanity, więc to kosztuje {n} Hope.",
+          "few": "Nie masz już akcji ani Sanity, więc to kosztuje {n} Hope.",
+          "many": "Nie masz już akcji ani Sanity, więc to kosztuje {n} Hope.",
+          "other": "Nie masz już akcji ani Sanity, więc to kosztuje {n} Hope."
         },
         "stressAfterAction": {
           "one": "Nie masz już akcji, więc to kosztuje {n} Sanity.",
@@ -8854,10 +9265,10 @@
         "free": "To nic nie kosztuje."
       },
       "nothingLeft": {
-        "objection": "Nie masz już akcji, Hope ani Sanity, więc nie możesz wnieść objection.",
-        "analyze": "Nie masz już akcji, Hope ani Sanity, więc nie masz czym zapłacić za Analyze.",
+        "objection": "Nie masz już akcji, Sanity ani Hope, więc nie możesz wnieść objection.",
+        "analyze": "Nie masz już akcji, Sanity ani Hope, więc nie masz czym zapłacić za Analyze.",
         "analyzeOneStep": "Nie masz już akcji, więc nie masz czym zapłacić za Analyze.",
-        "palm": "Nie masz już akcji, Hope ani Sanity, więc nie masz czym zapłacić za Palm.",
+        "palm": "Nie masz już akcji, Sanity ani Hope, więc nie masz czym zapłacić za Palm.",
         "palmOneStep": "Nie masz już akcji, więc nie masz czym zapłacić za Palm.",
         "tamper": "Nie masz już akcji, a Tamper nie przyjmuje niczego innego.",
         "tamperSkippedAction": "Akcja nie jest tu potrzebna, ale nie masz już Sanity, by zapłacić."
@@ -8885,6 +9296,7 @@
       },
       "refunded": "Odzyskujesz: {what}.",
       "refundLost": "Nie odzyskujesz {what}: trwa zaciemnienie Overflow, w którym nie zdobywa się Hope. Powiedz o tym GM-owi.",
+      "refundNoGm": "Twoje Objection wygasło, bo żaden GM nie mógł przyjąć Truth Bulletu. Odzyskujesz: {what}.",
       "noPrice": "Tego nie możesz zrobić."
     },
     "Contract": {
@@ -9115,7 +9527,7 @@
         "many": "Magazyn GM-a nie mógł przejąć starego „{store}” z tej przeglądarki ({n} wierszy): {error}. Stara kopia zostaje tu bez zmian, a przy następnym wczytaniu świata magazyn spróbuje jeszcze raz.",
         "other": "Magazyn GM-a nie mógł przejąć starego „{store}” z tej przeglądarki ({n} wiersza): {error}. Stara kopia zostaje tu bez zmian, a przy następnym wczytaniu świata magazyn spróbuje jeszcze raz."
       },
-      "resetPrimaryOnly": "Sezon resetuje tylko główny GM, {name}. Poproś o to GM-a {name} albo zresetuj sezon, gdy będziesz jedynym połączonym GM-em.",
+      "resetPrimaryOnly": "Sezon resetuje tylko główny GM, {name}. Poproś o to GM-a {name} albo innego pełnego GM-a.",
       "resetOfflineGms": {
         "one": "Jeden GM nie jest połączony ({names}): jego przeglądarka usunie to, co czyści ten reset, gdy następnym razem otworzy ten świat.",
         "few": "{n} GM-ów nie jest połączonych ({names}): ich przeglądarki usuną to, co czyści ten reset, gdy następnym razem otworzą ten świat.",
@@ -9285,11 +9697,14 @@
         "caseTicks": "Zaznaczenia z rozprawy: wnioski, kontry i rozwiązanie zaznaczone przez GM-a w każdym rozdziale",
         "facilityUses": "Użycia akcji w pokoju: która postać użyła akcji którego projektu i kiedy",
         "balanceLog": "Dziennik balansu: każdy rzut, który GM-owie losowali, gdy był włączony, i notatki GM-ów",
-        "diveSets": "Zestawy Logic Dive: pytania każdego zestawu, ich odpowiedzi i to, która odpowiedź jest dobra"
+        "diveSets": "Zestawy Logic Dive: pytania każdego zestawu, ich odpowiedzi i to, która odpowiedź jest dobra",
+        "morningLine": "Wspólne zdanie GM-ów na następny poranek, do początku dnia, który je pokaże",
+        "phaseSteps": "Wejście do Class Trial albo wyjście z niego, zapisywane krok po kroku, żeby główny GM mógł je dokończyć po przeładowaniu",
+        "erasedRemnants": "Remnanty usunięte przy sprzątaniu: czym były, gdzie i kiedy leżały i kto sprzątał",
+        "motives": "Cele graczy: Personal i Relationship Motive każdego ucznia, ich zgłoszenia i decyzje oraz ukryta treść i wyniki Monokuma Motive"
       },
       "copy": {
         "writeNow": "Zapisz kopię teraz",
-        "emptyHere": "Planer sprawy jest tu pusty, a serwer nie ma jego kopii. Przywróć go z pliku kopii: panel GM-a, Diagnostyka, Sprawa.",
         "done": {
           "written": "Kopia na serwerze zapisana.",
           "same": "Kopia na serwerze ma już tę sprawę."
@@ -9303,7 +9718,24 @@
           "notHydrated": "Kopie sprawy od innych GM-ów jeszcze nie dotarły. Spróbuj za chwilę.",
           "quiet": "Testy modułu trzymają teraz sprawę. Spróbuj, gdy się skończą.",
           "list": "Ta przeglądarka nie mogła odczytać folderu sprawy na serwerze. Szczegóły są w konsoli.",
-          "failed": "Nie udało się zapisać kopii sprawy. Szczegóły są w konsoli."
+          "failed": "Nie udało się zapisać kopii sprawy. Szczegóły są w konsoli.",
+          "host": "Ten hosting nie pozwala tej przeglądarce zapisać kopii sprawy na serwerze. Sprawa jest tylko w przeglądarkach GM-ów: na koniec sesji zapisz ją do pliku (panel GM-a, Diagnostyka, Sprawa, Zrób kopię), a na nowym komputerze wczytaj ten plik."
+        },
+        "sources": "Skąd sprawa trafia do przeglądarki, która jej nie ma: z przeglądarki innego GM-a, gdy oboje jesteście online, z kopii na serwerze albo z pliku kopii (Przywróć z pliku).",
+        "tileNoCopy": "{when}; brak kopii na serwerze",
+        "card": {
+          "empty": {
+            "title": "Planer sprawy jest pusty w tej przeglądarce",
+            "body": "Żaden inny GM nie jest online i nie udało się tu wczytać kopii sprawy z serwera. Sprawa może przyjść z przeglądarki innego GM-a, gdy się połączy, z kopii na serwerze albo z pliku kopii: otwórz Sprawę i wybierz Przywróć z pliku.",
+            "button": "Otwórz Sprawę",
+            "tip": "Otwiera okno Sprawa: Zrób kopię, Przywróć z pliku i kopia na serwerze."
+          },
+          "file": {
+            "title": "Zapisz sprawę do pliku",
+            "body": "W tej sesji nie udało się zapisać kopii sprawy na serwerze, więc sprawa jest tylko w przeglądarkach GM-ów. Zapisz ją teraz do pliku i trzymaj plik tam, gdzie żaden gracz go nie otworzy; na innym komputerze wczytaj go przez Przywróć z pliku.",
+            "button": "Zapisz sprawę do pliku",
+            "tip": "Zrób kopię: zapisuje całą sprawę do pliku na tym komputerze."
+          }
         }
       },
       "row": {
@@ -9649,7 +10081,8 @@
         "deduction": "Wnioski",
         "counter": "Kontry",
         "solution": "Rozwiązanie"
-      }
+      },
+      "wrongVerdictHint": "Werdykt był błędny, a zabójca gra dalej. Wysłane podsumowanie pokaże stołowi, które dowody i dedukcje były trafne, więc zawęzi krąg podejrzanych."
     },
     "Reveal": {
       "section": "Brakujące Key Remnanty",
@@ -9667,6 +10100,153 @@
       "pastPaid": "Ujawniono już każdy Key Remnant, za który pobrano Despair. Potwierdź, aby ujawnić kolejny.",
       "noText": "Najpierw wpisz, co przeczytają gracze na tym Key Remnancie.",
       "notDone": "Key Remnant nie został ujawniony."
+    },
+    "Repair": {
+      "voiceRoomsOff": "Wszyscy w jednym pokoju głosu",
+      "voiceRoomsOn": "Włącz pokoje głosu",
+      "voiceRoomsOffAsk": "Każdy trafi do pokoju głównego, a pokoje przestaną trzymać swoje tajemnice w głosie, dopóki nie włączysz ich z powrotem. Użyj tego, gdy LiveKit nie radzi sobie z pokojami.",
+      "voiceRoomsOffYes": "Wszyscy do jednego pokoju",
+      "voiceRoomsOffDone": "Pokoje głosu są wyłączone: wszyscy są w pokoju głównym.",
+      "voiceRoomsOnDone": "Pokoje głosu są włączone: każdy znów słyszy tylko swój pokój.",
+      "voiceRoomsNoLiveKit": "Tu nie ma klienta LiveKit AV, więc nie ma pokoi głosu do przełączenia.",
+      "voiceRoomsOffTip": "Wyłącza pokoje głosu: przełącznik Głos osobno w każdym pokoju w Ustawieniach gry.",
+      "tile": "Naprawy",
+      "title": "Naprawy",
+      "intro": "Co zrobić, gdy coś utknęło. Każdy przycisk uruchamia naprawę z konsoli (game.drpg), najpierw pyta i mówi, co zrobił; konsola zostaje drugą drogą.",
+      "colSymptom": "Kiedy",
+      "colDoes": "Co robi przycisk",
+      "colPress": "Naprawa",
+      "failed": "Naprawa się nie udała; konsola (F12) mówi dlaczego.",
+      "primaryOnly": "Robi to tylko przeglądarka głównego GM-a, teraz {name}.",
+      "body": {
+        "symptom": "Znalezienie ciała zostaje: jego karta i cisza muzyki stoją.",
+        "does": "Czyści u wszystkich zapis znalezionego ciała, więc karta i cisza znikają. Zegar się nie przesuwa i nic ze śmierci ani ze śledztwa nie jest cofane.",
+        "button": "Wyczyść znalezienie ciała",
+        "done": "Znalezienie ciała jest wyczyszczone.",
+        "none": "Żadne znalezienie ciała nie czekało."
+      },
+      "chapterFinish": {
+        "symptom": "Koniec rozdziału stanął w połowie.",
+        "does": "Prowadzi zatrzymany koniec dalej od jego zapisu, w przeglądarce głównego GM-a: to, co już zrobił, nie jest robione drugi raz. Biegnie tylko w fazie, w której koniec stanął, a w innej mówi, w której.",
+        "button": "Dokończ koniec rozdziału"
+      },
+      "chapterDrop": {
+        "symptom": "Koniec rozdziału stanął, a reszta nie powinna biec.",
+        "does": "Niczego nie uruchamia: zapis końca jest oznaczony jako porzucony, a karta dla GM-ów wymienia kroki, które zostają niezrobione. Nic z tego, co koniec zrobił, nie jest cofane.",
+        "button": "Porzuć resztę końca"
+      },
+      "observes": {
+        "symptom": "Deklaracja Observe wisi i żaden GM nie może ustalić jej celu.",
+        "does": "Zapomina wszystkie czekające cele Observe, które trzymają GM-owie. Żadna akcja ani Hope nie wraca.",
+        "button": "Zapomnij czekające Observe",
+        "done": {
+          "one": "Zapomniano {n} czekające Observe.",
+          "few": "Zapomniano {n} czekające Observe.",
+          "many": "Zapomniano {n} czekających Observe.",
+          "other": "Zapomniano {n} czekającego Observe."
+        }
+      },
+      "unhide": {
+        "symptom": "Postać nadal jest ukryta.",
+        "does": "Kończy Hide tej postaci, tak jak jej własne Ujawnij się: wszyscy znów widzą jej token, mikrofon wraca, a gracz dostaje wiadomość. W przeglądarce innego GM-a prosi o to głównego.",
+        "button": "Pokaż postać",
+        "pick": "Postać do pokazania",
+        "done": "Postać {name} jest znowu widoczna.",
+        "failed": "Nie udało się pokazać postaci {name}: może już nie być ukryta.",
+        "noneHidden": "Nikt nie jest teraz ukryty."
+      },
+      "tokens": {
+        "symptom": "Search Tokeny pokoi są wydane, a powinny być pełne.",
+        "does": "Uzupełnia Search Tokeny każdego pokoju, tak jak następna pora dnia, bez przesuwania zegara. Prosi o to przeglądarkę głównego GM-a.",
+        "button": "Uzupełnij Search Tokeny",
+        "failed": "Nie udało się uzupełnić Search Tokenów."
+      },
+      "fog": {
+        "symptom": "Mgła na tym ekranie jest narysowana źle.",
+        "does": "Rysuje mgłę od nowa tylko w tej przeglądarce, na twoim ekranie. Na ekranie gracza gracz uruchamia game.drpg.repaintFog() we własnej konsoli.",
+        "button": "Narysuj mgłę od nowa",
+        "done": "Mgła jest narysowana od nowa w tej przeglądarce.",
+        "stood": "Mgła tutaj nie stoi albo czeka na koniec odsłaniania; game.drpg.diagnoseFog() w tej przeglądarce mówi, co z tych dwóch."
+      },
+      "music": {
+        "symptom": "Muzyka nie gra tego, czego chce chwila.",
+        "does": "Pyta muzykę od nowa, który stan obowiązuje, i go gra, w przeglądarce głównego GM-a, którą słyszą wszyscy. Utwór puszczony ręcznie przez GM-a nadal wygrywa.",
+        "button": "Zagraj właściwą muzykę",
+        "done": "Muzyka jest zapytana od nowa, co ma grać."
+      },
+      "reclaim": {
+        "symptom": "GM otworzył ten świat na wydaniu sprzed 1.2.63, które zapisało stary klucz magazynu GM-ów.",
+        "does": "Bierze ze starego klucza magazynu to, co zmieniło się od aktualizacji: wiersz, którego magazyn nie miał, jest dodawany, pole jest brane tylko wtedy, gdy własne pole magazynu jest starsze od aktualizacji, a reszta zostaje taka jak tutaj i jest liczona. To, co się zmieniło, idzie do pozostałych GM-ów.",
+        "button": "Weź ze starego klucza",
+        "pick": "Magazyn GM-ów",
+        "done": "{store}: dodane wiersze {added}, zmienione wiersze {count}, zostawione jak tutaj {kept}.",
+        "none": "{store} nie ma przejęcia starego klucza, z którego można brać.",
+        "noneChanged": "Stary klucz żadnego magazynu GM-ów nie zmienił się od aktualizacji."
+      },
+      "migrate": {
+        "symptom": "Dane tego świata wyglądają jak przed aktualizacją.",
+        "does": "Uruchamia od nowa każdą klauzulę migracji, cokolwiek mówi stempel wersji, w przeglądarce głównego GM-a. Wydanie testowe w świecie bez \"qa\" w nazwie nie uruchamia żadnej (Podręcznik GM-a 20.5).",
+        "button": "Uruchom migrację od nowa",
+        "done": "Migracja przebiegła od nowa. Zmiany: {count}; nieudane klauzule: {cut}."
+      },
+      "actions": {
+        "symptom": "Przejście pory dnia się nie udało i akcje nie zostały uzupełnione.",
+        "does": "Uzupełnia akcje każdej postaci i zabiera jej darmowe przydziały (Sprint i Burst), bez przesuwania zegara.",
+        "warn": "To nie jest zwykła droga: akcje wracają, gdy pora dnia przechodzi dalej, a uzupełnienie, które nie przesuwa zegara, to sposób na zgubienie, w której porze dnia stół naprawdę jest. Używaj tego tylko przy zepsutym przejściu.",
+        "button": "Uzupełnij akcje wszystkich",
+        "done": {
+          "one": "Uzupełniono akcje {n} postaci.",
+          "few": "Uzupełniono akcje {n} postaci.",
+          "many": "Uzupełniono akcje {n} postaci.",
+          "other": "Uzupełniono akcje {n} postaci."
+        }
+      }
+    },
+    "Announce": {
+      "tile": "Ogłoszenie",
+      "title": "Ogłoszenie Monokumy",
+      "speaker": "Monokuma",
+      "schoolTitle": "Ogłoszenie Monokumy",
+      "roomTitle": "Ogłoszenie Monokumy w pokoju {room}",
+      "studentTitle": "Ogłoszenie Monokumy dla ciebie",
+      "textLabel": "Co mówi Monokuma",
+      "textTip": "Słowa idą tak, jak je napiszesz.",
+      "toLabel": "Do kogo",
+      "toTip": "Cała szkoła, jeden pokój szkoły albo jeden uczeń.",
+      "to": {
+        "school": "Cała szkoła",
+        "room": "Jeden pokój",
+        "student": "Jeden uczeń"
+      },
+      "roomLabel": "Pokój",
+      "roomTip": "Pokój szkoły. Dostają je w swoich wątkach gracze, których uczniowie teraz tam stoją.",
+      "studentLabel": "Uczeń",
+      "studentTip": "Gracz, który dostanie je w swoim wątku.",
+      "reach": {
+        "one": "Ogłoszenie dostanie {n} gracz, w swoim wątku.",
+        "few": "Ogłoszenie dostaną {n} gracze, każdy w swoim wątku.",
+        "many": "Ogłoszenie dostanie {n} graczy, każdy w swoim wątku.",
+        "other": "Ogłoszenie dostanie {n} gracza, każdy w swoim wątku."
+      },
+      "reachOf": {
+        "school": "Dostaje je każdy ekran, także Widzów.",
+        "student": "Ten gracz dostaje je w swoim wątku."
+      },
+      "send": "Ogłoś",
+      "sendTip": "Wysyła ogłoszenie teraz.",
+      "sent": {
+        "one": "Ogłoszono: wysłano {n} kartę.",
+        "few": "Ogłoszono: wysłano {n} karty.",
+        "many": "Ogłoszono: wysłano {n} kart.",
+        "other": "Ogłoszono: wysłano {n} karty."
+      },
+      "refused": {
+        "notGm": "Ogłaszać może tylko GM.",
+        "empty": "Najpierw napisz, co mówi Monokuma.",
+        "noRoom": "Wybierz pokój szkoły.",
+        "noStudent": "Wybierz ucznia gracza.",
+        "failed": "Nie udało się wysłać ogłoszenia; konsola (F12) mówi dlaczego."
+      }
     }
   }
 }

@@ -25,11 +25,14 @@ import { registerSearchTokenSocket } from "./search-tokens.mjs";
 import { registerSheetTweaks } from "./sheet.mjs";
 import { registerAnonymity } from "./anonymity.mjs";
 import { registerBodyMarks, registerBodyFollow } from "./body-tile.mjs";
-import { registerBodyAnnounced, registerPendingBodies } from "./chapter.mjs";
+import { registerBodyAnnounced, registerPendingBodies, registerHaltedEnd } from "./chapter.mjs";
 import { registerTails } from "./tail-gm.mjs";
 import { registerDoors } from "./doors-gm.mjs";
 import { registerWatches } from "./watch-gm.mjs";
 import { registerLockpicks } from "./lockpick-gm.mjs";
+// The players' motives (2.0 line T5, D2-23): the owner's copy, the GMs' cards, the sheets redrawn.
+import { registerMotives } from "./motives.mjs";
+import { registerMotivesUi } from "./motives-ui.mjs";
 import { registerHiddenStashes } from "./hidden-stashes.mjs";
 import { registerFacilityUses } from "./facility-uses.mjs";
 import { registerFacilityClock } from "./facilities-gm.mjs";
@@ -72,6 +75,7 @@ import { registerTrialPrompt } from "./trial-prompt.mjs";
 import { registerReadyRound } from "./boundary.mjs";
 import { registerTrialScene } from "./trial-scene.mjs";
 import { registerVote } from "./vote.mjs";
+import { registerSentenceAgain } from "./trial-progress.mjs";
 import { registerMastermind } from "./mastermind.mjs";
 import { registerResourceGuard } from "./resource-guard.mjs";
 import { registerStates } from "./states.mjs";
@@ -273,6 +277,9 @@ Hooks.once("init", () => {
     // The body's announcement, `drpgBodyAnnounced`, on every browser the stamp reaches (E95 C4; chapter.mjs).
     safely("the body's announcement", registerBodyAnnounced);
     safely("the discoveries waiting for the GM's word", registerPendingBodies);
+    // An end of the chapter its primary's reload cut, marked halted at that primary's ready (2.0 line T3 TRIAL-01; chapter.mjs).
+    safely("the chapter's end a reload cut", registerHaltedEnd);
+    safely("a sentence the primary did not carry out", registerSentenceAgain);
     // Tail Someone's cards and ends (E69 C4), on the primary GM: a settled crossing, a body announced, a new day.
     safely("the tails", registerTails);
     // Shut the Door's barricades come down (E74 C2), on the primary GM: the author leaving, a new time of day, an Eclipse.
@@ -280,6 +287,8 @@ Hooks.once("init", () => {
     // Keep Watch's posts, cards and summary (E74 C6), on the primary GM: an Eclipse's start and end, a settled crossing.
     safely("the watches", registerWatches);
     safely("the pick's passes", registerLockpicks);
+    safely("the players' motives", registerMotives);
+    safely("the players' motives' cards", registerMotivesUi);
     // Which stashes are hidden, out of the rooms' region data (1.2.122, CORE-25): the owners' copy's wire.
     safely("the hidden stashes", registerHiddenStashes);
     // A player's own uses of project actions, so the Facilities window greys a used row (P2).
@@ -446,7 +455,8 @@ Hooks.once("ready", () => {
     // claim of this browser's old keys for this world, the reset's cuts, the
     // GM-to-GM exchange. Not awaited, for the reason the migration is not. The
     // case's health check is hung on the moment the other GMs' copies have
-    // arrived, before the stores open, so it cannot miss it (the primary only).
+    // arrived, before the stores open, so it cannot miss it (the primary's whole
+    // check, another GM's quiet one since 2.0 line T2, PRIM-04).
     safely("the case health check", registerCaseHealth);
     // The case's copy on the server (E111): read once the stores are hydrated, written after they change.
     safely("the case's server copy", registerCaseCopy);

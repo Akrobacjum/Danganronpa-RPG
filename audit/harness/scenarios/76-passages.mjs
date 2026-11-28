@@ -1757,8 +1757,11 @@ async function phaseG({ gm, gm2, p1, p2, p3, p4, check, phase, settle, dump, soc
         return { id, granted, seen, primary: (await import("${repoUrl}/scripts/utils.mjs")).isPrimaryGm() };`, { timeout: 30000 });
     const records = client => client.eval(`${SHOW} const PG = await import("${repoUrl}/scripts/passages-gm.mjs");
         const ids = () => PG.listPassages().map(p => p.id).sort();
-        await until(() => ${J([set.id, wrote.id].sort())}.every(id => ids().includes(id)));
-        const p = PG.listPassages().find(p => p.id === ${J(wrote.id)});
+        /* The ids and Botan's grant: the grant gm2 wrote reaches the primary's record after the passage itself, and read
+           in between the record says nobody knows it (red in CI 702, 706 and 711 on 28.11.2026; 2 of 8 here). */
+        const row = () => PG.listPassages().find(p => p.id === ${J(wrote.id)});
+        await until(() => ${J([set.id, wrote.id].sort())}.every(id => ids().includes(id)) && Object.keys(row()?.access ?? {}).includes(${J(IDS.botan)}));
+        const p = row();
         return { ids: ids(), seg: p?.passageSeg ?? null, rooms: p?.rooms ?? null, knows: Object.keys(p?.access ?? {}) };`, { timeout: 30000 });
     const onGm = await records(gm), onGm2 = await records(gm2);
     const copy2 = await p2.eval(`${SHOW} const PS = await import("${repoUrl}/scripts/passages.mjs");

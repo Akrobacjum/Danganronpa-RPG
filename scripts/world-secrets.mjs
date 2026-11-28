@@ -147,6 +147,18 @@ export const WORLD_SECRET_RULES = Object.freeze({
             only: Object.freeze(["active", "stage"]),
             since: "E05 C8; the stage alone since E32 C2",
             why: "how an incident happened - a trap, a death by the victim's own hand, a reversal, when it opened, how it ended - who is in it (S04-08), and how its fight goes, turn by turn"
+        }),
+        /* THE MONOKUMA MOTIVE'S PUBLIC PART (2.0 line T5, D2-23 and D2-24, 27.11.2026; rules.mjs `setMotive`). Public by
+           design - the class's goal - and a hidden one's words and penalty are the GMs' store's (motives.mjs
+           `keepHiddenMonokumaWords`): `whileField` holds `text` and `penalty` empty while `hidden` is true (D2-24 #2: the
+           players see that there is one, not what it says). And nothing of a student's private motives - their words,
+           who a Relationship Motive names, a report, the words a GM stood by - is ever written beside it. */
+        monokumaMotive: Object.freeze({
+            fields: Object.freeze(["personal", "relationship", "withActorId", "report", "hiddenText", "hiddenPenalty"]),
+            whileField: Object.freeze({ field: "hidden", value: true, fields: Object.freeze(["text", "penalty"]),
+                since: "2.0 line T5 (D2-24 #2)", why: "a hidden Monokuma Motive's words and penalty, which only the GMs may read" }),
+            since: "2.0 line T5 (D2-23)",
+            why: "a student's Personal or Relationship Motive, who it names, a player's report of it - the GMs' store motives and each owner's copy hold them"
         })
     }),
     everySetting: Object.freeze({
@@ -197,7 +209,8 @@ export const WORLD_SECRET_RULES = Object.freeze({
         // on its target (call-effects.mjs `unsigned`; S09-10). A `*` is any index of the armed list.
         // E72 C2: which Monocub saw the crime is the row's `witness` in the GMs' `cubStore` and its owner's copy; the
         // flag `silencedChapter` that held it goes at the update (monocub.mjs `liftCubWitness`; S18-51).
-        Actor: Object.freeze(["lastAction", "lootTrace", "pendingCall.*.from", "silencedChapter"]),
+        // 2.0 line T5 (D2-23): a student's motives are the GMs' store and its owner's copy (motives.mjs); no flag holds them.
+        Actor: Object.freeze(["lastAction", "lootTrace", "pendingCall.*.from", "silencedChapter", "motives"]),
         // E05 C6: a player's pre-session note for the GMs - "Am I planning to kill? How?" - is a GM
         // store; the flag keeps only `{ updatedAt, written }` (pre-session-note.mjs; S11-03, S01-08).
         User: Object.freeze(["preSessionNote.text"]),
@@ -219,13 +232,17 @@ export const WORLD_SECRET_RULES = Object.freeze({
         // client store; the `summary` flag that held them on the document is gone (secret.mjs
         // `dropCardSummaries`; S10-05, S02-11). Read since E05's fix round (S1-m3): until then
         // one check in 40-flow held this, and the rule read no ChatMessage at all.
-        ChatMessage: Object.freeze(["summary"]),
+        // 2.0 line T1 D2-33 (28.11.2026): that a roll paid nothing - an incident's opening or crisis roll - is the GMs'
+        // (private-rolls.mjs `rollPaidNothing`); the `incidentFree` flag that said it from cdbe1bb to 2bc9bd9 is gone.
+        ChatMessage: Object.freeze(["summary", "incidentFree"]),
         // E05 C13: which trace a Truth Bullet was copied from is its row's in the GMs' store and
         // its owner's copy (`mineBulletRefs`); the bullet's `remnantRef` flag, which told every
         // console which traces had been found and by whom, is gone - a `null` one as well
         // (truth-bullets.mjs `liftBulletRefs`; S05-39 (2)). An item on a sheet or in the sidebar.
         // E97 C1: who left the trace a bullet came from is its answer key's (truth-bullets.mjs `leftByOf`; Q1), never the item's.
-        Item: Object.freeze(["remnantRef", "leftBy", "leftByName"])
+        // 2.0 line T3 EXP-PL-17 with D2-30 (28.11.2026): how a copy came to its holder - who handed it, to whom it went - is
+        // the bullet's row's and its owner's copy (`mineCopyOrigins`), never the item's (truth-bullets.mjs `liftCopyOrigins`).
+        Item: Object.freeze(["remnantRef", "leftBy", "leftByName", "copyOrigin"])
     }),
     /* A FLAG THAT MAY STAND, BUT NOT WITH ONE VALUE (1.2.122, line CORE; the audit of 1.2.118, CORE-25, which ITEMS'
        line built): keyed by document type like `flags`, each row a path under the module's flag scope (a `*` any index of
@@ -249,7 +266,10 @@ export const WORLD_SECRET_RULES = Object.freeze({
            and everything a roll's options held of the character - its data, whole, where C5b
            took only the id and the name; its effects, the experiences picked and the modifiers'
            labels that name them; its statistic (`neutralRollOf`). Its fix r2-G2 (28.09.2026; review
-           round 2's mn1 = m1): the Loaded Die's mark, the nonce its Call keeps on the character. */
+           round 2's mn1 = m1): the Loaded Die's mark, the nonce its Call keeps on the character. 2.0 line T1 D2-33 (the
+           owner's answer to P13, 28.11.2026): the resource step's skip, which said the roll paid nothing - an incident's
+           opening or crisis roll (D2-09) - read true on p1 in 72-canary that day; the GMs keep it (private-rolls.mjs
+           `rollPaidNothing`). */
         Object.freeze({
             when: "supersededRoll",
             fields: Object.freeze(["speaker.actor", "speaker.token", "system.title", "system.source.actor",
@@ -257,7 +277,7 @@ export const WORLD_SECRET_RULES = Object.freeze({
                 "rolls.*.options.data", "rolls.*.options.effects", "rolls.*.options.bonusEffects",
                 "rolls.*.options.experiences", "rolls.*.options.roll.trait",
                 "rolls.*.options.roll.modifiers.*.label", "rolls.*.options.roll.baseModifiers.*.label",
-                "rolls.*.options.drpgLoadedDie"]),
+                "rolls.*.options.drpgLoadedDie", "rolls.*.options.skips.resources"]),
             since: "E06 C5b", why: "a roll the module threw names its character and its action to every browser (S02-02, S04-02)"
         }),
         /* E06 C7a: a private card's document keeps what places it (secret.mjs `splitFlags`); what
@@ -414,6 +434,15 @@ export function findWorldSecrets(snapshot, { ids = [], rules = WORLD_SECRET_RULE
                 if (!isObject(row) || row.secret !== true) continue;
                 for (const f of own.whileSecret.fields) {
                     if (Object.hasOwn(row, f)) out.push({ kind: "field", doc: "setting", id: key, path: `${id}.${f}`, rule: `${own.whileSecret.why} (${own.whileSecret.since})` });
+                }
+            }
+        }
+        /* A rule of a setting while one of its own top-level fields says so (2.0 line T5, D2-24 #2): `whileField`, the
+           fields it names absent or empty while `field` is `value` - a hidden Monokuma Motive's words. */
+        if (own?.whileField && isObject(value) && value[own.whileField.field] === own.whileField.value) {
+            for (const f of own.whileField.fields) {
+                if (Object.hasOwn(value, f) && !isEmpty(value[f])) {
+                    out.push({ kind: "field", doc: "setting", id: key, path: f, rule: `${own.whileField.why} (${own.whileField.since})` });
                 }
             }
         }

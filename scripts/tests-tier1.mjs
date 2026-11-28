@@ -65,9 +65,11 @@ const INVARIANTS = [
             }
         }
 
+        // D2-22 (2.0 line T5, 27.11.2026; the owner): an action, then Sanity, then Hope - T-1's order was Hope before Sanity.
         const order = key => PRICE_CHAINS[key].steps.map(step => step.pay).join(" -> ");
-        equal(order("objection"), "action -> hope -> stress", "the Objection's chain changed order");
-        equal(order("analyze"), "action -> hope -> stress", "Analyze's chain changed order");
+        equal(order("objection"), "action -> stress -> hope", "the Objection's chain changed order");
+        equal(order("analyze"), "action -> stress -> hope", "Analyze's chain changed order");
+        equal(order("palm"), "action -> stress -> hope", "Palm's chain changed order");
         ok(!PRICE_CHAINS.tamper.steps.some(step => step.pay === "hope"),
             "Tamper grew a Hope step - Dawid's decision on 17.09 was action, then Sanity");
         equal(PRICE_CHAINS.tamper.steps[1].amount, RESOLUTION_STRESS_COST,
@@ -85,7 +87,7 @@ const INVARIANTS = [
          */
         /* Since E66 C2 (S18-36) the counted lines are plural families, read by their `.other`; a gated chain has its
            one-step refusal (`nothingLeft.<key>OneStep`, S09-40). */
-        const WILL_FAMILIES = ["action", "actionsLeft", "burst", "hope", "hopeHeld", "stressAfterHope", "stressAfterAction", "skippedAction"];
+        const WILL_FAMILIES = ["action", "actionsLeft", "burst", "hope", "hopeHeld", "hopeAfterSanity", "stressAfterAction", "skippedAction"];
         const WILL_LINES = ["breakdown", "free"];
         const oneStep = Object.keys(PRICE_CHAINS).filter(key => PRICE_CHAINS[key].stepsBeyondFirst).map(key => `${key}OneStep`);
         /* E66 fix r1 F3: a refusal with the action step skipped, for the one chain a caller skips it of (cleanup.mjs
@@ -4104,9 +4106,11 @@ const INVARIANTS = [
                 const pts = (/polygon\((.*)\)/.exec(cs.clipPath)?.[1] ?? "").split(",").filter(Boolean).map(q => q.trim().split(/\s+/).map(parseFloat));
                 const miss = pts.length === poly.length ? Math.max(...pts.map(([x, y], i) => Math.hypot(L + ox + m.a * (x - ox) + m.c * (y - oy) + m.e - at.left - poly[i][0],
                     T + oy + m.b * (x - ox) + m.d * (y - oy) + m.f - at.top - poly[i][1]))) : Infinity;
-                return { points: pts.length, miss, turn: [Math.atan2(m.b, m.a), Math.atan2(o.b, o.a)].map(a => a * 180 / Math.PI) }; };
+                return { points: pts.length, miss, turn: [Math.atan2(m.b, m.a), Math.atan2(o.b, o.a)].map(a => a * 180 / Math.PI),
+                    // what the miss is made of (2.0 line T4, FORGE-09e, 27.11.2026: at The Forge it read 29 px and said no more)
+                    seen: { first: pts[0] ?? null, paneFirst: poly[0] ?? null, left: L, top: T, transform: cs.transform, curtain: [at.left, at.top] } }; };
             const f = fitOf(art, pane.poly, document.getElementById("drpg-curtain").getBoundingClientRect(), tile);
-            ok(f.miss <= 1 && Math.abs(f.turn[0] - f.turn[1]) <= 0.05, `the portrait's outline is ${f.miss.toFixed(2)} px off its pane, turned ${f.turn.map(d => d.toFixed(2))} deg against its tile's`);
+            ok(f.miss <= 1 && Math.abs(f.turn[0] - f.turn[1]) <= 0.05, `the portrait's outline is ${f.miss.toFixed(2)} px off its pane, turned ${f.turn.map(d => d.toFixed(2))} deg against its tile's - read: ${JSON.stringify(f.seen)}`);
             equal(f.points, pane.poly.length, "the portrait's outline against its pane's corners");
         }
         const plate = tile.querySelector(".drpg-voice-tile-plate");
@@ -7608,12 +7612,14 @@ const INVARIANTS = [
                     speaker: { alias: "Monokuma", actor: null, token: null, scene: null }, system: { title: "", source: { actor: "" }, targets: [] },
                     rolls: [JSON.stringify({ class: "DualityRoll", total: 14, options: { title: "", headerTitle: "", source: { actor: "" },
                         data: {}, roll: { type: "action", modifiers: [{ label: "", value: 1 }], baseModifiers: [{ label: "", value: 0 }] },
-                        actionType: "action" } })] }],
+                        skips: {}, actionType: "action" } })] }],
             items: [{ id: "R190BYSTANDER001.items.R190ITEM00000001", flags: { [MOD]: {
                 category: "truthBullet", isTruthBullet: true, shownType: "neutral", room: "Gym" } } }],
             // 1.2.122 (CORE-25): a room's region with the killer's open stash - public, and named by its owner's id.
             regions: [{ id: "R190SCENE0000001.R190REGION000001", flags: { [MOD]: { drpgStashes: [{ actorId: KILLER }], drpgVaultOwner: KILLER } } }]
         });
+        /* 2.0 line T5 (D2-23, D2-24 #2): a hidden Monokuma Motive as rules.mjs `setMotive` writes it - no words, no penalty. */
+        const cleanMotive = { id: "R190MOTIVE000001", hidden: true, text: "", penalty: "", timesOfDay: null, remaining: null, chapter: 2, epoch: 0, at: 1 };
         // One secret each: what it is, how it is planted in a clean snapshot, and the hit it must give.
         const FIXTURES = [
             // E05's fix round (r1-G1, S1-m1) added `saboteur`, the user who asked for a sabotage; E15 part 2 C2 a Secret
@@ -7672,6 +7678,10 @@ const INVARIANTS = [
             ["ChatMessage flag summary",
                 s => { s.messages[0].flags[MOD].summary = { action: "Search", item: "R190 a find" }; },
                 h => h.kind === "flag" && h.doc === "ChatMessage" && h.id === "R190MESSAGE00001" && h.path === `flags.${MOD}.summary`],
+            // 2.0 line T1 D2-33: a roll's message never says it paid nothing (the GMs' memory does, private-rolls.mjs `rollPaidNothing`).
+            ["ChatMessage flag incidentFree",
+                s => { s.messages[1].flags[MOD].incidentFree = true; },
+                h => h.kind === "flag" && h.doc === "ChatMessage" && h.id === "R190MESSAGE00002" && h.path === `flags.${MOD}.incidentFree`],
             // E06 C5b: a roll the module threw names nobody - each field planted in the neutral one, a roll's inside its JSON text.
             ...[["speaker.actor", KILLER], ["speaker.token", "R190TOKEN0000001"], ["system.title", "R190 Strike"], ["system.source.actor", `Actor.${KILLER}`],
                 ["rolls.*.options.title", "R190 Strike"], ["rolls.*.options.headerTitle", "R190 Strike"], ["rolls.*.options.source.actor", `Actor.${KILLER}`],
@@ -7683,7 +7693,9 @@ const INVARIANTS = [
                 ["rolls.*.options.roll.trait", "agility"], ["rolls.*.options.roll.modifiers.*.label", "R190 Kendo Captain"],
                 ["rolls.*.options.roll.baseModifiers.*.label", "R190 Kendo Captain"],
                 // Fix r2-G2: the Loaded Die's mark - the nonce its Call keeps on the character, the bystander's here.
-                ["rolls.*.options.drpgLoadedDie", "R190NONCE"]].map(([f, value]) => [`message supersededRoll: ${f}`,
+                ["rolls.*.options.drpgLoadedDie", "R190NONCE"],
+                // 2.0 line T1 D2-33: the resource step's skip, which says the roll paid nothing - an incident's.
+                ["rolls.*.options.skips.resources", true]].map(([f, value]) => [`message supersededRoll: ${f}`,
                 s => {
                     const message = s.messages[1];
                     const inRoll = f.startsWith("rolls.*.");
@@ -7741,8 +7753,8 @@ const INVARIANTS = [
             ["Item flag remnantRef",
                 s => { s.items[0].flags[MOD].remnantRef = null; },
                 h => h.kind === "flag" && h.doc === "Item" && h.id === "R190BYSTANDER001.items.R190ITEM00000001" && h.path === `flags.${MOD}.remnantRef`],
-            // E97 C1: who left the trace a bullet came from is its answer key's, never the item's.
-            ...["leftBy", "leftByName"].map(f => [`Item flag ${f}`,
+            // E97 C1: who left the trace a bullet came from is its answer key's, never the item's; and since D2-30 (2.0 line T3) how a copy came to its holder.
+            ...["leftBy", "leftByName", "copyOrigin"].map(f => [`Item flag ${f}`,
                 s => { s.items[0].flags[MOD][f] = "R190"; },
                 h => h.kind === "flag" && h.doc === "Item" && h.id === "R190BYSTANDER001.items.R190ITEM00000001" && h.path === `flags.${MOD}.${f}`]),
             // E70 C5: the trial's list of the dead outside the trial - an empty one is found as well; in it, nothing (below).
@@ -7783,12 +7795,31 @@ const INVARIANTS = [
             // E94 C4: the mood's word may ride in the clock, the Overflow's numbers it is read from may not
             ...["overflowCount", "overflowThreshold"].map(f => [`clock.${f}`,
                 s => { s.settings.clock.mood = "uneasy"; s.settings.clock[f] = 4; },
-                h => h.kind === "field" && h.doc === "setting" && h.id === "clock" && h.path === f])
+                h => h.kind === "field" && h.doc === "setting" && h.id === "clock" && h.path === f]),
+            // 2.0 line T5 (D2-23): nothing of a student's private motives beside the Monokuma Motive's public part, and a hidden
+            // one's words and penalty kept out of it (`whileField`); no actor flag holds a motive, on a world actor or a token's delta.
+            ...["personal", "relationship", "withActorId", "report", "hiddenText", "hiddenPenalty"].map(f => [`monokumaMotive.${f}`,
+                s => { s.settings.monokumaMotive = { ...cleanMotive, [f]: "R190 a motive" }; },
+                h => h.kind === "field" && h.doc === "setting" && h.id === "monokumaMotive" && h.path === f]),
+            ...["text", "penalty"].map(f => [`monokumaMotive while hidden: ${f}`,
+                s => { s.settings.monokumaMotive = { ...cleanMotive, [f]: "R190 work on the pool together" }; },
+                h => h.kind === "field" && h.doc === "setting" && h.id === "monokumaMotive" && h.path === f]),
+            ["Actor flag motives",
+                s => { s.actors[1].flags[MOD].motives = { personal: { text: "R190 protect the library" } }; },
+                h => h.kind === "flag" && h.doc === "Actor" && h.id === "R190BYSTANDER001" && h.path === `flags.${MOD}.motives`],
+            ["unlinked token's Actor flag motives",
+                s => { s.tokens[0].delta.flags[MOD].motives = {}; },
+                h => h.kind === "flag" && h.doc === "Actor" && h.id === "R190SCENE0000001.R190TOKEN0000001" && h.path === `delta.flags.${MOD}.motives`]
         ];
         /* The exemptions: [what, plant, whether the hits are right]. projectMeta's own map token, as
            projects-map.mjs writes it (E05 C5): it reads clean there, and a tokenId planted in the clock
            beside it is found - an exemption is one setting's, not the field's. */
         const EXEMPT = [
+            /* 2.0 line T5, both ways: a Monokuma Motive that is not hidden holds its words and penalty, and reads clean; the
+               same words with `hidden` true are found (above). */
+            ["monokumaMotive may hold a public one's words",
+                s => { s.settings.monokumaMotive = { ...cleanMotive, hidden: false, text: "R190 discover every room", penalty: "R190 no breakfast" }; },
+                hits => !hits.some(h => h.id === "monokumaMotive")],
             /* 1.2.122 (CORE-25), both ways: an open stash's entry `concealed: false` and the legacy flag `false`, as
                CORE-25's migration clause and vault-store.mjs leave them, read clean; `true` is found (above). */
             ["a region may hold concealed false",
@@ -7831,6 +7862,7 @@ const INVARIANTS = [
         const unfixtured = [
             ...Object.entries(R.settings).flatMap(([key, rule]) => [...(rule.fields ?? []).map(f => `${key}.${f}`),
                 ...(rule.whileSecret?.fields ?? []).map(f => `${key} while secret: ${f}`),
+                ...(rule.whileField?.fields ?? []).map(f => `${key} while ${rule.whileField.field}: ${f}`),
                 ...(rule.empty ? [`${key}: empty`] : []), ...(rule.only ? [`${key}: only ${rule.only.join(", ")}`] : [])]),
             ...(R.everySetting?.fields ?? []).map(f => `every setting: ${f}`),
             ...Object.entries(R.everySetting?.except ?? {}).flatMap(([key, fields]) => fields.map(f => `${key} may hold ${f}`)),
@@ -15051,12 +15083,31 @@ const INVARIANTS = [
         must(!document.querySelector(".drpg-window-notices"), "the notice history window is open - close it: the suite measures a window it opened itself");
         must(!DrpgMessengerApp.instances.has(thread), "the thread the suite names is open - close it, or the button would raise it rather than ask for it");
 
+        /*
+         * THE TABLE'S MUSIC IS NOT THE WINDOW'S (2.0 line T4, R296, 27.11.2026). At The Forge (Foundry 14.370; docs/dev/v2/
+         * F3-forge-PC-2.md, FORGE-09d) the game was on hold and the module played its pause music (music-play.mjs drives
+         * the playlists the music map names), and this test failed as "opening the notice history plays sounds": every
+         * `Sound#play` and media `play` on the page was counted, a playlist's track among them. Read in the window's file:
+         * notice-history-app.mjs plays nothing (its source is read for the roads it must not take, below). So a play counts
+         * unless it is a world playlist's own track - `this` is the `sound` of a PlaylistSound in `game.playlists`, or that
+         * sound's media element - which is Foundry's playlist playback, whoever started it; a sound effect
+         * (sfx-play.mjs, `AudioHelper.play` or a Sound of its own) and any other media still count. No state is added to the
+         * module for the test. The rule is held on two stand-ins below (`counted`), a track and a loose sound.
+         */
+        const playlistSound = target => {
+            for (const playlist of game.playlists ?? []) for (const ps of playlist.sounds ?? []) {
+                const sound = ps?.sound;
+                if (sound && (target === sound || target === sound.element || target === sound.sound?.element)) return true;
+            }
+            return false;
+        };
+        const counted = (label, target) => label === "AudioHelper.play" || !playlistSound(target);
         const plays = [], undo = [];
         const watchCall = (owner, name, label) => {
             if (typeof owner?.[name] !== "function") return;
             const own = Object.hasOwn(owner, name), original = owner[name];
             owner[name] = function (...args) {
-                plays.push(label);
+                if (counted(label, this)) plays.push(label);
                 return original.apply(this, args);
             };
             undo.push(() => { if (own) owner[name] = original; else delete owner[name]; });
@@ -15256,6 +15307,18 @@ const INVARIANTS = [
             + "[the chip pressed, the entries listed] with the reader out of the list, [focus in the list, ...] with focus in it, and with a new entry behind the pill");
         equal(stableJson({ plays, created, page: page(), asked }), stableJson({ plays: [], created: 0, page: before, asked: [thread] }),
             "[sounds started; chat messages about to be created; the cards and messenger badges on the page; the threads the conversation button asked for]");
+        // The counting rule itself, on stand-ins (2.0 line T4): a world playlist's track and its media element are not the
+        // window's, a loose sound and AudioHelper.play are. `game.playlists` stood in for these four reads alone.
+        const track = { element: { r296: "media" } }, loose = { r296: "loose" };
+        const playlistsBack = standIn(game, "playlists", [{ sounds: [{ sound: track }] }]);
+        let rule;
+        try {
+            rule = [counted("Sound#play", track), counted("HTMLMediaElement#play", track.element), counted("Sound#play", loose), counted("AudioHelper.play", track)];
+        } finally {
+            playlistsBack();
+        }
+        equal(JSON.stringify(rule), JSON.stringify([false, false, true, true]),
+            "[counted: a playlist's track, its media element, a loose sound, AudioHelper.play]");
 
         const sources = await moduleSources();
         const app = stripComments(sources.get("notice-history-app.mjs") ?? "");
@@ -16144,6 +16207,14 @@ const INVARIANTS = [
          * itself, opened for this browser's own viewer (the GM's Monokuma here, whatever room it stands in): its title
          * is the module's 'Description' and not a room's name, it holds none of those elements and no data-tooltip, its
          * heading is the viewer's room, and a second press answers the window already open rather than a second one.
+         * IN THE WINDOW'S BODY, NOT ITS FRAME (2.0 line T4, R505, 27.11.2026). At The Forge (Foundry 14.370, 1920x1080;
+         * docs/dev/v2/F3-forge-PC-2.md, FORGE-09d) the opened window counted 2 of those elements where the harness counts 0.
+         * Read in the module: the window's body is `roomWindowBody` alone - the name and the words through `textContent`, the
+         * title the module's own word (`get title`), nothing of the room drawn as markup on any road - and the frame is the
+         * kit's (`DrpgApp`), whose header Foundry draws: on v14 its controls carry `data-tooltip` (close, the controls'
+         * toggle; which two the Forge counted is not in the report, only the count), and the harness draws no header. So
+         * the count is taken in the body the module draws (`.drpg-room-window-body`), which must be there; the frame is not
+         * the GM's text.
          */
         ok(typeof T.roomWindowBody === "function" && typeof T.openRoomWindow === "function",
             "room-tile.mjs has no `roomWindowBody` or `openRoomWindow` - the narrow row has no window to read");
@@ -16152,7 +16223,8 @@ const INVARIANTS = [
         const room = await T.openRoomWindow(), again = await T.openRoomWindow();
         let shown;
         try {
-            shown = [room?.title, room?.element?.querySelectorAll("img, script, iframe, b, [data-tooltip]").length ?? null,
+            const drawn = room?.element?.querySelector(".drpg-room-window-body") ?? null;
+            shown = [room?.title, drawn ? drawn.querySelectorAll("img, script, iframe, b, [data-tooltip]").length : "no body",
                 room?.element?.querySelector(".drpg-room-window-name")?.textContent ?? null, again === room];
         } finally {
             await room?.close();
@@ -16600,8 +16672,23 @@ const INVARIANTS = [
             equal(JSON.stringify(G.roomPlacement(innerWidth, innerHeight)), JSON.stringify(placed), "a second reading of roomPlacement");
             const near = (a, b, d = 1) => Math.abs(a - b) <= d;
             const at = cur.getBoundingClientRect();
+            /* UPRIGHT, AS THE MODULE MEASURES IT (2.0 line T4, FORGE-09e, 27.11.2026). At The Forge (Foundry 14.370, 1920x1080;
+               docs/dev/v2/F3-forge-PC-2.md) the tile read 292 px wide where it is placed at 265. `data-drpg-measuring` turns
+               the transitions off but not the turn: under Stained Glass the rotation sheet (`#drpg-glass-rotation`, glass.mjs
+               `writeRotations`) turns the tile and the clock, and a box 265 x 364 turned by about 4.4 degrees is 292 px wide.
+               The module measures with that sheet off and each block's own transform cleared (glass.mjs `moduleLayout`), the
+               glass harness with `transform: none` (`drpgRoomCheck`); this reads the same way and puts the turn back with the
+               transitions still off. That the turn is the whole 27 px is the arithmetic of the box, not a reading at the
+               Forge (the report kept no reading); headless there is no rotation sheet and nothing turns. */
             document.body.toggleAttribute("data-drpg-measuring", true);
+            const rot = document.getElementById("drpg-glass-rotation"), rotWas = rot ? rot.disabled : null;
+            const inline = [tile, hud].map(el => [el.style.getPropertyValue("transform"), el.style.getPropertyPriority("transform")]);
+            if (rot) rot.disabled = true;
+            for (const el of [tile, hud]) el.style.setProperty("transform", "none", "important");
             const t = tile.getBoundingClientRect(), h = hud.getBoundingClientRect();
+            [tile, hud].forEach((el, k) => { if (inline[k][0]) el.style.setProperty("transform", inline[k][0], inline[k][1]); else el.style.removeProperty("transform"); });
+            if (rot) rot.disabled = rotWas;
+            void document.body.offsetWidth;
             document.body.toggleAttribute("data-drpg-measuring", false);
             void document.body.offsetWidth;
             const laid = [t.left - at.left, t.top - at.top, t.width, t.height];
@@ -17461,6 +17548,17 @@ const INVARIANTS = [
          * token hook's handler (`onTokenChange`), a token write that moves neither flag, and the GM's own rule (this browser
          * is a GM's: nobody hidden). Whether avclient-livekit draws such a box, and its video and avatar, is LIVE-F119-03.
          * Red at e515907d: the dock's render hook wrote D's character name.
+         * THE MODE STATED ON EVERY READ (2.0 line T4, R7931, 27.11.2026). At The Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md,
+         * FORGE-09d) this failed as "named a hidden participant, or did not name them again"; the report keeps no reading,
+         * so which part is not known. Read in the module against what the test assumed: `onTokenChange` relabelled in the
+         * mode this browser's A/V settings hold (`nameplateMode()`, `game.webrtc.settings.client.nameplates` under
+         * `foundry.av.AVSettings.NAMEPLATE_MODES`), and the test drew its boxes and read `back` as the BOTH mode. The harness
+         * has no NAMEPLATE_MODES, so `nameplateMode()` is null there and every read took BOTH's road; on a table whose
+         * plates show player names only, D's tooltip is taken off after the veil and `back`'s second part reads false, and
+         * with plates Off the "?" stays on a plate Foundry does not draw - both the mode's right answer, not the test's.
+         * `onTokenChange` takes the test's `plate` now (camera-view.mjs), BOTH. The accounts' names and characters are the
+         * world's either way: a plate reads `full(u)`, the module's own `voiceIdentity`, which holds for an account with no
+         * character too (its name), so no probe is asked. What the Forge's mode is stays the table's: LIVE-E134-02.
          */
         needs(world.atLeast("playerAccounts", 2), "two accounts besides the GM's, each with a box on the dock");
         const C = await import("./camera-view.mjs");
@@ -17484,9 +17582,9 @@ const INVARIANTS = [
         paint(playerOnly);
         read.playerOnly = plateOf(d);
         if (typeof C.onTokenChange === "function") {
-            read.quiet = C.onTokenChange({}, { name: "x" }, { root, hidden: () => false });
+            read.quiet = C.onTokenChange({}, { name: "x" }, { root, hidden: () => false, plate: both });
             read.stillHidden = plateOf(d);
-            read.lifted = C.onTokenChange({}, { flags: { [MODULE_ID]: { [`${"-="}veiled`]: null } } }, { root, hidden: () => false });
+            read.lifted = C.onTokenChange({}, { flags: { [MODULE_ID]: { [`${"-="}veiled`]: null } } }, { root, hidden: () => false, plate: both });
             read.back = [plateOf(d), tipOf(d) === foundry.utils.escapeHTML(full(d))];
         }
         read.gm = typeof C.hiddenFromHere === "function" ? C.hiddenFromHere(d, { veiled: () => true, masked: () => true }) : null;
@@ -18223,7 +18321,8 @@ const INVARIANTS = [
          * no such ask (the player reloaded and asked again, or its time ran out); the buttons came back and the GM saw
          * nothing. On this primary GM, the three rulings pressed through `runCallAction` with an ask no primary holds: the
          * primary answers at once, before any write (call-gm.mjs `yesOnPrimary`, `dynamicOnPrimary`). Red at 21bf5d18:
-         * null for each, no notice.
+         * null for each, no notice. Since 2.0 line T2's CALLS-14 the card's line is the expired ask's, by key, and "The
+         * player was no longer waiting." the GMs' note (R9036 reads both); it read that sentence as the line before.
          */
         const { isPrimaryGm } = await import("./utils.mjs");
         must(isPrimaryGm(), "this browser is not the primary GM - the ask would travel, and this would measure nothing");
@@ -18233,11 +18332,11 @@ const INVARIANTS = [
         const data = { rid: "R8281NoSuchAsk00", asker: player.id };
         const warns = [], realWarn = ui.notifications.warn;
         ui.notifications.warn = text => { warns.push(String(text)); };
-        const line = game.i18n.format("DRPG.Bridge.settledGone", { name: game.user.name });
+        const line = "DRPG.Bridge.settledExpired";
         let read = null;
         try {
             read = [];
-            for (const action of ["approveCall", "refuseDynamic"]) read.push((await M.runCallAction(action, data))?.settled === line);
+            for (const action of ["approveCall", "refuseDynamic"]) read.push((await M.runCallAction(action, data))?.settled?.key === line);
             read.push(warns.filter(w => w === game.i18n.localize("DRPG.Bridge.askNotHeld")).length);
         } finally {
             ui.notifications.warn = realWarn;
@@ -21226,8 +21325,12 @@ const INVARIANTS = [
         }), "[the plan for the twenty-one accounts: assigned with or without Owner; none; several; alike; owned by another player; owning another student; kept as the GMs' record holds it]");
         const src = stripComments((await moduleSources()).get("user-match.mjs") ?? "");
         const pass = fnSource(src, "matchAccounts");
+        // The GMs' card's own flags (2.0 line T4, EXP-GM-09: `gmPopup` and its title on the chat card `tellGms` posts) are
+        // a card's, not an account's: that one literal is left out of the read; any other flag still turns it red.
+        const card = /flags:\s*\{\s*\[MODULE_ID\]:\s*\{\s*gmPopup:\s*true,\s*popupTitle:[^}]*\}\s*\}/;
+        must(card.test(src), "user-match.mjs posts no card with gmPopup - the read below would leave out nothing");
         equal(J([/^[^{]*\{\s*if \(!isPrimaryGm\(\)\) return null;/.test(pass), (src.match(/\.update\(/g) ?? []).length, (pass.match(/\.update\(/g) ?? []).length,
-            /\bflags\b|getFlag|setFlag|unsetFlag/.test(src)]),
+            /\bflags\b|getFlag|setFlag|unsetFlag/.test(src.replace(card, ""))]),
             J([true, 2, 2, false]), "[the pass refuses any browser but the primary GM's first; the file's writes; the pass's writes; a flag read or written]");
     }],
 
@@ -22030,7 +22133,7 @@ const INVARIANTS = [
             "{a Scenes tab in Room setup; Season setup's scenes part: [school, hall, its one sentence, the old intro]; its Save: [reads, clash, hall lock, applies]; "
             + "[the checklist opens Room setup's Scenes, openTrialCast opens Season setup]}");
     }],
-    ["R4475 - Season setup holds Edit campaign's next morning's line (E101 item 1; the owner's yes of 12.11.2026 to the GM screens' review, #2: Edit campaign's window has no button and opens from the console alone, so E94's field there was a GM's nobody would see): season-setup.mjs `campaignFieldsHtml` draws gm-campaign.mjs `morningLineRow` in its Edit campaign block, `readSeasonForm` reads it, and `openSeasonSetup`'s Save keeps it as Edit campaign's Apply does (the browser's `morningLineDraft`)", async () => {
+    ["R4475 - Season setup holds Edit campaign's next morning's line (E101 item 1; the owner's yes of 12.11.2026 to the GM screens' review, #2: Edit campaign's window has no button and opens from the console alone, so E94's field there was a GM's nobody would see): season-setup.mjs `campaignFieldsHtml` draws gm-campaign.mjs `morningLineRow` in its Edit campaign block, `readSeasonForm` reads it, and `openSeasonSetup`'s Save keeps it as Edit campaign's Apply does (the GMs' next morning's line since 1.2.130, 2.0 line T2b DAY-01; the browser's `morningLineDraft` until then)", async () => {
         /*
          * E101 item 1, 13.11.2026. E49 A1e put Edit campaign's rows at Season setup's top, each field once; E94 C1 then added
          * the next morning's line to Edit campaign's own window (`openClockDialog`), which only `game.drpg.editClock` opens.
@@ -22046,7 +22149,8 @@ const INVARIANTS = [
             drawn: Boolean(field), inBlock: Boolean(field?.closest("fieldset.drpg-setup-campaign")),
             label: box.querySelector(`label[for="${field?.id}"]`)?.textContent.trim() === game.i18n.localize("DRPG.Clock.morningLine"),
             read: /morningLine/.test(fnSource(src, "readSeasonForm")),
-            kept: /SETTINGS\.morningLineDraft/.test(fnSource(src, "openSeasonSetup"))
+            // the GMs' line since 1.2.130 (2.0 line T2b, DAY-01): this browser's client setting until then
+            kept: /setMorningLine\(/.test(fnSource(src, "openSeasonSetup"))
         }), stableJson({ drawn: true, inBlock: true, label: true, read: true, kept: true }),
             "{the next morning's line drawn, in Edit campaign's block, under its label; read by the form; kept by Save}");
     }],
@@ -22148,21 +22252,23 @@ const INVARIANTS = [
         const stranger = { id: "R7791X", name: "R7791 Stranger", items: [] };
         const known = new Set(["Aiko's Room", "Botan's Room", "Chie's Room", "Daichi's Room", "Cafeteria"]);
         const at = (obj, k) => k.split(".").reduce((o, p) => o?.[p], obj);
-        const own = game.i18n.localize, fmt = game.i18n.format;
         const read = {};
+        /* standIn, as R3980 does (2.0 line T4, FORGE-09c, 27.11.2026): v14's `format` is Localization.prototype's and read-only
+           there, so the plain assignment this test made threw "Cannot assign to read only property 'format'" on The Forge
+           (docs/dev/v2/F3-forge-PC-2.md); each put back once, in reverse. */
+        let word = k => k;
+        const back = [standIn(game.i18n, "localize", k => word(k)),
+            standIn(game.i18n, "format", (k, data = {}) => String(word(k)).replace(/\{(\w+)\}/g, (m, f) => (f in data ? String(data[f]) : m)))];
         try {
             for (const code of ["en", "pl"]) {
-                const word = k => at(files[code], k) ?? k;
-                game.i18n.localize = k => word(k);
-                game.i18n.format = (k, data = {}) => String(word(k)).replace(/\{(\w+)\}/g, (m, f) => (f in data ? String(data[f]) : m));
+                word = k => at(files[code], k) ?? k;
                 const say = actor => R.restRoomsSentence("short", "DRPG.Rest.allowedIn", {}, scene, known, actor);
                 read[code] = [say(me), say({ ...stranger, items: [] }), say(null)];
                 const knownOnly = new Set(["Botan's Room", "Chie's Room"]);
                 read[code].push(R.restRoomsSentence("short", "DRPG.Rest.allowedIn", {}, scene, knownOnly, stranger));
             }
         } finally {
-            game.i18n.localize = own;
-            game.i18n.format = fmt;
+            for (const putBack of back.reverse()) putBack();
         }
         const want = code => {
             const w = k => at(files[code], k) ?? `<no ${k}>`;
@@ -24309,7 +24415,8 @@ const INVARIANTS = [
         const offered = SS.steps().filter(r => ["secretDoors", "rulers"].includes(r.key))
             .map(r => [r.key, Boolean(r.optional), typeof r.fix, typeof r.undo, [`DRPG.Season.step.${r.key}`, `DRPG.Season.hint.${r.key}`, r.fixedKey, r.doKey, r.undoKey, r.undoneKey]
                 .filter(Boolean).every(k => game.i18n.has(k) || game.i18n.has(`${k}.other`))]);
-        equal(J(offered), J([["secretDoors", true, "function", "undefined", true], ["rulers", true, "function", "function", true]]),
+        // The rulers row is required since the 2.0 line T4 (EXP-PL-01, 27.11.2026): the killer's route in an Eclipse.
+        equal(J(offered), J([["secretDoors", true, "function", "undefined", true], ["rulers", false, "function", "function", true]]),
             "[each new row of the Season setup as [key, optional, its fix, its undo, every one of its words in the language file]]");
     }],
     ["R602 - Make public and Make secret (D4): a public passage is in the copy of every student's owner, each copy naming the player's own students alone, and the GMs' audit lets any student through it while a secret one beside it still stops a stranger; Make secret gives it back to those who knew it; neither writes a cell or a chat message, and the reset keeps it public; the Passages tab's columns are Rooms, Kind, Shape, Origin and then the rest", async () => {
@@ -27360,30 +27467,34 @@ const INVARIANTS = [
 
         const kitchen = { victim: "Kitchen", killer: "Kitchen", witness: "Hall", bystander: "Dorm" };
         const out = { victim: "dead", killer: "Kitchen", witness: "Hall", bystander: "Dorm" };
+        /* 2.0 line T1 MURDER-03 (27.11.2026; the recommendation the owner took: "jego mikrofon milknie od chwili smierci do
+           znalezienia ciala"): a dead member of the running incident's cast leaves the room it died in at its death
+           (voice.mjs `deathVoiceGone`), so "in the incident" reads as "after" did - the dead in the Spectators' room - a
+           witness's room waits for nobody, and the passes send everyone at once, without the 1500 ms wait for the victim. */
         equal(stableJson(seen), stableJson([
-            ["in the incident", kitchen],
+            ["in the incident", out],
             ["after closeIncident", out],
             ["cast not here", { ...kitchen, victim: "kept" }],
-            ["cast arrived", kitchen],
-            ["killer dead in public, in the incident", kitchen],
+            ["cast arrived", out],
+            ["killer dead in public, in the incident", { ...kitchen, killer: "dead" }],
             ["killer dead in public, after", { ...kitchen, killer: "dead" }], // the main room until E72 C8
             ["outside the cast, secret", { ...kitchen, bystander: "dead" }],
             ["outside the cast, public", { ...kitchen, bystander: "dead" }], // the main room until E72 C8
             ["no incident, secret", { ...kitchen, bystander: "dead" }],
             ["the body found", out],
             ["silenced by a GM", out],
-            ["a witness", { ...out, witness: "Kitchen" }, { witness: ["victim"] }],
-            ["a witness, the actors reversed", { ...out, witness: "Kitchen" }, { witness: ["victim"] }],
-            ["Monokuma and a Monocub there", { victim: "Kitchen", killer: "Kitchen", witness: "Hall", cub: "Kitchen", gm: "Kitchen" }],
-            ["two victims", { victim: "Kitchen", killer: "Kitchen", third: "Kitchen" }],
+            ["a witness", { ...out, witness: "Kitchen" }, {}],
+            ["a witness, the actors reversed", { ...out, witness: "Kitchen" }, {}],
+            ["Monokuma and a Monocub there", { victim: "dead", killer: "Kitchen", witness: "Hall", cub: "Kitchen", gm: "Kitchen" }],
+            ["two victims", { victim: "dead", killer: "Kitchen", third: "dead" }],
             ["two victims, after", { victim: "dead", killer: "Kitchen", third: "dead" }],
             ["a second character, after", { victim: "Dorm", killer: "Kitchen" }],
-            ["a second character, in the incident", { victim: "Kitchen", killer: "Kitchen" }, { victim: "Kitchen", killer: "Kitchen" }, { killer: "Kitchen", victim: "Kitchen" }],
+            ["a second character, in the incident", { victim: "Dorm", killer: "Kitchen" }, { victim: "Dorm", killer: "Kitchen" }, { killer: "Kitchen", victim: "Dorm" }],
             ["a second character, cast not here", { victim: "kept", killer: "Kitchen" }, { victim: "kept", killer: "Kitchen" }],
             ["a second character sorting after, after", { victim: "Dorm", killer: "Kitchen" }],
-            ["the passes", { first: ["victim:dead", "killer:Kitchen", "bystander:Dorm"], waiting: [1500, 2000, 2000, 2000], forged: 3,
-                changed: 5, all: ["victim:dead", "killer:Kitchen", "bystander:Dorm", "witness:Kitchen", "gm:Hall"], alone: true }, true,
-            ["victim:dead", "killer:Kitchen", "bystander:Dorm", "witness:Kitchen", "gm:Hall"]],
+            ["the passes", { first: ["victim:dead", "killer:Kitchen", "witness:Kitchen", "bystander:Dorm", "gm:Hall"], waiting: [2000, 2000, 2000, 2000, 2000], forged: 5,
+                changed: 5, all: ["victim:dead", "killer:Kitchen", "witness:Kitchen", "bystander:Dorm", "gm:Hall"], alone: true }, true,
+            ["victim:dead", "killer:Kitchen", "witness:Kitchen", "bystander:Dorm", "gm:Hall"]],
             ["kept, sent", false, false, 2],
             ["micHold", { reason: "deadAlone", held: false }, null, null, true],
             ["triggers", { immediate: true }, { immediate: true }, true, true, true, true]]),
@@ -27392,7 +27503,8 @@ const INVARIANTS = [
             + "each to its account alone; the same on a fresh ledger; with no answer, after the 1500 ms], [a kept room: sent to the victim, how many], "
             + "[micHold: a player in the dead channel, in the main room, a GM in the dead channel, the line], "
             + "[the triggers: murderState, bodiesFound, the cast's change on the primary, the cast's arrival, the heartbeat, a kept room asked for]");
-        ok(asked > 0, "no case asked whether a body was found - the discovery's trigger was never read");
+        // Until 2.0 line T1 MURDER-03 a case had to ask whether a body was found; the dead now leave the room at death, so none does.
+        equal(asked, 0, "a case still asked whether a body was found - a dead member of the cast is out of the room at its death (MURDER-03)");
     }],
 
     ["R831 - in the dead channel the microphone stays its owner's: the reason is a line beside an open or muted button, a click mutes and unmutes, and a GM's block is named over it (E19-16; E19 fix r1-G1)", async () => {
@@ -27550,12 +27662,13 @@ const INVARIANTS = [
             ["the pass, the cast not here", ["bystander", "gm"]],
             ["asked, the cast not here", { victim: "kept", pub: "kept", witness: "held", killer: "held", bystander: "sent" },
                 ["victim:dead", "pub:dead", "bystander:Dorm"], true], // pub: the main room until E72 C8
-            ["the waits", { witness: ["victim"] }],
-            ["asked inside the wait, the victim answers", { first: ["victim:dead"], timers: [1500, 2000], said: "waited",
-                all: ["victim:dead", "witness:Kitchen"], alone: true }],
-            ["asked inside the wait, no answer", { first: ["victim:dead"], timers: [1500, 2000], said: "waited",
-                all: ["victim:dead", "witness:Kitchen"], alone: true }],
-            ["asked, the victim settled", "waited", ["witness:Kitchen"]],
+            // Since 2.0 line T1 MURDER-03 the dead victim is out of the room at its death: a witness waits for nobody.
+            ["the waits", {}],
+            ["asked inside the wait, the victim answers", { first: ["witness:Kitchen"], timers: [2000], said: "sent",
+                all: ["witness:Kitchen"], alone: true }],
+            ["asked inside the wait, no answer", { first: ["witness:Kitchen"], timers: [2000], said: "sent",
+                all: ["witness:Kitchen"], alone: true }],
+            ["asked, the victim settled", "sent", ["witness:Kitchen"]],
             ["onWhoAmI", true, true, true, true]]),
             "[the pass while the cast is not here: whom it sent], [each account asking then: what the answer did, the packets, each to its account alone], "
             + "[the witness's wait once the cast is here], [the witness asking inside the wait: sent before the victim answers, the timers, the answer, "
@@ -27731,7 +27844,8 @@ const INVARIANTS = [
             ["cold, Alice's death secret", { p: "Library", carol: "Gym", killer: "held", victim: "kept" }],
             ["cold, Alice of an earlier season", { p: "Library", carol: "Gym", killer: "held", victim: "kept" }],
             ["cold, a death of this chapter stays kept", { p: "kept", carol: "held", killer: "held", victim: "kept" }],
-            ["the cast here", { p: "Library", carol: "Gym", killer: "Kitchen", victim: "Kitchen" }],
+            // Since 2.0 line T1 MURDER-03 a dead member of the cast is out of the room at its death.
+            ["the cast here", { p: "Library", carol: "Gym", killer: "Kitchen", victim: "dead" }],
             ["deathFacts", true, "function", "number"]]),
             "[each case, the cast not here unless named: the room each account gets ('kept', 'held': nothing sent), what each account asking is answered "
             + "and sent, what the pass sends], [the real deathFacts: the clock's chapter, the record's reader, the season]");
@@ -28536,7 +28650,14 @@ const INVARIANTS = [
         const stand = value => (had && !had.configurable
             ? (game.paused = value)
             : Object.defineProperty(game, "paused", { get: () => value, configurable: true }));
-        const rows = () => [...hud.children].map(child => [...child.classList].filter(c => c !== "is-paused").sort().join(".")).join(" ");
+        /* The rows by their kind, not their state (2.0 line T4, FORGE-09e, 27.11.2026): at The Forge (Foundry 14.370;
+           docs/dev/v2/F3-forge-PC-2.md) the world was on hold, so the clock held a `pausedAt`, and hud-elapsed.mjs
+           `paintElapsed` marks the stopwatch's line `paused` while `game.paused` and that stamp both stand, and `past-first`
+           / `past-second` by the time it reads - which a pause freezes and its stand-in's end does not. Those are a row's
+           state, drawn in place (danganronpa.css: opacity and italic), not a row that comes or goes; the harness's world is
+           never paused, so its clock has no stamp and the line never took them. */
+        const STATE = new Set(["is-paused", "paused", "past-first", "past-second"]);
+        const rows = () => [...hud.children].map(child => [...child.classList].filter(c => !STATE.has(c)).sort().join(".")).join(" ");
         const read = () => {
             const marks = [...hud.querySelectorAll(".drpg-hud-paused")];
             const mark = marks[0], campaign = hud.querySelector(":scope > .drpg-hud-campaign");
@@ -29069,7 +29190,7 @@ const INVARIANTS = [
             tabs: [["one", "One", 'Say "one"'], ["two", "Two", null]]
         }), "{tipText's words; a key with no words; tipAttr's data-tooltip; with title: true; the tab bar's tooltips}");
     }],
-    ["R4751 - the actions' windows and the projects' windows draw their tooltips (E102 C2, 13.11.2026; the owner's stage \"Tooltips across the module\", docs/dev/e102/TOOLTIPS.json and KEYS.json): each of the family's 35 keys (34 until option (c), 16.11.2026) under DRPG.Tips.Actions has words in English and in Polish, at most 23 words each (the guide's tooltip limit), and the function that draws its control writes it where that control draws it (tests-tips.mjs `tipPlacement`: inside the control's own tag and not as a condition, as a labelled button's or tab's `tooltip`, in a builder's `data-tooltip` attrs, by `setTip`, or through a named local helper that writes it; a count's words through `plural`, each form within the limit)", async () => {
+    ["R4751 - the actions' windows and the projects' windows draw their tooltips (E102 C2, 13.11.2026; the owner's stage \"Tooltips across the module\", docs/dev/e102/TOOLTIPS.json and KEYS.json): each of the family's 36 keys (34 until option (c), 16.11.2026; 35 until line T1's DAY-08, 28.11.2026) under DRPG.Tips.Actions has words in English and in Polish, at most 23 words each (the guide's tooltip limit), and the function that draws its control writes it where that control draws it (tests-tips.mjs `tipPlacement`: inside the control's own tag and not as a condition, as a labelled button's or tab's `tooltip`, in a builder's `data-tooltip` attrs, by `setTip`, or through a named local helper that writes it; a count's words through `plural`, each form within the limit)", async () => {
         /* Red at 45e36627 with the keys and this test in place and the family's scripts as they were: no function read a DRPG.Tips.Actions key. Since REVIEW-E102-code C1: where the key lands, not only that it is named - red on the review's planted ternary that names the key and draws nothing (action-dynamic.mjs:336). */
         const TIPS = [
             ["DRPG.Tips.Actions.difficultyTooltip","action-dynamic.mjs","askDynamicDifficulty"],
@@ -29107,7 +29228,9 @@ const INVARIANTS = [
             ["DRPG.Tips.Actions.doItCostTooltip","rest.mjs","choosePicks"],
             // E69 C8 (13.11.2026): the killer's question behind the "?" (mask-gm.mjs), its two buttons.
             ["DRPG.Tips.Actions.maskRevealTooltip","mask-gm.mjs","askReveal"],
-            ["DRPG.Tips.Actions.maskStayTooltip","mask-gm.mjs","askReveal"]
+            ["DRPG.Tips.Actions.maskStayTooltip","mask-gm.mjs","askReveal"],
+            // Line T1 DAY-08 (28.11.2026): the murder declaration's Send without a note, when closing sends.
+            ["DRPG.Tips.Actions.murderSendNoNoteTooltip","action-menus.mjs","promptForNote"]
         ];
         const en = await fetch(`/modules/${MODULE_ID}/lang/en.json`).then(r => r.json());
         const pl = await fetch(`/modules/${MODULE_ID}/lang/pl.json`).then(r => r.json());
@@ -29115,7 +29238,7 @@ const INVARIANTS = [
         const src = new Map();
         for (const f of new Set(TIPS.map(t => t[1]))) src.set(f, stripComments(await fetch(`/modules/${MODULE_ID}/scripts/${f}`).then(r => (r.ok ? lfText(r) : ""))));
         must([...src.values()].every(s => s.length > 500), "a script of the family read as nothing - this would measure nothing");
-        must(Object.keys(words(en, "DRPG.Tips.Actions") ?? {}).length === 35, "lang/en.json has not the family's 35 keys under DRPG.Tips.Actions");
+        must(Object.keys(words(en, "DRPG.Tips.Actions") ?? {}).length === 36, "lang/en.json has not the family's 36 keys under DRPG.Tips.Actions");
         const fits = w => (w && typeof w === "object" ? Object.values(w).length > 0 && Object.values(w).every(fits) : typeof w === "string" && w.trim().length > 0 && w.trim().split(/\s+/).length <= 23);
         const P = await import("./tests-tips.mjs");
         must(P.tipPlacementSelfCheck().length === 0, `tests-tips.mjs misreads its own plants: ${P.tipPlacementSelfCheck().join("; ")}`);
@@ -29126,7 +29249,7 @@ const INVARIANTS = [
         }).map(([k, f, unit]) => `${k} in ${f}${unit ? ` ${unit}()` : ""}`).concat(helpers);
         equal(bad.join("; "), "", "{the keys whose words are missing or too long, or whose control's function does not draw them}");
     }],
-    ["R4752 - the chapter, murder and Class Trial windows draw their tooltips (E102 C3, 13.11.2026; the owner's stage \"Tooltips across the module\", docs/dev/e102/TOOLTIPS.json and KEYS.json): each of the family's 41 keys (34 until E110 C3, 36 until E40 on 16.11.2026, 37 until E129 on 23.11.2026) under DRPG.Tips.Trial has words in English and in Polish, at most 23 words each (the guide's tooltip limit), and the function that draws its control writes it where that control draws it (tests-tips.mjs `tipPlacement`: inside the control's own tag and not as a condition, as a labelled button's or tab's `tooltip`, in a builder's `data-tooltip` attrs, by `setTip`, or through a named local helper that writes it; a count's words through `plural`, each form within the limit)", async () => {
+    ["R4752 - the chapter, murder and Class Trial windows draw their tooltips (E102 C3, 13.11.2026; the owner's stage \"Tooltips across the module\", docs/dev/e102/TOOLTIPS.json and KEYS.json): each of the family's 48 keys (41 until 2.0 line T3, 47 until its CI fix of 28.11.2026, 34 until E110 C3, 36 until E40 on 16.11.2026, 37 until E129 on 23.11.2026) under DRPG.Tips.Trial has words in English and in Polish, at most 23 words each (the guide's tooltip limit), and the function that draws its control writes it where that control draws it (tests-tips.mjs `tipPlacement`: inside the control's own tag and not as a condition, as a labelled button's or tab's `tooltip`, in a builder's `data-tooltip` attrs, by `setTip`, or through a named local helper that writes it; a count's words through `plural`, each form within the limit)", async () => {
         /* Red at 70613472 with the keys and this test in place and the family's scripts as they were: no function read a DRPG.Tips.Trial key. Since REVIEW-E102-code C1: where the key lands, not only that it is named - red on the review's planted ternary that names the key and draws nothing (action-dynamic.mjs:336). */
         const TIPS = [
             ["DRPG.Tips.Trial.moveToChapterToTooltip","chapter.mjs","chapterEndForm"],
@@ -29173,7 +29296,18 @@ const INVARIANTS = [
             ["DRPG.Tips.Trial.finishKeepTooltip","trial-prompt.mjs","promptFinish"],
             ["DRPG.Tips.Trial.finishDoneTooltip","trial-prompt.mjs","promptFinish"],
             ["DRPG.Tips.Trial.confirmKeepTooltip","trial-prompt.mjs","confirmEnd"],
-            ["DRPG.Tips.Trial.confirmEndTooltip","trial-prompt.mjs","confirmEnd"]
+            ["DRPG.Tips.Trial.confirmEndTooltip","trial-prompt.mjs","confirmEnd"],
+            // 2.0 line T3 (27.11.2026): EXP-GM-12's three ticks of a wrong verdict, EXP-GM-03's Start anyway - the family grew by four.
+            ["DRPG.Tips.Trial.wrongStepOffersTooltip","verdict-skips.mjs","wrongStepsHtml"],
+            ["DRPG.Tips.Trial.wrongStepRuleTooltip","verdict-skips.mjs","wrongStepsHtml"],
+            ["DRPG.Tips.Trial.wrongStepDespairTooltip","verdict-skips.mjs","wrongStepsHtml"],
+            ["DRPG.Tips.Trial.startAnywayTooltip","trial-floor-ui.mjs","waitingFirst"],
+            // EXP-GM-04's Announce and Not yet: the family grew by two more.
+            ["DRPG.Tips.Trial.announceTooltip","trial-floor-ui.mjs","previewVoteResult"],
+            ["DRPG.Tips.Trial.notYetTooltip","trial-floor-ui.mjs","previewVoteResult"],
+            // 28.11.2026: the ballot's radio, which CI's tooltip census refused as a row moved from castBallot to ballotFormHtml
+            // (main held none there) - given its tooltip instead, the family grew by one.
+            ["DRPG.Tips.Trial.ballotChoiceTooltip","vote.mjs","ballotFormHtml"]
         ];
         const en = await fetch(`/modules/${MODULE_ID}/lang/en.json`).then(r => r.json());
         const pl = await fetch(`/modules/${MODULE_ID}/lang/pl.json`).then(r => r.json());
@@ -29181,7 +29315,7 @@ const INVARIANTS = [
         const src = new Map();
         for (const f of new Set(TIPS.map(t => t[1]))) src.set(f, stripComments(await fetch(`/modules/${MODULE_ID}/scripts/${f}`).then(r => (r.ok ? lfText(r) : ""))));
         must([...src.values()].every(s => s.length > 500), "a script of the family read as nothing - this would measure nothing");
-        must(Object.keys(words(en, "DRPG.Tips.Trial") ?? {}).length === 41, "lang/en.json has not the family's 41 keys under DRPG.Tips.Trial");
+        must(Object.keys(words(en, "DRPG.Tips.Trial") ?? {}).length === 48, "lang/en.json has not the family's 48 keys under DRPG.Tips.Trial");
         const fits = w => (w && typeof w === "object" ? Object.values(w).length > 0 && Object.values(w).every(fits) : typeof w === "string" && w.trim().length > 0 && w.trim().split(/\s+/).length <= 23);
         const P = await import("./tests-tips.mjs");
         must(P.tipPlacementSelfCheck().length === 0, `tests-tips.mjs misreads its own plants: ${P.tipPlacementSelfCheck().join("; ")}`);
@@ -29310,6 +29444,8 @@ const INVARIANTS = [
            C6b's part red at 05a97e0c (E54 merged): 30 keys missing and no investigation.mjs or key-remnants.mjs function drawing one. */
         const TIPS = [
             ["DRPG.Tips.Case.nodeOnTheMapTooltip","case-map.mjs","nodeButton"],
+            // 2.0 line T3 CTL-03..CTL-30: the Class Trial console's node, which opens the node on the Map (`opensMap`)
+            ["DRPG.Tips.Case.nodeOpensMapTooltip","case-map.mjs","nodeButton"],
             ["DRPG.Tips.Case.onANodeTooltip","case-map.mjs","caseGraphHtml"],
             ["DRPG.Tips.Case.notTiedToTheTooltip","case-map.mjs","caseGraphHtml"],
             ["DRPG.Tips.Case.moveUpMoveDownTooltip","case-map.mjs","nodeEditHtml"],
@@ -31027,7 +31163,8 @@ const INVARIANTS = [
         const leaf = stripComments(new Map(await otherSources()).get("bridge-guards.mjs") ?? "");
         const listener = fnSource(leaf, "registerBridgeReplies");
         ok(listener.length > 50, "registerBridgeReplies is gone - the read below would measure nothing");
-        read.push(/Hooks\.on\("userConnected"[\s\S]*primaryLeft\([\s\S]*resendOnGmReady\(\)/.test(listener));
+        // Since CALLS-06 (2.0 line T2, 27.11.2026) the call hands the leaver (`resendOnGmReady(null, { leaving })`, R9034).
+        read.push(/Hooks\.on\("userConnected"[\s\S]*primaryLeft\([\s\S]*resendOnGmReady\(/.test(listener));
         equal(stableJson(read), stableJson([[true, 4, 1], [false, 1, 1], [true, true, false, false, true, false, false], true]),
             "[resent: sends, ids] per request, then primaryLeft for A with B here (active, gone), B, the Assistant, A with only the Assistant, A alone, a player, then whether the listener asks again on that hook - a request was not asked again three times at most under its one id, one that did not ask for it was, a new primary was not told apart from a GM who was not the primary, or the listener does not ask again when the primary leaves");
     }],
@@ -36084,7 +36221,7 @@ const INVARIANTS = [
             SS.cursorRoles({ SHOW_CURSOR: [R.PLAYER] }, { SHOW_CURSOR: [R.PLAYER, R.GAMEMASTER] })];
         const sources = await K.moduleSources();
         must(sources.get("season-setup.mjs")?.length, "season-setup.mjs is not among the module's sources - this would measure nothing");
-        const readsInForce = /cursorRoles\([^;]*permissionsInForce\(\)\)/.test(fnSource(stripComments(sources.get("season-setup.mjs")), "gmRolesSharingCursor"));
+        const readsInForce = /cursorRoles\([^;]*permissionsInForce\(\)\)/.test(fnSource(stripComments(sources.get("season-setup.mjs")), "rolesSharingCursor")); // gmRolesSharingCursor until the 2.0 line T4 (EXP-PL-01)
         const pool = D.monokumas()[0] ?? null;
         must(pool, "no Despair pool in this world (every full Gamemaster holds one) - the fallback cannot be read");
         const fx = await e20Fixture();
@@ -36978,6 +37115,9 @@ const INVARIANTS = [
          * its time left, its price, the Withdraw button), `wireMotiveWithdraw` on a detached element with a stand-in for
          * the withdrawal, pressed twice, and, with comments blanked, the manager drawing and wiring the section. Nothing
          * is written (E20-T5 withdraws on the suite's world). Red at the parent: neither was exported.
+         * 2.0 line T5 (D2-23, D2-24, 27.11.2026): the Monokuma Motive - its words and penalty, its time left only with a
+         * deadline, Reveal for a hidden one - and Withdraw asks first whether it was passed (`ask`, answered here by a
+         * stand-in), handing the answer to the withdrawal.
          */
         let R = null;
         try { R = await import("./rules.mjs"); } catch { R = null; }
@@ -36988,11 +37128,14 @@ const INVARIANTS = [
             const draw = html => { const el = document.createElement("div"); el.innerHTML = html; return el; };
             const none = draw(R.motiveSection(null));
             out.none = [none.textContent.includes(game.i18n.localize("DRPG.Motive.none")), Boolean(none.querySelector("[data-drpg-motive-withdraw]"))];
-            const some = draw(R.motiveSection({ text: "R1520 demand", remaining: 3, consequence: "R1520 price", due: false }));
+            const some = draw(R.motiveSection({ id: "R1520MOTIVE00001", text: "R1520 demand", deadline: true, remaining: 3, penalty: "R1520 price", due: false }));
             out.some = [some.textContent.includes("R1520 demand"), some.textContent.includes(plural("DRPG.Motive.left", { n: 3 })),
-                some.textContent.includes("R1520 price"), some.querySelector("[data-drpg-motive-withdraw]")?.textContent.trim() === game.i18n.localize("DRPG.Motive.withdraw")];
-            let calls = 0;
-            const wired = R.wireMotiveWithdraw(some, { withdraw: async () => { calls++; } });
+                some.textContent.includes("R1520 price"), some.querySelector("[data-drpg-motive-withdraw]")?.textContent.trim() === game.i18n.localize("DRPG.Motive.withdraw"),
+                Boolean(some.querySelector("[data-drpg-motive-reveal]")),
+                Boolean(draw(R.motiveSection({ id: "R1520MOTIVE00002", hidden: true, hiddenText: "R1520 hidden", text: "" })).querySelector("[data-drpg-motive-reveal]"))];
+            const calls = [];
+            const wired = R.wireMotiveWithdraw(some, { withdraw: async passed => { calls.push(passed); }, ask: async () => true,
+                shown: "R1520", now: () => "R1520" });
             const button = some.querySelector("[data-drpg-motive-withdraw]");
             button?.click();
             button?.click();
@@ -37004,9 +37147,9 @@ const INVARIANTS = [
         must(rules.length, "rules.mjs is not among the module's sources - this would measure nothing");
         const manager = fnSource(rules, "openRulesManager");
         equal(stableJson({ ready, ...out, manager: [manager.includes("motiveSection("), manager.includes("wireMotiveWithdraw(")] }), stableJson({
-            ready: true, none: [true, false], some: [true, true, true, true], calls: [1, true], manager: [true, true]
+            ready: true, none: [true, false], some: [true, true, true, true, false, true], calls: [[true], true], manager: [true, true]
         }), "the motive cannot be withdrawn from the rules manager [the two exported | no motive: says so, no button | a motive: its text, its time "
-            + "left, its price, the Withdraw button | pressed twice: withdrawn once, the button off | the manager draws and wires it]");
+            + "left, its penalty, the Withdraw button, a Reveal on a public one, a Reveal on a hidden one | pressed twice: withdrawn once with the answer, the button off | the manager draws and wires it]");
     }],
     ["R1521 - a number field's - and + say the step they move by, \"One more / One fewer\" only at a step of 1 (E20 C6, E20-22; S01-48)", async () => {
         /*
@@ -37150,8 +37293,12 @@ const INVARIANTS = [
             root.className = "application dialog drpg-window-season";
             // E49 A1e (12.11.2026): the rows and Pre-season checks are the Season checklist's, Season setup's tiles pinned under
             // Edit campaign; one stand-in holds the three, as the reader of each is one function for both windows.
-            root.innerHTML = `<section class="window-content"><form>${SS.campaignFieldsHtml({ campaignName: "R1524" }, "R1524word")}
-                ${SS.setupRows(rows)}</form></section>${SS.seasonTilesHtml(GP.SEASON_TILES, GP.tileHtml)}
+            /* A body a browser can scroll 420 px (2.0 line T4, FORGE-09e, 27.11.2026): at The Forge (Foundry 14.370;
+               docs/dev/v2/F3-forge-PC-2.md) this failed where the harness passes - a stand-in body with no height of its own
+               and nothing below its rows clamps `scrollTop = 420` to 0 in a browser, and jsdom keeps it. So the body is 200 px
+               tall over 1200 px of room; headless it reads as before. */
+            root.innerHTML = `<section class="window-content" style="height: 200px; overflow-y: auto"><form>${SS.campaignFieldsHtml({ campaignName: "R1524" }, "R1524word")}
+                ${SS.setupRows(rows)}<div class="r1524-fill" style="height: 1200px"></div></form></section>${SS.seasonTilesHtml(GP.SEASON_TILES, GP.tileHtml)}
                 <footer class="form-footer"><button type="submit" data-action="save" autofocus>R1524 save</button><button type="button" data-action="checks">R1524 checks</button></footer>`;
             document.body.append(root);
             return root;
@@ -41119,7 +41266,7 @@ const INVARIANTS = [
         const FAMILIES = [
             ["DRPG.Price.paid.action", "n"], ["DRPG.Price.paid.hope", "n"], ["DRPG.Price.paid.stress", "n"],
             ["DRPG.Price.will.action", "n"], ["DRPG.Price.will.actionsLeft", "left"], ["DRPG.Price.will.burst", "n"],
-            ["DRPG.Price.will.hope", "n"], ["DRPG.Price.will.hopeHeld", "held"], ["DRPG.Price.will.stressAfterHope", "n"],
+            ["DRPG.Price.will.hope", "n"], ["DRPG.Price.will.hopeHeld", "held"], ["DRPG.Price.will.hopeAfterSanity", "n"],
             ["DRPG.Price.will.stressAfterAction", "n"], ["DRPG.Price.will.skippedAction", "n"], ["DRPG.Action.costActions", "n"],
             ["DRPG.Monocub.meddleCost", "actions"], ["DRPG.Monocub.meddleCostShort", "actions"],
             ["DRPG.Murder.hinderedActions", "turns"], ["DRPG.Murder.blockedActions", "turns"], ["DRPG.Cleanup.actionBack", "n"]
@@ -41180,9 +41327,9 @@ const INVARIANTS = [
             en: {
                 broken: [],
                 cost: ["Costs 1 action.", "Costs 2 actions.", "Costs 5 actions.", "Costs 22 actions.", "Costs 25 actions."],
-                lines: ["Costs 2 actions. You have 5 actions left.", "No actions left, so this costs 1 Hope. You hold 2 Hope.", "Paid with 2 actions.", "2 actions", "1 Hope, 2 actions."],
+                lines: ["Costs 2 actions. You have 5 actions left.", "No actions and no Sanity left, so this costs 1 Hope. You hold 2 Hope.", "Paid with 2 actions.", "2 actions", "1 Hope, 2 actions."],
                 skipped: "No action is needed here. This costs 1 Sanity.",
-                analyze: ["No action left, so there is nothing to pay for Analyze with.", "No action, no Hope, and no Sanity left, so there is nothing to pay for Analyze with."],
+                analyze: ["No action left, so there is nothing to pay for Analyze with.", "No action, no Sanity, and no Hope left, so there is nothing to pay for Analyze with."],
                 tamperStuck: ["No action is needed here, but you have no Sanity left to pay with.", "No action left, and Tamper takes nothing else."],
                 raw: [`The victim rolls ${lc} and ${sv} at disadvantage for 2 turns of their own.`, `The victim cannot use ${st} or ${rr} for 2 turns of their own.`,
                     `The victim cannot use ${sv} for 1 turn of their own.`, "You get 1 action back.", "You get 1 Sanity back."]
@@ -41190,9 +41337,9 @@ const INVARIANTS = [
             pl: {
                 broken: [],
                 cost: ["Kosztuje 1 akcję.", "Kosztuje 2 akcje.", "Kosztuje 5 akcji.", "Kosztuje 22 akcje.", "Kosztuje 25 akcji."],
-                lines: ["Kosztuje 2 akcje. Masz 5 akcji.", "Nie masz już akcji, więc to kosztuje 1 Hope. Masz 2 Hope.", "Zapłacono 2 akcjami.", "2 akcje", "1 Hope, 2 akcje."],
+                lines: ["Kosztuje 2 akcje. Masz 5 akcji.", "Nie masz już akcji ani Sanity, więc to kosztuje 1 Hope. Masz 2 Hope.", "Zapłacono 2 akcjami.", "2 akcje", "1 Hope, 2 akcje."],
                 skipped: "Akcja nie jest tu potrzebna. To kosztuje 1 Sanity.",
-                analyze: ["Nie masz już akcji, więc nie masz czym zapłacić za Analyze.", "Nie masz już akcji, Hope ani Sanity, więc nie masz czym zapłacić za Analyze."],
+                analyze: ["Nie masz już akcji, więc nie masz czym zapłacić za Analyze.", "Nie masz już akcji, Sanity ani Hope, więc nie masz czym zapłacić za Analyze."],
                 tamperStuck: ["Akcja nie jest tu potrzebna, ale nie masz już Sanity, by zapłacić.", "Nie masz już akcji, a Tamper nie przyjmuje niczego innego."],
                 raw: [`Przez 2 tury ofiara rzuca z utrudnieniem przy ${lc} i ${sv}.`, `Przez 2 tury ofiara nie może użyć ${st} ani ${rr}.`,
                     `Przez 1 turę ofiara nie może użyć ${sv}.`, "Odzyskujesz 1 akcję.", "Odzyskujesz 1 Sanity."]
@@ -42809,15 +42956,16 @@ const INVARIANTS = [
          * somebody remembered the list. Each entry's `tally` is its row's lines now. Pure over a plan and tallies of
          * the test's own; then the window's own tallies, read off this world without writing (each entry's lines, by
          * group). Red before C3: the planted line under the motive row missing (`GOES_DETAIL` has no motive).
+         * 2.0 line T5 (D2-23): the group "motive" became "motives" (motives.mjs registers it); read on that one.
          */
         const S = await import("./season-setup.mjs");
         const { RESET_GROUPS, planFrom } = await import("./season-exceptions.mjs");
         const keys = RESET_GROUPS.map(group => group.key);
         const host = document.createElement("div");
-        host.innerHTML = S.resetGoesHtml(planFrom(keys), { motive: ["R1255 planted line"], projects: [] });
+        host.innerHTML = S.resetGoesHtml(planFrom(keys), { motives: ["R1255 planted line"], projects: [] });
         const notes = key => host.querySelector(`li[data-group="${key}"] .notes`)?.textContent ?? null;
-        equal(JSON.stringify([notes("motive"), notes("projects"), notes("rules")]), JSON.stringify(["(R1255 planted line)", null, null]),
-            "the window does not show a planted tally's lines under its group, or counts a group whose tally gave none (motive, projects, rules)");
+        equal(JSON.stringify([notes("motives"), notes("projects"), notes("rules")]), JSON.stringify(["(R1255 planted line)", null, null]),
+            "the window does not show a planted tally's lines under its group, or counts a group whose tally gave none (motives, projects, rules)");
         const R = await import("./season-reset.mjs");
         const described = R.seasonStateEntries().filter(entry => entry.group === null);
         must(described.length >= 1, "the registry holds no descriptive entry - the window's line for one is read on nothing");
@@ -42844,10 +42992,11 @@ const INVARIANTS = [
          * one the registry refuses whatever it says of `primaryOnly` (a group already registered, a group the window does
          * not offer), so nothing is registered, red or green: the error is read for its words. Red at 7129a316: refused
          * for the group alone, the error naming no `primaryOnly`, and every entry holding the key.
+         * 2.0 line T5 (D2-23): the group "motive" became "motives" (motives.mjs registers it); read on that one.
          */
         const R = await import("./season-reset.mjs");
-        const taken = R.seasonStateFor("motive");
-        must(taken, "the motive group has no entry - the first call would register one");
+        const taken = R.seasonStateFor("motives");
+        must(taken, "the motives group has no entry - the first call would register one");
         const refusal = spec => {
             try {
                 R.registerSeasonState(spec);
@@ -42857,10 +43006,10 @@ const INVARIANTS = [
             }
         };
         const words = [
-            refusal({ group: "motive", clear: () => null, primaryOnly: false }),
+            refusal({ group: "motives", clear: () => null, primaryOnly: false }),
             refusal({ group: "R1258-no-such-group", clear: () => null, primaryOnly: true })
         ];
-        must(R.seasonStateFor("motive") === taken, "the motive group's entry was replaced - the registry took a second entry");
+        must(R.seasonStateFor("motives") === taken, "the motives group's entry was replaced - the registry took a second entry");
         const entries = R.seasonStateEntries();
         must(entries.length >= 30, `the registry holds ${entries.length} entries - the shape is read on next to nothing`);
         equal(JSON.stringify([words.map(text => /\bprimaryOnly\b/.test(text)), entries.filter(entry => "primaryOnly" in entry).length]), "[[true,true],0]",
@@ -44181,7 +44330,15 @@ const INVARIANTS = [
         const { openNotices } = await import("./notice-history-app.mjs");
         let win = null, read = null;
         await NH.holdNoticeHistory(true);
+        /* ON A LAID-OUT PAGE TOO (2.0 line T4, FORGE-09e, 27.11.2026). At The Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md)
+           this failed where the harness passes. Read against a browser: with two notices the list cannot scroll 40 px (no
+           pill, nothing to keep); `focus()` scrolls its element into view; with a layout `dressList` keeps the reader's
+           entry where it stood, which moves `scrollTop` on purpose; and 300 ms fixed waits did not cover a slower page or
+           v14's animated close. So forty older notices are recorded first, the line is focused without scrolling, the
+           scroll is read on a laid-out page as the entry the reader was on standing where it stood (`env.layout`, a reading
+           of this browser, not a skip), and each wait is for what it waits for. Headless it reads as before. */
         try {
+            for (let n = 0; n < 40; n++) NH.recordNotice({ source: "mine", kind: "info", title: `R7973 filler ${n}`, text: "R7973 filler words", html: "", state: "unread" });
             const older = NH.recordNotice({ source: "mine", kind: "info", title: "R7973 older", text: "R7973 older words", html: "", state: "unread" });
             NH.recordNotice({ source: "mine", kind: "info", title: "R7973 newer", text: "R7973 newer words", html: "", state: "unread" });
             win = await openNotices();
@@ -44192,23 +44349,34 @@ const INVARIANTS = [
             must(entry(older), "the window does not list the suite's older notice - there is nothing to stand on");
             list().scrollTop = 40;
             const scrolled = list().scrollTop;
-            entry(older).querySelector("summary").focus();
+            must(scrolled === 40, `the list scrolled ${scrolled} of 40 px - there is no place to keep`);
+            entry(older).querySelector("summary").focus({ preventScroll: true });
+            const laidOut = env.layout().holds;
+            const anchor = () => {
+                const top = list().getBoundingClientRect().top;
+                const at = [...list().querySelectorAll("details.drpg-notice-entry")].find(el => el.getBoundingClientRect().bottom > top);
+                return at ? { key: at.dataset.drpgKey, dy: Math.round(at.getBoundingClientRect().top - top) } : null;
+            };
+            const stood = laidOut ? anchor() : null;
             must(document.activeElement === entry(older).querySelector("summary"), "the focus could not be put on the older entry's line");
             const fresh = NH.recordNotice({ source: "mine", kind: "info", title: "R7973 fresh", text: "R7973 fresh words", html: "", state: "unread" });
-            await wait(300);
+            await until(() => entry(fresh), 3000);
+            await wait(50);
             const pill = root.querySelector(".drpg-notices-new");
+            const now = laidOut ? anchor() : null;
             read = {
                 fresh: Boolean(entry(fresh)), pill: pill ? !pill.hidden : null,
-                scroll: list().scrollTop === scrolled, focus: document.activeElement === entry(older)?.querySelector("summary")
+                scroll: laidOut ? Boolean(now && stood && now.key === stood.key && Math.abs(now.dy - stood.dy) <= 1) : list().scrollTop === scrolled,
+                focus: document.activeElement === entry(older)?.querySelector("summary")
             };
             const unread = () => list().querySelectorAll("details.drpg-notice-entry.is-unread").length;
             read.unreadBefore = unread() > 0;
             NH.markNoticesRead();
-            await wait(300);
+            await until(() => unread() === 0, 3000);
             read.unreadAfter = unread();
             read.focusAfter = document.activeElement === entry(older)?.querySelector("summary");
             root.querySelector('footer.drpg-kit-footer [data-action="close"]')?.click();
-            await wait(300);
+            await until(() => !win.rendered && !root.isConnected, 3000);
             read.closed = !win.rendered && !root.isConnected;
         } finally {
             if (win?.rendered) await win.close();
@@ -44273,7 +44441,11 @@ const INVARIANTS = [
             }
             const before = r.refreshes();
             r.wake();
-            await wait(450);
+            /* Until the region is drawn again, not a fixed 450 ms (2.0 line T4, FORGE-09e, 27.11.2026): at The Forge (Foundry
+               14.370; docs/dev/v2/F3-forge-PC-2.md) this failed where the harness passes, on a page about five times slower
+               than headless (the run took 990 s against 200 s); the debounce (TIMING.coalesceMs) and the rebuild did not fit
+               the wait there (a hypothesis: the report kept no reading). 3 s at most, then the reading below says what came. */
+            await until(() => r.refreshes() > before && region() !== null && region() !== el, 3000);
             const now = region(), active = document.activeElement;
             // `now` found at all: a build that returns something else than the region's own element loses the region (the Hope box did).
             const read = { field: kind, rebuilt: Boolean(now) && r.refreshes() > before && now !== el };
@@ -46239,10 +46411,14 @@ const INVARIANTS = [
             return w;
         };
         const low = bare("5000px"), high = bare("-50px");
-        let clamped;
+        /* The low window's own height in the clamp (2.0 line T4, FORGE-09e, 27.11.2026): `keepInScreen` holds the foot at
+           `innerHeight - height - 8`, and this read `innerHeight - 8` - a height of 0, which only jsdom lays out. At The
+           Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md) it failed there; headless the height is still 0. */
+        let clamped, lowH = 0;
         try {
             for (const w of [low, high]) w.querySelector('[data-drpg-tab-key="y"]').click();
             clamped = [low.style.top, high.style.top];
+            lowH = low.getBoundingClientRect().height;
         } finally { low.remove(); high.remove(); }
 
         /* The growth: four tabs in a 400 px window, then wider tabs in the grown one. */
@@ -46272,7 +46448,7 @@ const INVARIANTS = [
             asked: [[stableJson({ height: "auto" }), "b", "close,add", "b"], [stableJson({ height: "auto" }), "c", "save,close,add", "bc"], [stableJson({ height: "auto" }), "a", "save,close", "bca"]],
             panes: [["a", false, ""], ["b", true, ""], ["c", true, ""]],
             fields: ["r1353a", "r1353b", "r1353c"],
-            clamped: [`${innerHeight - 8}px`, "8px"],
+            clamped: [`${Math.max(8, innerHeight - lowH - 8)}px`, "8px"],
             // the second bar wraps since E47-KFb (two rows of the tabs' own widths, no columns); a 2 x 2 grid before it
             fits: [[1, 21, "421px", "400"], [2, null, 0, "421px"]]
         }), `[positions asked on the first draw; after each of three presses (b, c, a): what was asked, with the pane shown, the footer's shown buttons and the tabs onSwitch was told then (${asked.length} reposition(s) after 3 presses); the panes (key, hidden, inline display); the form's fields; the tops a page with no application clamped (5000 px, -50 px); the first fit (rows, grew, width, first width) and the second (rows, columns, grew, width)]`);
@@ -46792,7 +46968,8 @@ const INVARIANTS = [
             sweep: destructiveYes(fnSource(investigationBy(read2), "confirmSweepBullets")),
             deleteTrace: destructiveYes(fnSource(investigationBy(read2), "deleteTraceRow")),
             endMurderTracker: destructiveYes(fnSource(read2("murder-ui.mjs"), "openIncidentTracker")),
-            endMurderFight: destructiveYes(fnSource(read2("murder-rules.mjs"), "killerFell")),
+            // Every killer fallen: asked of every full GM since 2.0 line T1 MURDER-09 (`askIncidentQuestion`), no longer in `killerFell`.
+            endMurderFight: destructiveYes(fnSource(read2("murder-rules.mjs"), "askIncidentQuestion")),
             finalVerdict: (t => /destructive:\s*\[[^\]]*action:\s*"correct"[\s\S]*action:\s*"wrong"/.test(t) && /default:\s*"cancel"/.test(t) && !/primary:/.test(t))(fnSource(read2("verdict.mjs"), "openFinalVerdictDialog")),
             stoppedEnd: /destructive:\s*\[\{\s*action:\s*"finish"[\s\S]*action:\s*"drop"/.test(fnSource(chapterBy(read2), "askStoppedEnd"))
         };
@@ -48746,7 +48923,10 @@ const INVARIANTS = [
             }
             await wait(150);
         };
-        const beat = async () => { for (let i = 0; i < 20 && !standing(); i++) await wait(50); await wait(200); };
+        /* A beat waits for the window up to 5 s, then 400 ms for a second one (2.0 line T4, FORGE-09e, 27.11.2026): at The Forge
+           (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md) this failed where the harness passes; up to 1 s and then 200 ms read
+           a first render slower than that as no window, and the late one as a second (a hypothesis: the report kept no reading). */
+        const beat = async () => { await until(() => standing() > 0, 5000); await wait(400); };
         const read = {};
         const probe = document.createElement("button");
         probe.type = "button";
@@ -48887,7 +49067,9 @@ const INVARIANTS = [
             keep: [".application.drpg-prompt", "drpg-prompt", false],
             kit: [[false, false], [true, false]],
             asking: ["action-menus.mjs chooseVariant", "action-menus.mjs promptForNote", "action-project.mjs proposeProjectTrait", "call-gm.mjs askForRequest", "frisk.mjs askToForce", "frisk.mjs openAskWindow",
-                "level-up.mjs askWhoPicks", "level-up.mjs openAdvancement", "mask-gm.mjs askReveal", "observe.mjs askWhichRemnant", "observe.mjs describeFind", "observe.mjs wireDescribeHere", "trait-ruling.mjs pickHere",
+                // 2.0 line T5 (D2-23): a player's report, a GM's motives of a student, the verdict's motive Level Ups and a refusal's reason are waited on.
+                "level-up.mjs askWhoPicks", "level-up.mjs openAdvancement", "mask-gm.mjs askReveal",
+                "motives-ui.mjs openStudentMotives", "motives-ui.mjs pickMotiveLevelUps", "motives-ui.mjs reportMotive", "motives-ui.mjs ruleMotive", "observe.mjs askDescribeHere", "observe.mjs askWhichRemnant", "observe.mjs describeFind", "observe.mjs wireDescribeHere", "trait-ruling.mjs pickHere",
                 "trait-ruling.mjs rollChanged", "trial-prompt.mjs confirmEnd", "trial-prompt.mjs promptClaim", "trial-prompt.mjs promptFinish", "trial-prompt.mjs promptTurn", "vote.mjs castBallot"],
             naming: ["roll-dialog.mjs", "stacking.mjs", "ui-kit.mjs"],
             // E69 C1: the Infiltrate tile's rows (action-listen.mjs `performListen`), an action's declaration.
@@ -50110,7 +50292,7 @@ const INVARIANTS = [
         needs(env.motion());
         const G = await import("./glass.mjs");
         const rig = turnRig(G);
-        let read = null;
+        let read = null, readClip = null;
         try {
             rig.job.pathD = "M0 0H400V300H0Z";
             const h = rig.turn({ force: true, flash: false });
@@ -50124,11 +50306,19 @@ const INVARIANTS = [
             for (const a of rig.animations()) if (a.el !== frost) a.finish();
             await new Promise(resolve => setTimeout(resolve, 0));
             await new Promise(resolve => setTimeout(resolve, 0));
-            read = [faded, during.includes("M200 0L400 0L400 150Z"), during.includes("M400 150L400 300L200 300Z"), during.includes("M0 0L200 0L0 150Z"), during.includes("260"), frost.style.clipPath === "path('M0 0H400V300H0Z')"];
+            /* A path read as this browser writes it back (2.0 line T4, FORGE-09e, 27.11.2026). At The Forge (Foundry 14.370,
+               Chromium; docs/dev/v2/F3-forge-PC-2.md) this failed where the harness passes: jsdom keeps `clip-path` as the
+               text it was given, and Blink serialises `path()` in its own spelling (quotes and spaces - remembered of Blink,
+               not read at the Forge: the old message printed truths only). Each expected path is set on a probe element
+               and read back, so both sides are this browser's spelling; headless the probe reads the text unchanged. */
+            const norm = d => { const probe = document.createElement("div"); probe.style.clipPath = `path('${d}')`; return probe.style.clipPath; };
+            const part = d => norm(d).replace(/^path\(\s*["']?|["']?\s*\)$/g, "");
+            read = [faded, during.includes(part("M200 0L400 0L400 150Z")), during.includes(part("M400 150L400 300L200 300Z")), during.includes(part("M0 0L200 0L0 150Z")), during.includes("260"), frost.style.clipPath === norm("M0 0H400V300H0Z")];
+            readClip = [during, frost.style.clipPath];
             h.cancel();
         } finally { rig.done(); }
         equal(JSON.stringify(read), JSON.stringify([false, true, true, true, false, true]),
-            "[a frost animation reaches 0, the moves' frost holds pane 1, holds pane 3, holds pane 0's old and new overlap, holds a corner only pane 0's new place has, the frost on the new cut after the moves]");
+            `[a frost animation reaches 0, the moves' frost holds pane 1, holds pane 3, holds pane 0's old and new overlap, holds a corner only pane 0's new place has, the frost on the new cut after the moves] - read: ${JSON.stringify(readClip)}`);
     }],
     ["R3120 - a recolour is a crossfade (glass.mjs `glassTurn`, E96 C2; the owner at the table on 1.2.101, H102 DIAGNOSIS 6): on a stand-in curtain a turn under a new accent bakes the new look per batch beside the old, rising 0 to 1 on the old one's delay while the old falls 1 to 0, each batch's two layers a group of their own with the new one added on; a moving pane's new place rises the same way under it; and the curtain is held at 0 under them until every rising layer ends, at one time", async () => {
         /*
@@ -52193,17 +52383,31 @@ const INVARIANTS = [
         const SH = await import("./sheet.mjs");
         const who = studentActors()[0];
         must(who, "no student in the world - this would measure nothing");
+        /* A root a browser can scroll (2.0 line T4, FORGE-09e, 27.11.2026): at The Forge (Foundry 14.370;
+           docs/dev/v2/F3-forge-PC-2.md) this failed where the harness passes - a detached root with empty tabs keeps no
+           `scrollTop` in a browser, only in jsdom. So the stand-in is put on the page off screen, each tab a box 100 px tall
+           over 1000 px of content, and taken off after its draw; headless it reads as before. */
         const draw = (id, tab, scrollTo = null) => {
             const root = e24SheetRoot();
-            for (const section of root.querySelectorAll("section.tab")) section.classList.toggle("active", section.dataset.tab === tab);
-            Hooks.callAll("renderCharacterSheet", { id, document: who, isEditable: true }, root, {}, { isFirstRender: false });
-            const pane = root.querySelector(`section.tab[data-tab="${tab}"]`);
-            const seen = pane.scrollTop;
-            if (scrollTo !== null) {
-                pane.scrollTop = scrollTo;
-                pane.dispatchEvent(new Event("scroll"));
+            root.style.cssText = "position: fixed; left: -5000px; top: 0; width: 300px";
+            for (const section of root.querySelectorAll("section.tab")) {
+                section.style.cssText = "display: block; height: 100px; overflow-y: auto";
+                section.insertAdjacentHTML("beforeend", '<div class="r1458-fill" style="height: 1000px"></div>');
             }
-            return seen;
+            document.body.append(root);
+            try {
+                for (const section of root.querySelectorAll("section.tab")) section.classList.toggle("active", section.dataset.tab === tab);
+                Hooks.callAll("renderCharacterSheet", { id, document: who, isEditable: true }, root, {}, { isFirstRender: false });
+                const pane = root.querySelector(`section.tab[data-tab="${tab}"]`);
+                const seen = pane.scrollTop;
+                if (scrollTo !== null) {
+                    pane.scrollTop = scrollTo;
+                    pane.dispatchEvent(new Event("scroll"));
+                }
+                return seen;
+            } finally {
+                root.remove();
+            }
         };
         /* The kept scrolls live for the page's life, so each run draws apps of its own ids: the suite runs twice in one
            page (01-runtests' parts A1 and A2), and fixed ids read the first run's 140 as the second run's first draw. */
@@ -52226,14 +52430,23 @@ const INVARIANTS = [
          * the sidebar's Equipped and Experience blocks (Daggerheart 2.10.5's character/sidebar.hbs). No step may fail on
          * the stand-ins - that would be a plant, not the reading. Red on the tree before: one tag ("Murder Weapon - T2"),
          * no empty line.
+         * A STAND-IN ACTOR, NOT THE WORLD'S OWN PROPERTIES (2.0 line T4, FORGE-09c, 27.11.2026). On Foundry 14.370 an actor's
+         * `items` is its own property and cannot be redefined: `Object.defineProperty(actor, "items", ...)` threw "Cannot
+         * redefine property: items" on The Forge (docs/dev/v2/F3-forge-PC-2.md, FORGE-09c, 25.11.2026). So the sheet is drawn
+         * for an object whose prototype is the student - every read the steps make goes on to it - with its own `items` and
+         * a `system` whose prototype is the student's `system` (its methods kept: R1489's lesson) and whose own `experiences`
+         * is the test's. Nothing on the student is touched. That a step reads nothing through a getter the stand-in cannot
+         * answer on v14 (a private field) is not read: a step that throws shows in `failed`, which must be 0.
          */
-        const who = studentActors()[0];
-        must(who, "no student in the world - this would measure nothing");
+        const real = studentActors()[0];
+        must(real, "no student in the world - this would measure nothing");
         const flags = { category: "crimeTool", equipped: true, roles: ["tool", "crimeTool"], tier: 2 };
         const item = { id: "R1459ITEM0000001", uuid: "Actor.R1459.Item.R1459ITEM0000001", name: "R1459 knife", img: "", type: "loot", sheet: null,
             flags: { [MODULE_ID]: flags }, getFlag: (scope, key) => (scope === MODULE_ID ? flags[key] : undefined) };
-        item.actor = who;
-        const draw = experiences => e24Own(who, "items", e24Items([item]), () => e24Own(who.system, "experiences", experiences, () => {
+        let who = real;
+        const draw = async experiences => {
+            who = Object.create(real, { items: { value: e24Items([item]) }, system: { value: Object.create(real.system, { experiences: { value: experiences } }) } });
+            item.actor = who;
             const root = e24SheetRoot();
             root.querySelector(".character-sidebar-sheet").insertAdjacentHTML("beforeend",
                 `<div class="equipment-section"><div class="title"><h3>Equipment</h3></div><ul class="items-sidebar-list"></ul></div>`
@@ -52251,7 +52464,7 @@ const INVARIANTS = [
                 empty: [...root.querySelectorAll(".experience-section .drpg-experience-empty")].map(el => el.textContent),
                 labels: [...root.querySelectorAll('[data-drpg-equipped="crimeTool"] .item-labels .label')].map(el => el.textContent.trim()),
                 tags: [...root.querySelectorAll('[data-drpg-equipped="crimeTool"] .item-labels .drpg-equipped-tag')].map(el => el.textContent) };
-        }));
+        };
         const held = [`${ITEM_CATEGORIES.crimeTool.label} · ${ITEM_CATEGORIES.tool.label} - T2`];
         const tags = [ITEM_CATEGORIES.crimeTool.label, ITEM_CATEGORIES.tool.label];
         equal(stableJson({ none: await draw({}), one: await draw({ r1459: { name: "R1459 cooking", value: 2 } }) }),
@@ -52914,14 +53127,21 @@ const INVARIANTS = [
         must(guarded.every(text => text.length > 200 || text.includes("LEGAL")), "scoredOf's and modifierLabel's source was not read");
         const named = diceRows.filter(key => guarded.some(text => new RegExp(`key:\\s*["'\`]${key}["'\`]|["'\`]${key}["'\`]\\s*:`).test(text)));
 
-        // A student in Breakdown, in memory: the real student with its Sanity marks at the maximum, nothing written.
+        /* A student in Breakdown, in memory: the real student with its Sanity marks at the maximum, nothing written. Its
+           `system` is the real one's own stand-in, not a plain copy (2.0 line T4, FORGE-09c, 27.11.2026): a deep clone of
+           `toObject()` kept the fields and lost the TypeDataModel's methods, and on Foundry 14.370 the roll's expectation
+           asks the actor's roll data, so it threw "this.system.getRollData is not a function" on The Forge
+           (docs/dev/v2/F3-forge-PC-2.md, FORGE-09c, 25.11.2026); the harness's system has no such method in the way.
+           Now its prototype is the student's `system` - every method and every field the test does not set read from
+           there - with its own `resources`, a copy in which Sanity alone is set. */
         const real = livingStudents()[0];
-        const own = foundry.utils.deepClone(real.system.toObject?.() ?? real.system);
-        own.resources.stress.value = own.resources.stress.max;
+        const resources = foundry.utils.deepClone(real.system.toObject?.()?.resources ?? real.system.resources);
+        const systemWith = stress => Object.create(real.system, { resources: { value: { ...resources, stress: { ...resources.stress, value: stress } }, enumerable: true } });
+        const own = systemWith(resources.stress.max);
         const owner = { id: "r1489-owner", isGM: false }, player = { id: "r1489-player", isGM: false }, observer = { id: "r1489-observer", isGM: false };
         const levelOf = (user, level) => (user?.isGM || user?.id === owner.id) ? true : (user?.id === observer.id && level === "OBSERVER");
         const broken = Object.create(real, { system: { value: own }, testUserPermission: { value: levelOf } });
-        const calm = Object.create(real, { system: { value: { ...own, resources: { ...own.resources, stress: { ...own.resources.stress, value: 0 } } } } });
+        const calm = Object.create(real, { system: { value: systemWith(0) } });
         must(isBrokenDown(broken) && !isBrokenDown(calm), "the in-memory student is not in Breakdown (or the calm one is)");
         const [low, high] = [await D.expectedFor(calm, { actionKey: null }), await D.expectedFor(broken, { actionKey: null })];
 
@@ -55622,13 +55842,16 @@ const INVARIANTS = [
             ["ended, the verdict stopped", null, false, true, { voteClosed: true, verdictApplied: true }, "Level Ups", null],
             ["ended, the verdict another GM gives", null, false, true, { voteClosed: true, verdictApplied: true }, null, "other"],
             ["ended, a floor left, the vote counted", "debate", false, true, { voteClosed: true }, null, null],
-            ["a debate, the verdict given", "debate", true, true, { voteClosed: true, verdictApplied: true }, null, null]
+            ["a debate, the verdict given", "debate", true, true, { voteClosed: true, verdictApplied: true }, null, null],
+            // 2.0 line T3 EXP-GM-04: the count closed and its card not posted - Announce first
+            ["the vote counted, not announced", null, true, true, { voteClosed: true, resultCard: true }, null, null]
         ];
         const viewOf = ([, mode, running, afterwards, p, stopped, runner]) => ({
             floor: mode === null ? null : mode === "closingX" ? { mode: "objection", closing: { phase: "speak" } } : { mode },
             running, afterwards, stopped, runner: runner === "me" ? game.user.id : runner === "other" ? "otherGM000000000" : null,
             progress: { voteClosed: Boolean(p.voteClosed), verdictApplied: Boolean(p.verdictApplied), debateAgain: Boolean(p.debateAgain),
-                againAfterOverrule: p.againAfterOverrule ? { messageId: "cardR2050AAAAAAA", seconds: 90 } : null, vote: { open: Boolean(p.vote) } }
+                againAfterOverrule: p.againAfterOverrule ? { messageId: "cardR2050AAAAAAA", seconds: 90 } : null, vote: { open: Boolean(p.vote) },
+                resultCard: p.resultCard ? "<p>R2050 the count</p>" : null, resultAnnouncedAt: null }
         });
         const HEAD = {
             "no trial": "start",
@@ -55661,7 +55884,8 @@ const INVARIANTS = [
             "ended, the verdict stopped": "finishVerdict",
             "ended, the verdict another GM gives": "verdictElsewhere",
             "ended, a floor left, the vote counted": "verdict",
-            "a debate, the verdict given": "closeDebate"
+            "a debate, the verdict given": "closeDebate",
+            "the vote counted, not announced": "announceVote"
         };
         const first = (table, view) => table.find(([when]) => when(view))?.[1] ?? null;
         const read = Object.fromEntries(VIEWS.map(v => [v[0], F.trialNextStep(viewOf(v))]));
@@ -55676,7 +55900,7 @@ const INVARIANTS = [
         ok(table.length > 300 && /Scrum Debate/.test(table) && /\n\s*\[view => [^\n]*strawPoll\?\.split === true, "scrum"\]/.test(table), "the table holds no row for E73's Scrum Debate after a split in the Straw Poll");
         ok(!/"closeTrial"|"endTrial"|"end"\]/.test(stripComments(table)) && src.length > 2000, "a row of the table closes the trial (05.10, topic C: the sentence after the verdict is E70's)");
         const steps = [...new Set(Object.values(HEAD))].sort();
-        equal(steps.length, 13, "the views do not reach every step");
+        equal(steps.length, 14, "the views do not reach every step");
         const lang = {};
         for (const code of ["en", "pl"]) lang[code] = await fetch(`/modules/${MODULE_ID}/lang/${code}.json`).then(r => r.json()).then(j => j.DRPG?.Floor?.next ?? {});
         equal(stableJson(["en", "pl"].map(code => steps.filter(s => !(typeof lang[code][s] === "string" && lang[code][s].length > 10)))), stableJson([[], []]),
@@ -56331,7 +56555,13 @@ const INVARIANTS = [
         // the three Monocub columns in every table since E49 A3 (R3406 reads their dimmed cells).
         const heads = [T("DRPG.Panel.character"), T("DRPG.Panel.openColumn"), T("DRPG.Panel.roleColumn"), T("DRPG.Panel.stateColumn"), T("DRPG.Actions.label"), T("DRPG.Panel.freeMove"),
             T("DRPG.Monocub.hope"), T("DRPG.Monocub.giveHopeColumn"), T("DRPG.Monocub.silenced"),
-            T("DRPG.Panel.levelUpColumn"), T("DRPG.Panel.doColumn")];
+            T("DRPG.Panel.levelUpColumn"), T("DRPG.Panel.doColumn"),
+            // Line T2c's three after them (EXP-GM-01, EXP-GM-17, 28.11.2026; R9061, R9062).
+            T("DRPG.Panel.roomColumn"), T("DRPG.Panel.waitingColumn"), T("DRPG.Panel.connectionColumn"),
+            // The Microphone, last (2.0 line T4, VOICE-04, 27.11.2026; R9252): a column every row has, empty but a student's.
+            T("DRPG.Voice.micColumn"),
+            // 2.0 line T5 (D2-23): the Motives column last, while the table plays with motives (motives-ui.mjs `motiveColumn`).
+            ...(game.settings.get(MODULE_ID, SETTINGS.motivesEnabled) !== false ? [T("DRPG.Motives.column")] : [])];
         const shown = [["students", students], ["monokumas", kumas], ["notInClass", npcs]].filter(([, list]) => list.length);
         equal(stableJson(got), stableJson({
             kit: true,
@@ -56669,11 +56899,15 @@ const INVARIANTS = [
             keys: ["DRPG.Case.backupTile", "DRPG.Case.restoreTile"].map(k => [k in en, k in pl])
         }), stableJson({
             // E49 A2 moved three tiles and took one out (R3345 holds the four moves): the order as it stands after them.
-            tiles: [["now", ["whoIsAlive", "projects", "sound"]], ["case", ["murder", "investigation", "trial"]],
+            // The 2.0 line T4 (27.11.2026): Monokuma's announcement last in Now (EXP-GM-08, R9254).
+            // 2.0 line T5 (D2-23): "motives", the players' motives' overview, last of the standing tiles.
+            tiles: [["now", ["whoIsAlive", "projects", "sound", "announce", "motives"]], ["case", ["murder", "investigation", "trial"]],
                 // E49 A1d: Reset the season into Season setup, Settings in its place (R3532). E49 A1e: Edit campaign, Despair Flow,
                 // Killing game rules and The Mastermind into Season setup (R3582).
                 ["between", ["roomSetup", "tables", "seasonSetup", "settings"]],
-                ["fixes", ["failureLog", "voiceReset", "caseWindow"]]],
+                // The 2.0 line T4 (27.11.2026): its tiles together at the end of Diagnostics, voice rooms (VOICE-03, R9251)
+                // and Repairs (PANEL-01, R9249).
+                ["fixes", ["failureLog", "voiceReset", "caseWindow", "voiceRooms", "repairs"]]],
             caseTile: ["fixes", en["DRPG.Case.tile"] === undefined ? "?" : game.i18n.localize("DRPG.Case.tile"), age],
             diag: [0, 2], en: [], pl: [], keys: [[false, false], [false, false]]
         }), "{tiles: every section's tiles in order; caseTile: [its section, label, second line]; diag: [diagnostics.mjs's \"(Back up the case)\", its lines naming "
@@ -59631,16 +59865,21 @@ const INVARIANTS = [
         const S = await import("./sequence.mjs");
         const body = document.body, hadGlass = body.classList.contains("drpg-theme-stained-glass"), wasReduced = body.classList.contains("drpg-reduced-motion"), phase = body.dataset.drpgPhase;
         const clock = { ...getClock(), phase: "classTrial", chapter: 3, timeOfDayStartedAt: `R3705:${Date.now()}`, trialCut: true }, read = {};
+        /* THE SCENE'S GATE STOOD IN (2.0 line T4, FORGE-09e, 27.11.2026). At The Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md)
+           this failed where the harness passes: a world with a trial hall linked (rooms.mjs `trialScene`) and not drawn on
+           this canvas holds every frame after the title's out for the hall, up to SCENE_WAIT_MS (15 s; sequence.mjs
+           `sceneGateFor`) - the harness's world has no hall, so its gate opens at once. The gate is not this test's promise
+           (R4860's and the curtain's), so it is stood in by `scene: "none"`, the gate a clock that switches no scene takes. */
         try {
             body.classList.remove("drpg-theme-stained-glass");
             body.classList.add("drpg-reduced-motion");
-            read.mode = await S.onPhaseChanged("classTrial", clock);
+            read.mode = await S.playTrialEntry(clock, { scene: "none" });
             const host = document.getElementById(S.SEQUENCE_HOST_ID);
             read.title = host?.querySelector(".drpg-seq-title-band")?.textContent ?? null;
             read.sub = host?.querySelector(".drpg-seq-title-sub")?.textContent === game.i18n.format("DRPG.Sequence.trialSubtitle", { chapter: 3 });
             read.lids = host?.querySelectorAll(".drpg-seq-lid").length ?? 0;
             read.cover = body.hasAttribute(`${S.SEQUENCE_ATTR}-cover`);
-            await wait(S.SEQUENCE_TIMES.trialEntry.still + 200);
+            await until(() => !document.getElementById(S.SEQUENCE_HOST_ID), S.SEQUENCE_TIMES.trialEntry.still + 1500);
             read.endedAlone = !document.getElementById(S.SEQUENCE_HOST_ID) && S.sequenceNow() === null;
             read.uncovered = !body.hasAttribute(`${S.SEQUENCE_ATTR}-cover`);
         } finally {
@@ -59684,11 +59923,12 @@ const INVARIANTS = [
             return me;
         };
         const clock = k => ({ ...getClock(), phase: "classTrial", chapter: 2, timeOfDayStartedAt: `R3917${k}:${Date.now()}`, trialCut: true });
+        /* The scene's gate stood in by `scene: "none"` (2.0 line T4, FORGE-09e, 27.11.2026): R3705's note says why. */
         try {
             body.classList.remove("drpg-reduced-motion");
             S.endSequence("cut");
             const m = stand(), c = clock("m");
-            read.motion = await S.playTrialEntry(c, { pieces: m });
+            read.motion = await S.playTrialEntry(c, { pieces: m, scene: "none" });
             read.heldAtOnce = m.calls.map(x => x.slice(0, 2));
             read.look = document.getElementById(S.SEQUENCE_HOST_ID)?.dataset.drpgSequenceLook ?? null;
             read.covered = body.hasAttribute(`${S.SEQUENCE_ATTR}-cover`);
@@ -59700,11 +59940,11 @@ const INVARIANTS = [
             read.hold = hold?.[1] === T.handIn;
             read.back = back?.[1] === T.hand && back?.[2] >= T.end - T.hand - TICK;
             read.release = rel?.[2] >= T.end && rel?.[2] >= back?.[2] + T.hand && m.gone === true;
-            read.again = await S.playTrialEntry(c, { pieces: stand() });
+            read.again = await S.playTrialEntry(c, { pieces: stand(), scene: "none" });
             S.endSequence("cut");
             body.classList.add("drpg-reduced-motion");
             const st = stand();
-            read.still = await S.playTrialEntry(clock("s"), { pieces: st });
+            read.still = await S.playTrialEntry(clock("s"), { pieces: st, scene: "none" });
             read.stillHold = st.calls.map(x => x.slice(0, 2));
             await until(() => !document.getElementById(S.SEQUENCE_HOST_ID), T.still + 1500);
             read.stillEnd = st.calls.map(x => x[0]);
@@ -59763,13 +60003,14 @@ const INVARIANTS = [
             body.classList.remove("drpg-reduced-motion");
             S.endSequence("cut");
             const T = S.SEQUENCE_TIMES.trialEntry, m = stand();
-            const played = await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 2, timeOfDayStartedAt: `R6850e:${Date.now()}`, trialCut: true }, { pieces: m });
+            // The scene's gate stood in by `scene: "none"` (2.0 line T4, FORGE-09e, 27.11.2026): R3705's note says why.
+            const played = await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 2, timeOfDayStartedAt: `R6850e:${Date.now()}`, trialCut: true }, { pieces: m, scene: "none" });
             if (played === "motion") stall(m, T);
             await until(() => !document.getElementById(S.SEQUENCE_HOST_ID), T.end + T.hand + 1500);
             read.entry = { played, ...reading(m, T) };
             S.endSequence("cut");
             const X = S.SEQUENCE_TIMES.trialExit, x = stand();
-            const out = await S.playTrialExit({ ...getClock(), phase: "dailyLife", chapter: 3, trialEndedAt: `R6850x:${Date.now()}`, trialCut: true }, { pieces: x, on: true });
+            const out = await S.playTrialExit({ ...getClock(), phase: "dailyLife", chapter: 3, trialEndedAt: `R6850x:${Date.now()}`, trialCut: true }, { pieces: x, on: true, scene: "none" });
             if (out === "motion") stall(x, X);
             await until(() => !document.getElementById(S.SEQUENCE_HOST_ID), X.end + X.hand + 1500);
             read.exit = { played: out, ...reading(x, X) };
@@ -60270,8 +60511,14 @@ const INVARIANTS = [
             .flatMap(rule => rule.decls.filter(d => d.property === "z-index").map(d => [rule.file, rule.selector, num(d.value)]))
             .filter(([, , n]) => Number.isFinite(n) && n < base + 1 && n >= curtainZ)
             .map(([file, sel, n]) => `${file} ${sel}: ${n}`);
-        // the windows open on this page, each between the two layers (Foundry's counter; the shim's headless)
-        const open = [...(foundry.applications?.instances?.values?.() ?? [])].map(app => app?.element).filter(el => el?.isConnected);
+        /* the windows open on this page, each between the two layers (Foundry's counter; the shim's headless). Windows, not
+           every application (2.0 line T4, FORGE-09e, 27.11.2026): at The Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md)
+           this failed where the harness passes - v14's `foundry.applications.instances` holds the frameless parts of the
+           interface too (the sidebar, the hotbar, the players list, the controls), whose z-index is not a window's, and the
+           shim registers only windows. A rendered application with a frame, as foundry-windows.mjs counts them
+           (`hasFrame`); that the interface's parts are in `instances` on v14 is the reading of v13, not of v14's source. */
+        const open = [...(foundry.applications?.instances?.values?.() ?? [])].filter(app => app?.rendered && app.hasFrame !== false)
+            .map(app => app.element).filter(el => el?.isConnected);
         read.windows = open.filter(el => { const z = Number.parseInt(el.style.zIndex || getComputedStyle(el).zIndex, 10); return !(z > curtainZ && z < 99980); }).map(el => el.id || el.className);
         const edge = (popups) => ({ host: "contents", curtain: ["fixed", base - 2, "auto"], top: ["fixed", 99980, "none"], popups });
         const others = [{ host: [false, 99980], popups: 99990 }];
@@ -60317,7 +60564,8 @@ const INVARIANTS = [
             S.endSequence("cut");
             // The clocks carry the road's mark, `trialCut: true`, not the world's (R3704's comment; 01-runtests' A2).
             // the entry with the glass, in motion: the layers at the start and once the title is in, and the fades
-            read.glass = { mode: await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 4, timeOfDayStartedAt: `${stamp}g`, trialCut: true }, { pieces: stand() }) };
+            // The scene's gate stood in by `scene: "none"` (2.0 line T4, FORGE-09e, 27.11.2026): R3705's note says why.
+            read.glass = { mode: await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 4, timeOfDayStartedAt: `${stamp}g`, trialCut: true }, { pieces: stand(), scene: "none" }) };
             const host = document.getElementById(S.SEQUENCE_HOST_ID);
             read.glass.start = layers();
             await wait(T.title + 150);
@@ -60327,15 +60575,15 @@ const INVARIANTS = [
             read.glass.fadeOut = fades(host, T.hand, 1, 0);
             // the lids, in motion and still, and the exit
             body.classList.remove("drpg-theme-stained-glass");
-            read.lids = { mode: await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 4, timeOfDayStartedAt: `${stamp}l`, trialCut: true }) };
+            read.lids = { mode: await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 4, timeOfDayStartedAt: `${stamp}l`, trialCut: true }, { scene: "none" }) };
             read.lids.start = layers();
             await wait(T.title + 150);
             read.lids.titled = layers();
             S.endSequence("cut");
             body.classList.add("drpg-reduced-motion");
-            read.still = { mode: await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 4, timeOfDayStartedAt: `${stamp}s`, trialCut: true }), ...layers() };
+            read.still = { mode: await S.playTrialEntry({ ...getClock(), phase: "classTrial", chapter: 4, timeOfDayStartedAt: `${stamp}s`, trialCut: true }, { scene: "none" }), ...layers() };
             S.endSequence("cut");
-            read.exit = { mode: await S.playTrialExit({ ...getClock(), phase: "dailyLife", chapter: 4, trialEndedAt: `${stamp}x`, trialCut: true }, { on: true }), ...layers() };
+            read.exit = { mode: await S.playTrialExit({ ...getClock(), phase: "dailyLife", chapter: 4, trialEndedAt: `${stamp}x`, trialCut: true }, { on: true, scene: "none" }), ...layers() };
             S.endSequence("cut");
             // a sequence that closes no curtain draws in the one host
             read.one = S.playSequence("dayStart", `${stamp}d`, ctx => ctx.host.append(Object.assign(document.createElement("div"), { className: "drpg-seq-day" })), { on: true }) && layers().kids;
@@ -61008,7 +61256,7 @@ const INVARIANTS = [
             stableJson({ shareRatio: true, aspect: true, at1366: AT_1366_ROUND4 }),
             `[the 1920x1080 median share over 1366x768's, a mean over eight seeds, within 0.9-1.1 (read ${r.toFixed(3)}); the 1920x1080 median aspect no narrower (read ${aF.toFixed(3)} against ${aR.toFixed(3)}); 1366x768's median area and count for seed 11 as round 4 made them]`);
     }],
-    ["R3720 - the GM's morning line reaches the start-of-day board at the day's start and no sooner (scripts/sequence.mjs `morningLineOf`, `dayStartPatch`, `dayStartElement`; scripts/gm-campaign.mjs `morningLineRow`; scripts/clock.mjs `advanceTimeOfDay`; E94 C1, the plan's default: a field in Edit campaign): the line is trimmed, its spaces folded and cut to 200 characters, an empty one none; the roll-over to a new day writes it into the clock's one write and any other move clears it; Edit campaign has the field and keeps it on the GM's browser; the advance folds the patch into its one write and empties the draft; the board shows the line under MORNING ANNOUNCEMENT, and none when it is empty", async () => {
+    ["R3720 - the GM's morning line reaches the start-of-day board at the day's start and no sooner (scripts/sequence.mjs `morningLineOf`, `dayStartPatch`, `dayStartElement`; scripts/gm-campaign.mjs `morningLineRow`; scripts/clock.mjs `advanceTimeOfDay`; E94 C1, the plan's default: a field in Edit campaign): the line is trimmed, its spaces folded and cut to 200 characters, an empty one none; the roll-over to a new day writes it into the clock's one write and any other move clears it; Edit campaign has the field and keeps it as the GMs' line (since 1.2.130, 2.0 line T2b DAY-01; on the GM's browser until then); the advance folds the patch into its one write and empties the draft; the board shows the line under MORNING ANNOUNCEMENT, and none when it is empty", async () => {
         /* E94 C1, 12.11.2026. Red at 7bbbd3c: sequence.mjs has no morningLineOf or dayStartPatch, Edit campaign no field. */
         const S = await import("./sequence.mjs");
         const sources = await moduleSources();
@@ -61022,8 +61270,9 @@ const INVARIANTS = [
             line: [S.morningLineOf("  Good   morning, class.  "), S.morningLineOf(""), S.morningLineOf("x".repeat(300)).length],
             rollOver: S.dayStartPatch({ rolledOver: true, draft: " Wake up! ", mood: "uneasy" }),
             later: [S.dayStartPatch({ rolledOver: false, before: { morningLine: "Wake up!" } }), S.dayStartPatch({ rolledOver: false, before: {} })],
-            field: /morningLineRow\(\)/.test(dialog) && /morningLineDraft/.test(dialog),
-            advance: /dayStartPatch\(/.test(advance) && /\.\.\.dayPatch/.test(advance) && /morningLineDraft, ""/.test(advance),
+            // the field and the advance's clear through the GMs' line since 1.2.130 (2.0 line T2b, DAY-01; R9037): the client setting until then
+            field: /morningLineRow\(\)/.test(dialog) && /setMorningLine\(/.test(dialog),
+            advance: /dayStartPatch\(/.test(advance) && /\.\.\.dayPatch/.test(advance) && /clearMorningDraft\(draft\)/.test(advance),
             shown: [board("Wake up!").querySelector(".drpg-seq-announce")?.textContent.includes("Wake up!") ?? false, Boolean(board("").querySelector(".drpg-seq-announce"))]
         }), stableJson({
             line: ["Good morning, class.", null, 200],
@@ -61265,7 +61514,8 @@ const INVARIANTS = [
             writes: {
                 advance: /opened/.test(advance) && /nightFalls/.test(advance),
                 start: /openingDayPatch\(/.test(start) && /\.\.\.morning\.patch/.test(start),
-                endGivesBack: /morningLineDraft, closing\.morningLine/.test(end),
+                // to the GMs' line since 1.2.130 (2.0 line T2b, DAY-01): this browser's client setting until then
+                endGivesBack: /giveBackMorningLine\(closing\.morningLine\)/.test(end),
                 cleared: /patch\.nightBoard === undefined/.test(set) && /next\.nightBoard = null/.test(set)
             },
             defaults: Object.hasOwn(DEFAULT_CLOCK, "nightBoard") ? DEFAULT_CLOCK.nightBoard : "missing"
@@ -63147,7 +63397,8 @@ const INVARIANTS = [
         // The sweeps a GM gone or reloaded mid opening is answered by: the primary settles at its ready, when a GM leaves, and on every write of the incident.
         const register = stripComments(fnSource(await fetch(`/modules/${MODULE_ID}/scripts/mask-gm.mjs`).then(lfText), "registerMasks") ?? "");
         const wanted = typeof K.veilWanted === "function" ? K.veilWanted : () => "none";
-        const base = { active: true, stage: "openingRoll", killerId: "K", victimId: "V", indirect: false, selfInflicted: false };
+        /* At the lights (`atLights`): since 2.0 line T1 MURDER-01 the veil stands for an incident the Eclipse's lights opened alone (R8920). */
+        const base = { active: true, stage: "openingRoll", killerId: "K", victimId: "V", indirect: false, selfInflicted: false, atLights: true };
         const user = { id: "R7405USER0000000", name: "R7405", isGM: false, active: true };
         const hold = veiled => V.micHold({ user, room: "drpg-x", external: false, connected: true, canBroadcastAudio: false, actors: [], trial: null, listening: null, masked: false, veiled });
         const doc = { actorId: "K", actor: { type: "character" }, flags: { [MODULE_ID]: { veiled: true } } };
@@ -65547,18 +65798,19 @@ const INVARIANTS = [
             + "regreyOpenLoot reads that list] [it takes through takeFromBody; it asks the bridge itself] [buildBodyLoot opens it; buildBodyLoot takes]");
     }],
 
-    ["R5740 - the discovery's prompt is answered by the primary GM alone, and only a full Gamemaster (1.2.113; the owner's decision A of 13.11.2026): body.mjs `answersBodyPrompt` - a full Gamemaster who is the primary yes; an Assistant GM who is the primary, a full Gamemaster who is not, a player and nobody no", async () => {
+    ["R5740 - the discovery's prompt is answered by a full Gamemaster alone (1.2.113; the owner's decision A of 13.11.2026; since 2.0 line T1 MURDER-05 any full Gamemaster, the primary or not): body.mjs `answersBodyPrompt` - a full Gamemaster who is the primary yes, one who is not yes; an Assistant GM who is the primary, a player and nobody no", async () => {
         /*
          * 1.2.113, 13.11.2026. The coordinator's brief: "Any full Gamemaster may answer ... An Assistant GM cannot answer",
          * with the announcement the primary's (E11 fix r1-G2, `discoveryHere`). Stand-in users, a primary id handed in;
-         * nothing written. Red at a43e865e: no `answersBodyPrompt`.
+         * nothing written. Red at a43e865e: no `answersBodyPrompt`. 2.0 line T1 MURDER-05 (27.11.2026): a full Gamemaster
+         * who is not the primary answers too (the owner's recommendation, "Okno ... u wszystkich GM-ow").
          */
         const C = await import("./chapter.mjs");
         const { GAMEMASTER, ASSISTANT, PLAYER } = CONST.USER_ROLES;
         const u = (id, role) => ({ id, role, isGM: role >= ASSISTANT });
         const ask = (user, primaryId) => typeof C.answersBodyPrompt === "function" ? C.answersBodyPrompt(user, { primaryId }) : "absent";
         equal(stableJson([ask(u("g1", GAMEMASTER), "g1"), ask(u("a1", ASSISTANT), "a1"), ask(u("g2", GAMEMASTER), "g1"),
-            ask(u("p1", PLAYER), "p1"), ask(null, "g1")]), stableJson([true, false, false, false, false]),
+            ask(u("p1", PLAYER), "p1"), ask(null, "g1")]), stableJson([true, false, true, false, false]),
             "[full GM primary, Assistant GM primary, full GM not primary, player, nobody]");
     }],
 
@@ -66399,7 +66651,9 @@ const INVARIANTS = [
         const K = await import("./key-remnants.mjs");
         ok(typeof K.wireChargeHeld === "function", "key-remnants.mjs exports no wireChargeHeld - the held card has no button to wire");
         const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/key-remnants.mjs`).then(r => (r.ok ? lfText(r) : "")));
-        const charge = fnSource(src, "chargeForUnfoundKeys"), wire = fnSource(src, "wireChargeHeld");
+        // the card is drawn in `holdCharge` since 2.0 line T3 INV-07, which an unanswered ask posts as well: read with its caller
+        const held = fnSource(src, "chargeForUnfoundKeys");
+        const charge = /holdCharge\(/.test(held) ? `${held}\n${fnSource(src, "holdCharge")}` : held, wire = fnSource(src, "wireChargeHeld");
         const bridge = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(r => (r.ok ? lfText(r) : "")));
         const flats = {};
         for (const lang of ["en", "pl"]) flats[lang] = foundry.utils.flattenObject(foundry.utils.expandObject(await fetch(`/modules/${MODULE_ID}/lang/${lang}.json`).then(r => r.json())));
@@ -67421,19 +67675,26 @@ const INVARIANTS = [
         }), stableJson({ relayed: true, lines: true }),
             "{relayed: a GM's answer with no value (relayed to the primary) reads as pending; lines: Ask again says Sent, Here for any answer, None for none}");
     }],
-    ["R8732 - a Finish of a stopped verdict runs on its runner, is asked of the primary by a second full GM when the primary runs it, and is refused with whom to ask otherwise (E128; scripts/verdict.mjs `finishRoute`, `finishVerdict`; OWNER-128-SECOND-GM, line CORE's inventory row 6)", async () => {
+    ["R8732 - a Finish of a stopped verdict is taken on the primary by every full GM and run where it was pressed; an Assistant GM runs one it gave and is refused with whom to ask otherwise (E128; 2.0 line T3 TRIAL-03, PRIM-06; scripts/verdict.mjs `finishRoute`, `finishVerdict`, verdict-claim.mjs `claimVerdict`; OWNER-128-SECOND-GM, line CORE's inventory row 6)", async () => {
         /* Red at 9eb89710: no `finishRoute` - a second GM's Finish of a verdict the primary ran was refused
-           (`DRPG.Vote.finishOtherGm`). Pure on stand-in ids, and a text read of `finishVerdict`; nothing written. */
+           (`DRPG.Vote.finishOtherGm`). Changed by 2.0 line T3 TRIAL-03 (27.11.2026): the route "primary" ran the primary's
+           own Finish, its windows on the primary while the asker's wait ran out, and a Finish of a verdict a connected
+           second GM gave was refused (PRIM-06); now every full GM's press is a "claim" - taken on the primary, the steps run
+           on the presser. Red at 0b69122 for the new routes: "here", "primary" and "refuse" where "claim" is read, and no
+           claim in `finishVerdict`. Pure on stand-in ids, and a text read of `finishVerdict`; nothing written. */
         const V = await import("./verdict.mjs");
+        const K = await import("./verdict-claim.mjs").catch(() => ({}));
         must(typeof V.finishRoute === "function", "verdict.mjs has no finishRoute: a second GM's Finish is refused whoever runs the verdict");
         const r = (runner, me, full = true) => V.finishRoute({ runner, me, primary: "PRIMARY", full });
         const finish = fnSource(stripComments((new Map(await moduleSources())).get("verdict.mjs") ?? ""), "finishVerdict") ?? "";
-        equal(stableJson({ routes: [r(null, "SECOND"), r("SECOND", "SECOND"), r("PRIMARY", "SECOND"), r("PRIMARY", "SECOND", false), r("THIRD", "SECOND"), r("PRIMARY", "PRIMARY")],
-            asks: /const route = finishRoute\(\{ runner \}\);\s*if \(route === "primary"\) \{[\s\S]{0,160}bridgeRequest\("verdict\.finish"/.test(finish) }),
-            stableJson({ routes: ["here", "here", "primary", "refuse", "refuse", "here"], asks: true }),
-            "{routes: no runner, the runner itself, a second full GM while the primary runs it, an Assistant GM then, another GM runs it, the primary runs it and presses; asks: finishVerdict sends a second GM's Finish to the primary}");
+        equal(stableJson({ routes: [r(null, "SECOND"), r("SECOND", "SECOND"), r("PRIMARY", "SECOND"), r("THIRD", "SECOND"), r("PRIMARY", "PRIMARY"),
+            r("PRIMARY", "SECOND", false), r(null, "SECOND", false), r("SECOND", "SECOND", false)],
+            claims: /if \(route === "claim"\) \{[\s\S]{0,200}claimVerdict\(game\.user[\s\S]{0,300}bridgeRequest\("verdict\.finish"/.test(finish),
+            granted: /res\.value\?\.granted !== true/.test(finish), claimFn: typeof K.claimVerdict === "function" }),
+            stableJson({ routes: ["claim", "claim", "claim", "claim", "claim", "refuse", "here", "here"], claims: true, granted: true, claimFn: true }),
+            "{routes: a full GM with no runner, the runner itself, a second full GM while the primary runs it, another GM runs it, the primary; an Assistant GM while another runs it, with none, its own; claims: finishVerdict claims on the primary itself or asks it; granted: it runs only on a grant; claimFn: verdict-claim.mjs has claimVerdict}");
     }],
-    ["R8731 - Season setup's Reset the season asks who may reset at the press, before the window closes: a GM who is not the primary is told the reset is the primary's and the window is kept (E128; scripts/gm-campaign.mjs `mayResetSeasonHere`, season-setup.mjs `openSeasonSetup`; OWNER-128-SECOND-GM, line CORE's inventory row 7)", async () => {
+    ["R8731 - Season setup's Reset the season asks who may reset at the press, before the window closes: an Assistant GM who is not the primary is told the reset is the primary's and the window is kept, a second full GM's press goes on to its window (E128; 2.0 line T3 TRIAL-04; scripts/gm-campaign.mjs `mayResetSeasonHere`, season-setup.mjs `openSeasonSetup`; OWNER-128-SECOND-GM, line CORE's inventory row 7)", async () => {
         /* Red at 9eb89710: no `mayResetSeasonHere`; the press closed Season setup unsaved and season-wipe.mjs `resetSeason`
            refused after, so a second GM's typed edits were lost. Pure (the warning caught) and a text read of the handler;
            nothing written. */
@@ -67444,15 +67705,18 @@ const INVARIANTS = [
         let answer = null;
         try {
             if (ui.notifications) ui.notifications.warn = text => { warned.push(String(text)); };
-            answer = [G.mayResetSeasonHere({ primary: false }), G.mayResetSeasonHere({ primary: true })];
+            /* Changed by 2.0 line T3 TRIAL-04 (27.11.2026): a second full GM's reset is sent to the primary, so only an Assistant
+               GM is refused; red at f27f4f2: true for the second full GM was read false. */
+            answer = [G.mayResetSeasonHere({ primary: false, full: false }), G.mayResetSeasonHere({ primary: false, full: true }),
+                G.mayResetSeasonHere({ primary: true, full: false })];
         } finally {
             if (ui.notifications) ui.notifications.warn = realWarn;
         }
         const said = game.i18n.format("DRPG.GmStore.resetPrimaryOnly", { name: "" }).split("{")[0].slice(0, 12);
         equal(stableJson({ answer, warned: warned.length, words: warned.every(w => w.startsWith(said)),
             asks: /\[data-drpg-reset-season\][\s\S]{0,160}if \(!mayResetSeasonHere\(\)\) return;\s*resetAsked = true;/.test(season) }),
-            stableJson({ answer: [false, true], warned: 1, words: true, asks: true }),
-            "{answer: a GM who is not the primary, the primary; warned: how often; words: the reset's own; asks: the press asks before it marks the reset and closes}");
+            stableJson({ answer: [false, true, true], warned: 1, words: true, asks: true }),
+            "{answer: an Assistant GM who is not the primary, a second full GM, the primary; warned: how often; words: the reset's own; asks: the press asks before it marks the reset and closes}");
     }],
     ["R8730 - a Spectator viewer's outline stands round the room its own Spectator token stands in, where its screen clears the room, and nowhere its fog does not; its walk still finds nothing and stands in no room of the fog's; a living player's outline is its own rooms as before (E127; scripts/fog.mjs `outlineLeadRooms`, `spectatorLeadRoom`, `leadsHere`, `myCurrentRooms`, `recordDiscovery`, `seedCells`; the owner at the table, 22.11.2026)", async () => {
         /*
@@ -67730,7 +67994,7 @@ const INVARIANTS = [
             picker: [L("DRPG.Floor.startBusy"), L("DRPG.Floor.startBusy"), L("DRPG.Floor.bar.inDebate"), L("DRPG.Floor.bar.inDebate")]
         }), "{family: [a round's Objection, its rebuttal, a debate's Objection, the Testimony]; next: [a round's Objection, a debate's]; straw: OBJECTION! in a Straw Poll; picker: Nonstop Debate's title in [a Testimony, a Straw Poll, the debate, a debate's Objection]}");
     }],
-    ["R8143 - the console's footer says why a button is held (1.2.122; CTRL-38, CTRL-44): Show summary greyed before the verdict says it is sent after the verdict, in a Final Trial that a Final Trial has none, and after the verdict carries no such reason; Finish the verdict on a GM who is not the verdict's runner is greyed with the runner's name, and pressable on the runner", async () => {
+    ["R8143 - the console's footer says why a button is held (1.2.122; CTRL-38, CTRL-44): Show summary greyed before the verdict says it is sent after the verdict, in a Final Trial that a Final Trial has none, and after the verdict carries no such reason; Finish the verdict on an Assistant GM who is not the verdict's runner is greyed with the runner's name, and pressable on a full GM and on the runner (2.0 line T3 TRIAL-05)", async () => {
         /* Red at 21bf5d18: no title on either, and Finish the verdict drawn enabled on every GM. */
         const UI = await import("./trial-floor-ui.mjs");
         const K = await import("./ui-kit.mjs");
@@ -67752,8 +68016,11 @@ const INVARIANTS = [
                 read(button(view({ stopped: "Level Ups", runner: game.user.id }, { voteClosed: true, verdictApplied: true }), "finishVerdict"))]
         }), stableJson({
             summary: [[true, L("DRPG.CaseSummary.afterVerdict")], [true, L("DRPG.CaseSummary.noneInFinal")], [false, null]],
-            finish: [[true, game.i18n.format("DRPG.Vote.finishOtherGm", { name: game.users.get(other.id)?.name ?? "?" })], [false, null]]
-        }), "{summary: [before the verdict, a Final Trial's, after the verdict]; finish: [on a GM who is not the runner, on the runner]}");
+            /* Changed by 2.0 line T3 TRIAL-05 (27.11.2026): on a full GM - this browser's role - Finish is live whoever runs the
+               verdict, since its press takes the verdict on the primary and runs here (verdict.mjs `finishRoute`, "claim");
+               greyed with the runner's name only on an Assistant GM, whose role this browser does not hold (read in the code). */
+            finish: [[false, null], [false, null]]
+        }), "{summary: [before the verdict, a Final Trial's, after the verdict]; finish: [on a full GM who is not the runner, on the runner]}");
     }],
     ["R8144 - the case schema in the console starts a mode by the mode picker's rule (1.2.122, CTRL-45): case-trial.mjs `trialSchemaHtml` over an open debate greys only the debate's own start, with 'already running'; over a round, the Closing or a zone mode every start, with 'Another mode is running'; with no floor none", async () => {
         /* Red at 21bf5d18: every start greyed whenever any floor was open, with 'Another mode is running. End it first.' */
@@ -68562,7 +68829,8 @@ const INVARIANTS = [
         }), stableJson({
             pays: [[true, true, false], [true, true, false]],
             table: ["analyze", "palm"], open: ["analyze", "palm"], personTable: ["frisk"], inTrial: ["open", "trial", "trial"], outside: ["open", "open", "open"],
-            chain: [[["action", 1], ["hope", 1], ["stress", 1]], "classTrial", true], hall: true
+            // D2-22 (2.0 line T5, 27.11.2026): an action, then Sanity, then Hope - E129 wrote Hope before Sanity.
+            chain: [[["action", 1], ["stress", 1], ["hope", 1]], "classTrial", true], hall: true
         }), "{pays: [performFrisk, performFriskOpenly] by payPalm, refunded by refundPalm, no bare spendAction; table; open: the action keys a trial leaves open; personTable; inTrial: [the Frisk's road, Palm's Steal and Plant, a nameless road]; outside: the same out of a trial; chain: [steps, the phase of the later ones, its first step the tile's cost]; hall}");
     }],
     ["R8773 - the ballot lists each Monokuma by its own name, sorted, as the GMs hold the flag (E129 S0-VOTEKUMA; the owner's note of 23.11.2026, \"w glosowaniu zamiast opcji \"monokuma\" niech bedzie mozliwosc wyboru kazdego indywidualnego monokumy z osobna\"): vote.mjs `monokumaCandidates`, config.mjs `TRIAL.eachMonokumaOnBallot`", async () => {
@@ -69826,6 +70094,4558 @@ const INVARIANTS = [
             constant: true, gmKnows: true, apply: [true, true, true], found: true, held: true }),
         "{rows: [hidden, knows, incident, shown, shown with HOLDER_SEES_HIDDEN false]; the constant; a GM knows any trace; applyToRemnantToken asks the rule with knowsRemnant and shows a hidden held trace; shownAsFound asks the same; showHeld does not defer to a GM's hidden}");
     }],
+    // T4 voice-ui-text-infra-tests (2.0 line T4, E134, 27.11.2026: docs/dev/v2/LINE-T4.md). The line's tests stand in this block.
+    ["R9245 - a test build migrates only in a test world (2.0 line T4, D2-13): migrate.mjs `migrationGate` answers why not for a 1.9.x version and for a pre-release one in a world whose id and title have no \"qa\", and for a version that cannot be read in any world; null for 1.9.x where the id or the title has \"qa\" in any case, for a release and for 2.0.0", async () => {
+        /*
+         * The owner's D2-13 (docs/dev/v2/DECISIONS.md): "Wydania 1.9.x pomijają migracje i ostrzegają w świecie, którego nazwa
+         * nie zawiera \"qa\"". A pre-release suffix counts as a test build (the line's default, the owner's question in
+         * LINE-T4-REPORT.md); "?" is moduleVersion's answer with no module.json. Red at 31d5812: no migrationGate.
+         */
+        const M = await import("./migrate.mjs");
+        must(typeof M.migrationGate === "function", "no migrationGate in migrate.mjs - this would measure nothing");
+        const gate = (version, worldTitle, worldId = "kampania") => M.migrationGate({ version, worldId, worldTitle });
+        equal(JSON.stringify([gate("1.9.0", "Kampania"), gate("1.9.0", "DRPG-QA-Forge"), gate("1.9.4", "Kampania", "drpg-qa-forge-2"),
+            gate("1.2.130", "Kampania"), gate("2.0.0", "Kampania"), gate("1.2.130-qa.1", "Kampania"), gate("1.2.130-rc.1", "Szkoła QA"),
+            gate("?", "DRPG-QA-Forge", "drpg-qa-forge"), gate("", "Kampania"), gate("1.10.0", "Kampania")]),
+        JSON.stringify(["testBuild", null, null, null, null, "testBuild", null, "noVersion", "noVersion", null]),
+            "[1.9.0 in Kampania; 1.9.0 titled DRPG-QA-Forge; 1.9.4 with the id drpg-qa-forge-2; 1.2.130; 2.0.0; 1.2.130-qa.1 in Kampania; 1.2.130-rc.1 titled Szkoła QA; ? in a qa world; an empty version; 1.10.0]");
+    }],
+    ["R9246 - a test build in a world without \"qa\" in its name migrates nothing and says so once (2.0 line T4, D2-13): migrate1_2_0 with 1.9.x installed, forced or not, answers `skipped: \"testBuild\"` before it chooses a clause or reads the stamp, writes no setting, and warns the GM once, to stay up, naming the version; migrationStatus says the same", async () => {
+        /*
+         * Tier 1 writes nothing: the version, the world, the warning and game.settings.set are stood in for the two calls
+         * (standIn), and `only` is an array that answers no clause and records each key it was asked about - so on a tree
+         * without the gate the runner chooses none to run, and the stamp it would write lands in the stand-in. A version
+         * this run alone uses keeps "once a load for a build and a world" from reading a warning an earlier run gave. Red at
+         * 31d5812: both calls ran the pass (`skipped` undefined, every clause key asked, the stamp set).
+         */
+        const M = await import("./migrate.mjs");
+        const mod = game.modules.get(MODULE_ID);
+        needs(env.replaceable(game, "world", "game.world"));
+        needs(env.replaceable(mod, "version", "the module's version"));
+        needs(env.replaceable(game.settings, "set", "game.settings.set"));
+        const version = `1.9.${Date.now() % 100000}`;
+        const stampBefore = getSetting(SETTINGS.migratedVersion);
+        const fakeWorld = Object.create(game.world, { id: { value: "r9246-campaign" }, title: { value: "R9246 Campaign" } });
+        const warns = [], sets = [], asked = [];
+        const only = () => Object.assign([], { includes: key => { asked.push(key); return false; } });
+        const back = [standIn(game, "world", fakeWorld), standIn(mod, "version", version),
+            standIn(ui.notifications, "warn", (text, options) => { warns.push([String(text), Boolean(options?.permanent)]); }),
+            standIn(game.settings, "set", async (scope, key) => { sets.push(`${scope}.${key}`); })];
+        let first, second, status;
+        try {
+            first = await M.migrate1_2_0({ quiet: true, only: only() });
+            second = await M.migrate1_2_0({ force: true, only: only() });
+            status = M.migrationStatus?.().skipped;
+        } finally {
+            for (const put of back.reverse()) put();
+        }
+        equal(JSON.stringify({ first: first?.skipped, second: second?.skipped, changed: [first?.changed, second?.changed], asked: asked.length, sets,
+            warns: warns.length, permanent: warns[0]?.[1], names: Boolean(warns[0]?.[0].includes(version)), status, stamp: getSetting(SETTINGS.migratedVersion) === stampBefore }),
+        JSON.stringify({ first: "testBuild", second: "testBuild", changed: [0, 0], asked: 0, sets: [], warns: 1, permanent: true, names: true, status: "testBuild", stamp: true }),
+            "{first: the automatic pass's answer; second: a forced pass's; changed; asked: clause keys the runner chose among; sets: settings written; warns: warnings; permanent; names: the warning names the version; status: migrationStatus().skipped; stamp: the stamp as before}");
+    }],
+    ["R9260 - a second open of the GM's messenger before the first has drawn its window raises nothing that has no element (2.0 line T4, FORGE-09c R1066): openMessenger() twice and openMessenger(<player>) in one tick throw nothing and leave one window, on the player's view; a player's thread window is raised only once rendered too", async () => {
+        /*
+         * R1066 threw "Cannot read properties of undefined (reading 'style')" on Foundry 14.370 at The Forge
+         * (docs/dev/v2/F3-forge-PC-2.md, FORGE-09c, 25.11.2026): its second openMessenger() raised the window the first had
+         * only begun to render. The harness's window draws its element in the tick of `render`, so the state v14 was in is
+         * stood in for: after the first call the window reads as not rendered and without an element (`standIn` on the
+         * instance), and its own `bringToFront` throws as v14's did when there is no element (the reading of the Forge's
+         * message, not of v14's source: LIVE-E134-01). The player's own thread window takes the same guard; tier 1 runs as
+         * a GM, so that branch is read in its source (`fnSource`). Red at 31d5812: the second call threw.
+         */
+        must(game.user.isGM, "the GM's window is a GM's");
+        needs(world.atLeast("playerAccounts", 1));
+        const A = await import("./messenger-app.mjs");
+        must(!A.gmMessengerWindow(), "the GM's messenger window is open - close it: this test opens its own");
+        const player = game.users.find(u => !u.isGM);
+        const putPositionsBack = holdMessengerPositions();
+        let threw = null, raisedBare = 0, read = null;
+        try {
+            A.openMessenger();
+            const app = A.gmMessengerWindow();
+            const real = app.bringToFront;
+            const back = [standIn(app, "element", undefined), standIn(app, "rendered", false), standIn(app, "bringToFront", function (...args) {
+                if (!this.element) { raisedBare++; throw new TypeError("Cannot read properties of undefined (reading 'style')"); }
+                return real.apply(this, args);
+            })];
+            try {
+                A.openMessenger();
+                A.openMessenger(player.id);
+            } catch (err) {
+                threw = String(err?.message ?? err);
+            } finally {
+                for (const put of back.reverse()) put();
+            }
+            await until(() => app.rendered && app.element?.isConnected, 2000);
+            read = [document.querySelectorAll("#drpg-messenger-gm").length, A.gmMessengerWindow() === app, app.view === player.id];
+        } finally {
+            await A.gmMessengerWindow()?.close();
+            putPositionsBack();
+        }
+        const src = stripComments((await moduleSources()).get("messenger-app.mjs") ?? "");
+        const playerRoad = fnSource(src, "openMessenger");
+        must(playerRoad.length > 200, "openMessenger's source was not read");
+        equal(JSON.stringify({ threw, raisedBare, read, player: /if \(existing\.rendered\) existing\.bringToFront\(\)/.test(playerRoad),
+            gm: /if \(existing\.rendered\) existing\.bringToFront\(\)/.test(fnSource(src, "openGmMessenger")) }),
+        JSON.stringify({ threw: null, raisedBare: 0, read: [1, true, true], player: true, gm: true }),
+            "{threw: what the second and third calls threw; raisedBare: raises of a window with no element; read: [windows, the same window, on the player's view]; player, gm: each road raises only a rendered window}");
+    }],
+    ["R9230 - the world dump leaves out what the table writes while the suite runs, and nothing a test writes (2.0 line T4, FORGE-09c): a change of `hideDock` and of a user's `popout` in core.rtcClientSettings, of rtcDockBefore and of `playing` on a sound of the cue playlist or of a playlist the music map names compares equal; a change of `muted` in the A/V settings, of a module setting, and of `playing` or `path` on any other playlist's sound is reported", async () => {
+        /*
+         * At The Forge, Foundry 14.370, 25.11.2026 (docs/dev/v2/F3-forge-PC-2.md, FORGE-09c): "tier 0/1 changed nothing in
+         * the world" failed on the camera dock's hold and the pause music, which no tier-0/1 test reaches (tests-kit.mjs, the
+         * DUMP_RULES rows of 27.11.2026, say what was read). Here two dumps of made-up values, through the dump's own road
+         * for a setting (`settingUnit`) and for a document (`dumpOf`), are compared with `dumpDiff`; nothing of the world is
+         * read but the playlists' rule, which is given its map. Red at 31d5812: no settingUnit, and the cue playlist's
+         * `playing` reported.
+         */
+        const K = await import("./tests-kit.mjs");
+        const { SITUATIONAL_PLAYLIST } = await import("./config.mjs");
+        must(typeof K.dumpDiff === "function" && typeof K.dumpOf === "function", "no dumpDiff or dumpOf - this would measure nothing");
+        const setting = (unit, value) => (typeof K.settingUnit === "function" ? K.settingUnit(unit, value) : JSON.stringify(value));
+        const av = (hideDock, popout, muted) => ({ audioSrc: "mic-1", hideDock, voice: { mode: "ptt" }, users: { R9230U: { popout, volume: 0.5, muted } } });
+        const settings = (a, record, own) => new Map([
+            ["client:core.rtcClientSettings", setting("client:core.rtcClientSettings", a)],
+            [`client:${MODULE_ID}.rtcDockBefore`, setting(`client:${MODULE_ID}.rtcDockBefore`, record)],
+            [`world:${MODULE_ID}.r9230Own`, setting(`world:${MODULE_ID}.r9230Own`, own)]
+        ].filter(([, v]) => v !== null));
+        const sound = (id, playing, path = "a.ogg") => ({ _id: id, name: id, path, playing, pausedTime: null, flags: {} });
+        const lists = (cue, other, otherPath = "a.ogg") => K.dumpOf("Playlist", [
+            { _id: "R9230CUE", name: SITUATIONAL_PLAYLIST, flags: {}, sounds: [sound("R9230CUES", cue)] },
+            { _id: "R9230OTHER", name: "Pause", flags: {}, sounds: [sound("R9230OTHERS", other, otherPath)] }]);
+        const names = diff => diff.map(d => d.path).sort();
+        const table = names(K.dumpDiff(new Map([...settings(av(false, true, false), {}, 1), ...lists(true, false)]),
+            new Map([...settings(av(true, false, false), { fields: { hideDock: false } }, 1), ...lists(false, false)])));
+        const tests = names(K.dumpDiff(new Map([...settings(av(true, false, false), {}, 1), ...lists(false, false)]),
+            new Map([...settings(av(true, false, true), {}, 2), ...lists(false, true, "b.ogg")])));
+        const mapped = typeof K.ownMusicPlaylist === "function"
+            ? [K.ownMusicPlaylist({ _id: "R9230M", name: "Pause" }, { map: { paused: "R9230M" } }), K.ownMusicPlaylist({ _id: "R9230N", name: "Pause" }, { map: { paused: "R9230M" } })]
+            : null;
+        equal(JSON.stringify({ table, tests, mapped }),
+            JSON.stringify({ table: [], tests: ["Playlist.R9230OTHER.sounds.R9230OTHERS.path", "Playlist.R9230OTHER.sounds.R9230OTHERS.playing",
+                "client:core.rtcClientSettings.users.R9230U.muted", `world:${MODULE_ID}.r9230Own`], mapped: [true, false] }),
+            "{table: what differs after the dock's hold and the module's music; tests: after a test's own writes; mapped: [a playlist the map names, one named alike that it does not]}");
+    }],
+    ["R9243 - the push-to-talk key is named whatever Foundry's namer makes of the binding (2.0 line T4, R8273): voice-tile.mjs `pushToTalkKey` hands the namer the binding with no modifiers given as none, answers the key's code when the namer throws or names nothing, and null with nothing bound", async () => {
+        /*
+         * R8273 failed at The Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md, FORGE-09d) with the hook raised by the test
+         * itself, so the line's read of the key differed, not the hook: v14 names the binding through
+         * `ControlsConfig.humanizeBinding`, which the harness lacks, and a namer that threw answered null. A namer that reads
+         * `modifiers` as v13's did (remembered, not read in v14's source: LIVE-E134-03), one that throws and one that names
+         * nothing, over stand-in bindings. Nothing is read of this browser's own bindings. Red at 31d5812: the namer was not
+         * the one handed in, and a binding without modifiers read the bare code.
+         */
+        const V = await import("./voice-tile.mjs");
+        must(typeof V.pushToTalkKey === "function", "voice-tile.mjs has no pushToTalkKey - this would measure nothing");
+        const bound = binding => ({ get: (ns, name) => (ns === "core" && name === "pushToTalk" ? (binding ? [binding] : []) : []) });
+        const v13 = b => [...b.modifiers.map(m => m.toUpperCase()), b.key.replace(/^Key/, "")].join(" + ");
+        const read = [
+            V.pushToTalkKey(bound({ key: "KeyR" }), { humanize: v13 }),
+            V.pushToTalkKey(bound({ key: "KeyR", modifiers: ["Control"] }), { humanize: v13 }),
+            V.pushToTalkKey(bound({ key: "KeyR" }), { humanize: () => { throw new TypeError("Cannot read properties of undefined (reading 'reduce')"); } }),
+            V.pushToTalkKey(bound({ key: "KeyR" }), { humanize: () => "" }),
+            V.pushToTalkKey(bound(null), { humanize: v13 })
+        ];
+        equal(JSON.stringify(read), JSON.stringify(["R", "CONTROL + R", "KeyR", "KeyR", null]),
+            "[a binding without modifiers, one with Control, a namer that throws, one that names nothing, nothing bound]");
+    }],
+    ["R9241 - the handbooks window opens wholly on the screen (2.0 line T4, R111): handbooks.mjs `handbookBox` at 1920x1080 and 2560x1440, centred and moved low, right or off the top, keeps 900 x 760 where they fit and the window's every edge at least 8 px inside the screen; on a small screen it shrinks to the screen less 40 and 60", async () => {
+        /*
+         * R111 at The Forge (Foundry 14.370, 1920x1080; docs/dev/v2/F3-forge-PC-2.md, FORGE-09d): "the handbook window runs
+         * off the bottom of the screen". The box is a pure function of the screen and the place asked, so it is read here at
+         * the owner's two sizes (D2-20) and at 1280x720 with no window drawn. Red at 31d5812: no handbookBox - the window's
+         * place was Foundry's, for a height the glass did not keep (handbooks.mjs's note).
+         */
+        const H = await import("./handbooks.mjs");
+        must(typeof H.handbookBox === "function", "handbooks.mjs has no handbookBox - this would measure nothing");
+        const rows = [];
+        for (const [innerWidth, innerHeight] of [[1920, 1080], [2560, 1440], [1280, 720]]) {
+            for (const [top, left] of [[null, null], [innerHeight - 100, null], [null, innerWidth - 50], [-200, -200]]) {
+                const b = H.handbookBox({ innerWidth, innerHeight, top, left });
+                rows.push([`${innerWidth}x${innerHeight}`, top, left, b.width, b.height,
+                    b.top >= 8 && b.top + b.height <= innerHeight - 8, b.left >= 8 && b.left + b.width <= innerWidth - 8]);
+            }
+        }
+        const wrong = rows.filter(([size, , , width, height, inY, inX]) => !inY || !inX
+            || (size === "1280x720" ? width !== 900 || height !== 660 : width !== 900 || height !== 760));
+        equal(JSON.stringify(wrong), "[]", `[the screens and places whose box is not on the screen less 8 px a side, or not 900 x 760 (900 x 660 at 1280x720)] - read: ${JSON.stringify(rows)}`);
+        equal(JSON.stringify(H.handbookBox({ innerWidth: 1920, innerHeight: 1080 })), JSON.stringify({ width: 900, height: 760, top: 160, left: 510 }),
+            "the box at 1920x1080 with no place asked: centred");
+    }],
+    ["R9242 - the handbooks window keeps the height it is given under both themes (2.0 line T4, R111, R4721, R6602): no stylesheet rule's `height` wins on `.application.drpg-panel.drpg-ui.drpg-handbook`, so its text is the region that scrolls and a jump to a section moves it; the control: a plain panel under Stained Glass still takes the glass's `auto`. Read on the window's own classes (`HANDBOOK_WINDOW_CLASSES`)", async () => {
+        /*
+         * At The Forge (Foundry 14.370, 1920x1080; docs/dev/v2/F3-forge-PC-2.md, FORGE-09d) the window ran past the screen's
+         * foot (R111) and a jump scrolled 0 where 312 was asked (R4721, R6602). Read in the code: the jump (`goToSection`,
+         * `scrollToHeading`) scrolls the text, as it should - the cause is the window's height, which the glass drew `auto`,
+         * so the text never had a height to scroll in (handbooks.mjs's note above `HandbookApp`). Read here as R8910 reads the
+         * messenger's: the suite's cascade (`styleCascade().winner`), the rules as written, not the inline height. Red at
+         * 31d5812: "auto !important" under Stained Glass.
+         */
+        const C = await styleCascade();
+        const H = await import("./handbooks.mjs");
+        must(Array.isArray(H.HANDBOOK_WINDOW_CLASSES), "handbooks.mjs states no HANDBOOK_WINDOW_CLASSES - the window's classes cannot be read");
+        const heightOf = (theme, classes) => {
+            const body = document.createElement("body");
+            body.className = theme;
+            const el = body.appendChild(document.createElement("div"));
+            el.className = `application drpg-ui ${classes === "handbook" ? H.HANDBOOK_WINDOW_CLASSES.join(" ") : "drpg-panel"}`.trim();
+            el.style.height = "760px";
+            const won = C.winner(el, ["height"]);
+            return won ? `${won.value}${won.important ? " !important" : ""}` : null;
+        };
+        const got = {};
+        for (const [theme, key] of [["drpg-theme-stained-glass", "glass"], ["drpg-theme-monokuma-legacy", "legacy"]]) {
+            got[key] = { handbook: heightOf(theme, "handbook"), panel: heightOf(theme, "") };
+        }
+        equal(stableJson({ glass: got.glass.handbook, legacy: got.legacy.handbook, glassPanel: /^auto\b/.test(got.glass.panel ?? "") }),
+            stableJson({ glass: null, legacy: null, glassPanel: true }),
+            `[the rule winning \`height\` on the handbooks window under each theme, and the control] - read: ${stableJson(got)}`);
+    }],
+    ["R9247 - \"already at the maximum Hope\" names its one receiver (2.0 line T4, CALLS-18): call-effects.mjs `refusalBeforePaying` for a Call that grants Hope to a target whose Hope is full says the counted key's one form with the target's name as seen, and despair.mjs `creditHopeFromDespair` asks the same form with the receiver's name; the key is counted in both languages (one/other; Polish one/few/many/other) and no code reads it bare", async () => {
+        /*
+         * CALLS-18 (docs/dev/v2/F1-calls.md; TRIAGE-3): "Their Hope is already at maximum." / "Ich Hope jest już na maksimum."
+         * spoke of one receiver in the plural. The Call's refusal is read on a stand-in target - the world's first student
+         * with its Hope at its maximum, in this page's memory alone (a prototype over the student and its `system`) - so
+         * nothing is written; the Despair credit, whose refusal comes after a write road, is read in its source. Red at
+         * 31d5812: the bare key, "Their Hope is already at maximum."
+         */
+        const E = await import("./call-effects.mjs");
+        const { overflowBlocksHope } = await import("./overflow.mjs");
+        const { nameAsSeen } = await import("./mask-gm.mjs");
+        const real = studentActors()[0];
+        must(real, "no student in the world - this would measure nothing");
+        must(!overflowBlocksHope(), "the Overflow's darkening holds Hope here - the refusal read would be its, not this one");
+        const resources = foundry.utils.deepClone(real.system.toObject?.()?.resources ?? real.system.resources);
+        const max = resources.hope?.max || 6;
+        const target = Object.create(real, { system: { value: Object.create(real.system, { resources: { value: { ...resources, hope: { ...resources.hope, value: max, max } }, enumerable: true } }) } });
+        const said = E.refusalBeforePaying({ grantsHope: true }, { target });
+        const files = {};
+        for (const code of ["en", "pl"]) files[code] = await fetch(`/modules/${MODULE_ID}/lang/${code}.json`).then(r => r.json());
+        const family = code => files[code]?.DRPG?.Despair?.hopeAlreadyFull;
+        const sources = await moduleSources();
+        const despair = fnSource(stripComments(sources.get("despair.mjs") ?? ""), "creditHopeFromDespair");
+        must(despair.length > 200, "creditHopeFromDespair's source was not read");
+        const bare = [...sources].filter(([file]) => !/^tests/.test(file))
+            .filter(([, text]) => /(?:localize|format)\(\s*["']DRPG\.Despair\.hopeAlreadyFull["']/.test(stripComments(text))).map(([file]) => file);
+        equal(JSON.stringify({ said, despair: /plural\("DRPG\.Despair\.hopeAlreadyFull", \{ n: 1, name: actor\.name \}\)/.test(despair),
+            en: Object.keys(family("en") ?? {}).sort(), pl: Object.keys(family("pl") ?? {}).sort(), bare }),
+        JSON.stringify({ said: game.i18n.format("DRPG.Despair.hopeAlreadyFull.one", { name: nameAsSeen(target) }), despair: true,
+            en: ["one", "other"], pl: ["few", "many", "one", "other"], bare: [] }),
+            "{said: the Call's refusal for a full target; despair: the credit asks the one form with the receiver's name; en, pl: the key's forms; bare: files that read the key whole}");
+    }],
+    ["R9250 - the voice queue takes only the newest room (2.0 line T4, VOICE-02): voice-client.mjs `assignmentQueue` - with A applying, B and C come; A ends, then only C is applied, with the room told at its start; B is not reported; a re-apply with no request id while one waits keeps the id waiting; a parked apply reads its id when it starts", async () => {
+        /*
+         * VOICE-02, at The Forge (Foundry 14.370; S5, docs/dev/v2/F3-forge-PC-2.md): A -> B -> C every 2500 ms made 3
+         * connections and 4.7 s without voice; every assignment was its own link of the chain with its own room. The queue
+         * is read with its own chain and an apply that waits on the test (no LiveKit, nothing sent): `told` stands in for
+         * `desired`, `reported` for the report to the primary GM. Red at 31d5812: no assignmentQueue - each assignment
+         * applied in turn (A, B, C), measured as the room list of the chain the module had.
+         */
+        const VC = await import("./voice-client.mjs");
+        must(typeof VC.assignmentQueue === "function", "voice-client.mjs has no assignmentQueue - every assignment is applied in turn (A, B, C)");
+        let chain = Promise.resolve();
+        const chainOf = fn => (chain = chain.then(fn));
+        let told = null, release = null, parkedId = null;
+        const applied = [], reported = [];
+        const assign = VC.assignmentQueue(async slot => {
+            const room = told, id = slot.requestId ?? (slot.parked ? parkedId : null);
+            applied.push(room);
+            if (room === "A") await new Promise(resolve => { release = resolve; });
+            reported.push([room, id]);
+            return "applied";
+        }, { chainOf });
+        told = "A"; assign({ requestId: "rA" });
+        await until(() => release !== null, 1000);
+        told = "B"; assign({ requestId: "rB" });
+        told = "C"; assign({ requestId: "rC" });
+        assign();               // the drift's re-apply while C waits: no id of its own
+        release();
+        await chain;
+        const first = { applied: [...applied], reported: [...reported] };
+        applied.length = 0; reported.length = 0;
+        parkedId = "rEarly";
+        told = "D"; const parked = assign({ parked: true });
+        parkedId = "rLate";
+        await parked;
+        equal(JSON.stringify({ first, parked: { applied, reported } }),
+            JSON.stringify({ first: { applied: ["A", "C"], reported: [["A", "rA"], ["C", "rC"]] }, parked: { applied: ["D"], reported: [["D", "rLate"]] } }),
+            "{first: [rooms applied, [room, request id] reported] for A applying while B, C and a re-apply came; parked: a parked apply's room and the id it read at its start}");
+    }],
+    ["R9226 - the voice tile says the game server is lost while it is, and nothing is written or sent (2.0 line T4, FORGE-04): voice-tile.mjs `watchServerConnection` on a stand-in socket - `disconnect` draws `DRPG.Voice.serverLost` on the tile (its `data-drpg-server-lost` and line), `connect` takes it off; with no tile drawn one warning a loss, again after a reconnect; nothing goes out on the socket and no setting is written", async () => {
+        /*
+         * FORGE-04 at The Forge (Foundry 14.370; docs/dev/v2/F3-forge-PC-2.md): about 6.5 s without the network Foundry reloads
+         * the page, and the module said nothing. A stand-in socket (`on`, `emit` counted) and a stand-in tile in no document;
+         * `game.settings.set` stood in to count writes, put back after. Red at 31d5812: no watchServerConnection - the tile
+         * unchanged on a disconnect.
+         */
+        const VT = await import("./voice-tile.mjs");
+        must(typeof VT.watchServerConnection === "function", "voice-tile.mjs has no watchServerConnection - a disconnect changes nothing on the tile");
+        const socket = () => {
+            const on = new Map(); let sent = 0;
+            return { on: (event, fn) => on.set(event, [...(on.get(event) ?? []), fn]), emit: () => { sent++; }, fire: event => (on.get(event) ?? []).forEach(fn => fn()), sent: () => sent };
+        };
+        const tile = document.createElement("div");
+        const state = () => [tile.dataset.drpgServerLost ?? null, tile.querySelector(".drpg-voice-server-lost")?.textContent ?? null];
+        const words = game.i18n.localize("DRPG.Voice.serverLost");
+        const writes = [];
+        const back = standIn(game.settings, "set", async (...args) => { writes.push(args.slice(0, 2).join(".")); });
+        const read = {};
+        try {
+            const a = socket(), warned = [];
+            VT.watchServerConnection(a, { tile: () => tile, warn: text => warned.push(text) });
+            read.before = state();
+            a.fire("disconnect");
+            read.lost = state();
+            a.fire("connect");
+            read.back = state();
+            const b = socket(), told = [];
+            VT.watchServerConnection(b, { tile: () => null, warn: text => told.push(text) });
+            b.fire("disconnect"); b.fire("disconnect");
+            const once = told.length;
+            b.fire("connect"); b.fire("disconnect");
+            read.noTile = [once, told.length, told[0] === words];
+            read.sent = a.sent() + b.sent();
+            b.fire("connect");
+        } finally {
+            back();
+        }
+        read.writes = writes;
+        equal(JSON.stringify(read), JSON.stringify({ before: [null, null], lost: ["true", words], back: [null, null], noTile: [1, 2, true], sent: 0, writes: [] }),
+            "{the tile before, after a disconnect, after a connect; with no tile: warnings after two disconnects, after a reconnect and a third, the words; packets sent; settings written}");
+    }],
+    ["R9227 - a gather's pan stands down on a board whose view is not on the page, and the gather's own write pans nobody (2.0 line T4, FORGE-06): call-world.mjs `panToGathered` on a stand-in board pans to this user's token when the view is on the page, the board has no app or its app names no view (the harness's), and not, with no throw, when the view is off the page; `fallbackGather` writes with `pan: false`", async () => {
+        /*
+         * FORGE-06 at The Forge (Foundry 14.370; S2, docs/dev/v2/F3-forge-PC-2.md): "Cannot read properties of null (reading
+         * 'clientWidth') at DepthSortPlaceable.panCanvas" on P1 at a body's announcement - core v14's `Token#panCanvas` under
+         * isometric-perspective's token class, called by core's _onUpdate on the client that controls a moved token unless
+         * the write says `pan: false` (call-world.mjs's note above `panToGathered`, what was read and what was not). Stand-ins:
+         * the board and the user's own student, through `panToGathered`'s second argument; nothing of this page's canvas is
+         * read or panned. Red at 31d5812: `panToGathered` took no board, panned this page's canvas (and returned null here:
+         * a GM has no student), and the direct placement wrote no `pan: false`.
+         */
+        const W = await import("./call-world.mjs");
+        must(typeof W.panToGathered === "function", "call-world.mjs has no panToGathered - this would measure nothing");
+        const mine = { id: "R9227A" };
+        const token = { id: "R9227T", actor: { id: "R9227A" }, center: { x: 10, y: 20 } };
+        const board = app => {
+            const pans = [];
+            return { pans, b: { ready: true, scene: { id: "R9227S" }, tokens: { get: id => (id === token.id ? token : null) }, app, animatePan: async to => { pans.push(to); } } };
+        };
+        const onPage = document.createElement("canvas");
+        document.body.append(onPage);
+        const read = {};
+        try {
+            for (const [key, app] of [["onPage", { canvas: onPage }], ["oldView", { view: onPage }], ["noApp", undefined], ["offPage", { canvas: document.createElement("canvas") }], ["noView", {}]]) {
+                const { pans, b } = board(app);
+                let threw = null, answer;
+                try { answer = await W.panToGathered({ scene: "R9227S", tokenIds: [token.id] }, { board: b, mine }); } catch (err) { threw = err.message; }
+                read[key] = [answer ?? null, pans.length, threw];
+            }
+        } finally {
+            onPage.remove();
+        }
+        const src = stripComments((await moduleSources()).get("call-world.mjs") ?? "");
+        const fallback = fnSource(src, "fallbackGather");
+        must(fallback.length > 200, "fallbackGather's source was not read");
+        read.fallbackPanFalse = /updateEmbeddedDocuments\("Token",[\s\S]*?pan:\s*false[\s\S]*?\}\);/.test(fallback);
+        equal(JSON.stringify(read), JSON.stringify({ onPage: ["R9227T", 1, null], oldView: ["R9227T", 1, null], noApp: ["R9227T", 1, null],
+            // An app that names no view pans as before (the harness's board; scenario 65 B1b, U0).
+            offPage: [null, 0, null], noView: ["R9227T", 1, null], fallbackPanFalse: true }),
+            "{each board: [the answer, pans asked, what threw]: view on the page (PIXI 8's canvas, PIXI 7's view), no app, view off the page, an app with no view; the direct placement's pan: false}");
+    }],
+    ["R9229 - the GM's messenger list shows each row's whole preview (2.0 line T4, FORGE-07): messenger-gm.mjs `navRow` puts the preview, escaped, as the second line of the row's one tooltip (the Timeline's and a player's), and the preview's winning rules are two lines clamped, wrapping, with no ellipsis, under both themes", async () => {
+        /*
+         * FORGE-07 at The Forge (Foundry 14.370; S7, docs/dev/v2/F3-forge-PC-2.md): the Timeline row's preview held 308 px of
+         * text in 179 px at 1920x1080, an ellipsis S7 counts as an overflow. On a GM's page with a player in the world the
+         * window is opened as R1066 opens it and closed after; the rules are read with the suite's cascade on a stand-in row
+         * under each theme (`styleCascade().winner`, the sheets as written). Red at 31d5812: the tooltip held the row's tip
+         * alone, and base.css's `nowrap` and `ellipsis` won.
+         */
+        must(game.user.isGM, "the GM's window is a GM's");
+        needs(world.atLeast("playerAccounts", 1));
+        const A = await import("./messenger-app.mjs");
+        must(!A.gmMessengerWindow(), "the GM's messenger window is open - close it: this test opens its own");
+        const putPositionsBack = holdMessengerPositions();
+        let rows = [];
+        try {
+            A.openMessenger();
+            await until(() => A.gmMessengerWindow()?.element?.querySelector(".drpg-messenger-gm-nav-row"), 3000);
+            const root = A.gmMessengerWindow()?.element;
+            rows = [...(root?.querySelectorAll(".drpg-messenger-gm-nav-row") ?? [])].map(row => {
+                const preview = row.querySelector(".drpg-messenger-roster-preview")?.textContent ?? "";
+                const tip = row.dataset.tooltip ?? "";
+                return [row.dataset.drpgView === "console" ? "console" : "player", Boolean(preview) && tip.endsWith(`<br>${foundry.utils.escapeHTML(preview)}`) && tip.split("<br>").length === 2];
+            });
+        } finally {
+            await A.gmMessengerWindow()?.close();
+            putPositionsBack();
+        }
+        must(rows.length >= 2, `the window drew ${rows.length} row(s) - the Timeline's and a player's are read`);
+        const C = await styleCascade();
+        const won = theme => {
+            const body = document.createElement("body");
+            body.className = theme;
+            body.innerHTML = `<div class="application drpg-panel drpg-messenger drpg-messenger-gm"><nav class="drpg-messenger-gm-nav"><button class="drpg-messenger-gm-nav-row"><span class="drpg-messenger-roster-text"><span class="drpg-messenger-roster-preview">R9229</span></span></button></nav></div>`;
+            const el = body.querySelector(".drpg-messenger-roster-preview");
+            return Object.fromEntries(["white-space", "-webkit-line-clamp", "text-overflow", "display"].map(p => [p, C.winner(el, [p])?.value ?? null]));
+        };
+        const themes = { glass: won("drpg-theme-stained-glass"), legacy: won("drpg-theme-monokuma-legacy") };
+        const want = { "white-space": "normal", "-webkit-line-clamp": "2", "text-overflow": "clip", display: "-webkit-box" };
+        equal(JSON.stringify({ rows: [...new Set(rows.map(([kind, holds]) => `${kind}:${holds}`))].sort(), themes }),
+            JSON.stringify({ rows: ["console:true", "player:true"], themes: { glass: want, legacy: want } }),
+            "{rows: each kind of row, whether its tooltip's second and last line is its whole preview, escaped; themes: the preview's winning rules under each}");
+    }],
+    ["R9252 - the Students window's Microphone cell (2.0 line T4, VOICE-04): gm-students.mjs `micCellHtml` draws Block or Unblock for the row's player account as Foundry answers its microphone, `aria-pressed` its block, greyed with the module's own reason where voice-tile.mjs `micCellState` says the module holds it, there is no voice client or no microphone permission, and nothing for a row no player plays; `wireMicCells` hands a press to `toggleBlock` with that user and draws the cell again on the user's change", async () => {
+        /*
+         * VOICE-04 (docs/dev/v2/F1-infra.md): a GM could block or unblock a microphone only from the voice tile's list, which
+         * holds only the GM's own channel. Every reading here is stand-ins handed to the two functions: the users, the
+         * voice settings and client, the module's hold, the permissions, and the press's road (`toggle`); a window of the
+         * test's own, in no document but its own div, wired and then taken off the page so its hook stands down. Nothing is
+         * written. Red at 31d5812: gm-students.mjs had no micCellHtml.
+         */
+        const S = await import("./gm-students.mjs");
+        const VT = await import("./voice-tile.mjs");
+        must(typeof S.micCellHtml === "function" && typeof S.wireMicCells === "function" && typeof VT.micCellState === "function",
+            "no micCellHtml, wireMicCells or micCellState - the Students window has no microphone cell");
+        const player = { id: "R9252P", name: "R9252 Aiko", isGM: false, character: { id: "R9252A" } };
+        const users = { find: fn => [player].find(fn), get: id => (id === player.id ? player : null) };
+        let blocked = false, held = null;
+        const settings = { getUser: id => (id === player.id ? { canBroadcastAudio: !blocked } : null) };
+        const perms = { BROADCAST_AUDIO: "BROADCAST_AUDIO" };
+        const state = user => VT.micCellState(user, { client: {}, settings, holds: () => held, perms });
+        const cell = id => {
+            const box = document.createElement("div");
+            box.innerHTML = S.micCellHtml(id, { state, users });
+            const b = box.querySelector("button");
+            return b ? [b.textContent, b.getAttribute("aria-pressed"), b.disabled, b.dataset.tooltip] : null;
+        };
+        const L = key => game.i18n.localize(key);
+        const read = { open: cell("R9252A"), noPlayer: cell("R9252X") };
+        blocked = true; read.blocked = cell("R9252A");
+        held = { held: true, reason: "masked" }; read.held = cell("R9252A");
+        held = null;
+        read.noVoice = VT.micCellState(player, { client: null, settings, holds: () => null, perms })?.reason === L("DRPG.Voice.micNoVoice");
+        read.noPerm = VT.micCellState(player, { client: {}, settings, holds: () => null, perms: {} })?.reason === L("DRPG.Voice.list.gmNoBlock");
+        read.gm = VT.micCellState({ id: "R9252G", isGM: true }, { client: {}, settings, holds: () => null, perms });
+        // The wiring: a press, then the user's change drawn in place.
+        const page = document.createElement("div");
+        page.innerHTML = `<table><tr data-actor="R9252A"><td>${S.micCellHtml("R9252A", { state, users })}</td></tr></table>`;
+        document.body.append(page);
+        const pressed = [];
+        try {
+            S.wireMicCells({ element: page }, { toggle: user => { pressed.push(user.id); blocked = !blocked; }, state, users });
+            page.querySelector("[data-drpg-mic]").click();
+            await until(() => page.querySelector("[data-drpg-mic]")?.textContent === L("DRPG.Voice.micBlock"), 1000);
+            read.press = [pressed, page.querySelector("[data-drpg-mic]")?.textContent];
+            blocked = true;
+            Hooks.callAll("updateUser", player, {}, {}, game.user.id);
+            read.followed = page.querySelector("[data-drpg-mic]")?.textContent;
+        } finally {
+            page.remove();
+            Hooks.callAll("updateUser", player, {}, {}, game.user.id);
+        }
+        const block = game.i18n.format("DRPG.Voice.list.gmBlock", { name: player.name }), unblock = game.i18n.format("DRPG.Voice.list.gmUnblock", { name: player.name });
+        equal(JSON.stringify(read), JSON.stringify({
+            open: [L("DRPG.Voice.micBlock"), "false", false, block], noPlayer: null,
+            blocked: [L("DRPG.Voice.micUnblock"), "true", false, unblock],
+            held: [L("DRPG.Voice.micUnblock"), "true", true, L("DRPG.Voice.list.gmHeld")],
+            noVoice: true, noPerm: true, gm: null,
+            press: [["R9252P"], L("DRPG.Voice.micBlock")], followed: L("DRPG.Voice.micUnblock")
+        }), "{each cell: [its word, aria-pressed, greyed, its tooltip]: open, a row no player plays, blocked, held by the module; the reasons for no voice and no permission; a GM's; a press: [users toggled, the word after]; the word after the user's change}");
+    }],
+    ["R9253 - a trial's block left behind is lifted from the Students window, wherever the player stands (2.0 line T4, VOICE-04): `DRPG.Voice.trialMuteLeft` sends the GM to the Students window, in both languages, and no longer to \"Who you hear\" and the GM's channel; voice-tile.mjs `toggleBlock` lifts a player's own block with no word of the GM's channel or the player's room", async () => {
+        /*
+         * VOICE-04: voice.mjs `restoreTrialBlock`, in a Foundry with no deletion marker, leaves the trial's block and whispers
+         * `trialMuteLeft` to the GMs, which told them to unblock it in the list of the people they hear - so only for a
+         * player in their own voice channel. `toggleBlock` asks nothing of a channel: here a player account of the world is
+         * handed to it with Foundry's answers stood in (their microphone blocked by a key of their own, nothing held), and its
+         * `update` stood in to read what would be written; nothing is. Red at 31d5812: the old words.
+         */
+        needs(world.atLeast("playerAccounts", 1));
+        must(game.user.isGM, "toggleBlock is a GM's");
+        const VT = await import("./voice-tile.mjs");
+        const files = {};
+        for (const code of ["en", "pl"]) files[code] = await fetch(`/modules/${MODULE_ID}/lang/${code}.json`).then(r => r.json());
+        const words = code => String(files[code]?.DRPG?.Voice?.trialMuteLeft ?? "");
+        const player = game.users.find(u => !u.isGM);
+        const wrote = [];
+        const back = standIn(player, "update", async change => { wrote.push(change); return player; });
+        let did;
+        try {
+            did = await VT.toggleBlock(player, { holds: () => null, settings: { getUser: () => ({ canBroadcastAudio: false }) },
+                notify: () => {}, perms: { BROADCAST_AUDIO: "BROADCAST_AUDIO" }, ownKey: () => true });
+        } finally {
+            back();
+        }
+        const { forcedDeletion } = await import("./utils.mjs");
+        const lifted = wrote.length === 1 && Object.keys(wrote[0]).join() === "permissions.BROADCAST_AUDIO"
+            && (forcedDeletion() ? wrote[0]["permissions.BROADCAST_AUDIO"] !== false && wrote[0]["permissions.BROADCAST_AUDIO"] !== true : wrote[0]["permissions.BROADCAST_AUDIO"] === true);
+        equal(JSON.stringify({ en: [/Students/.test(words("en")), /Who you hear|voice channel/.test(words("en"))], pl: [/Uczniowie/.test(words("pl")), /Kogo słyszysz|kanale/.test(words("pl"))], did, lifted }),
+            JSON.stringify({ en: [true, false], pl: [true, false], did: true, lifted: true }),
+            "{en, pl: [the words name the Students window, the words still name the list or the channel]; did: toggleBlock wrote; lifted: what it wrote takes the player's own block off}");
+    }],
+    ["R9251 - Diagnostics turns the voice rooms off and on (2.0 line T4, VOICE-03): repair-window.mjs names the tile by what a press will do - Everybody in one voice room while the rooms are on, Turn the voice rooms on while they are off - asks before it turns them off, Cancel writing nothing, writes `voiceEnabled` at once when it turns them on, and refuses with its reason a GM who may not write the settings or a world with no LiveKit; gm-panel.mjs draws the tile in Diagnostics after The case, the line's tiles together at the end, under the setting's state", async () => {
+        /*
+         * VOICE-03 (docs/dev/v2/F1-infra.md): "Voice in each room" stood in the Game settings window alone, and the GM
+         * handbook's "When voice goes wrong" did not name it. Every reading here is the functions' with stand-ins handed
+         * through their parameters - the setting's state (`on`), its write (`set`), the question (`ask`), the notice
+         * (`notify`) and the refusal; nothing is written and no window is drawn. The tile is read off `buildSections`, the
+         * panel's markup alone. Red at 31d5812: there was no repair-window.mjs.
+         */
+        const R = await import("./repair-window.mjs").catch(() => null);
+        must(R && typeof R.toggleVoiceRooms === "function" && typeof R.voiceRoomsRefusal === "function" && typeof R.voiceRoomsLabelKey === "function",
+            "no repair-window.mjs with toggleVoiceRooms, voiceRoomsRefusal and voiceRoomsLabelKey - Diagnostics has no voice rooms tile");
+        const L = key => game.i18n.localize(key);
+        const press = async (on, answer, refusal = () => null) => {
+            const asked = [], wrote = [], told = [];
+            const did = await R.toggleVoiceRooms({ on, refusal, set: async value => { wrote.push(value); },
+                ask: async (title, body, yes, tip) => { asked.push([title, yes, Boolean(body), Boolean(tip)]); return answer; },
+                notify: text => told.push(text) });
+            return { did, asked, wrote, told };
+        };
+        const read = {
+            labels: [L(R.voiceRoomsLabelKey(true)), L(R.voiceRoomsLabelKey(false))],
+            off: await press(true, true),
+            cancel: await press(true, false),
+            on: await press(false, false),
+            refused: await press(true, true, () => "R9251 no"),
+            reasons: [R.voiceRoomsRefusal({ mayModify: () => false, liveKit: () => true }), R.voiceRoomsRefusal({ mayModify: () => true, liveKit: () => false }),
+                R.voiceRoomsRefusal({ mayModify: () => true, liveKit: () => true })]
+        };
+        // The tile as the panel draws it, under the world's own setting.
+        const P = await import("./gm-panel.mjs");
+        const box = document.createElement("div");
+        box.innerHTML = P.buildSections();
+        const fixes = [...box.querySelectorAll('details[data-drpg-key="fixes"] [data-drpg-run]')].map(b => b.dataset.drpgRun);
+        const tile = box.querySelector('[data-drpg-run="voiceRooms"]');
+        const base = fixes.indexOf("caseWindow");
+        must(base >= 0, "Diagnostics has no The case tile - the line's tiles stand after it, so this would measure nothing");
+        read.tile = [fixes[base + 1] ?? null, tile?.querySelector("span")?.textContent === L(R.voiceRoomsLabelKey(R.voiceRoomsOn())),
+            tile?.disabled === (R.voiceRoomsRefusal() !== null)];
+        const asked = [L("DRPG.Repair.voiceRoomsOff"), L("DRPG.Repair.voiceRoomsOffYes"), true, true];
+        equal(JSON.stringify(read), JSON.stringify({
+            labels: [L("DRPG.Repair.voiceRoomsOff"), L("DRPG.Repair.voiceRoomsOn")],
+            off: { did: true, asked: [asked], wrote: [false], told: [L("DRPG.Repair.voiceRoomsOffDone")] },
+            cancel: { did: false, asked: [asked], wrote: [], told: [] },
+            on: { did: true, asked: [], wrote: [true], told: [L("DRPG.Repair.voiceRoomsOnDone")] },
+            refused: { did: null, asked: [], wrote: [], told: [] },
+            reasons: [L("DRPG.SettingsWindow.mayNot"), L("DRPG.Repair.voiceRoomsNoLiveKit"), null],
+            tile: ["voiceRooms", true, true]
+        }), "{labels: [rooms on, rooms off]; each press: [answered, asked [title, yes, a body, a tip], wrote, told] - off and Yes, off and Cancel, on, refused; reasons: [no settings right, no LiveKit, neither]; tile: [the tile after the base's last (The case), its words by the state, greyed as the refusal says]}");
+    }],
+    ["R9248 - a repair runs its console function only on Yes (2.0 line T4, PANEL-01): repair-window.mjs `runRepair` asks first for every row of `REPAIRS`, a Cancel and a closed question calling nothing, a Yes calling the row's `game.drpg` function once with its arguments - the pick of a row that picks, `{ drop: true }` for the dropped end, `{ force: true }` for the migration - and telling the GM what it answered; `repairState` greys a primary's row off the primary and a pick with nothing to pick, with the reason; the window's table hands a press its row and its pick, and a greyed button hands nothing", async () => {
+        /*
+         * PANEL-01 (docs/dev/v2/F1-infra.md). Every reading is the functions' with stand-ins through their parameters: the
+         * console (`api`, a recorder per function the rows name), the question (`ask`) and the notice (`notify`); the table
+         * is drawn into a div of the test's own and pressed there. Nothing is written and no console function runs. Red at
+         * 31d5812: there was no repair-window.mjs.
+         */
+        const R = await import("./repair-window.mjs").catch(() => null);
+        must(R && Array.isArray(R.REPAIRS) && typeof R.runRepair === "function" && typeof R.repairState === "function"
+            && typeof R.repairsHtml === "function" && typeof R.wireRepairs === "function",
+            "repair-window.mjs has no REPAIRS, runRepair, repairState, repairsHtml or wireRepairs - Diagnostics has no repairs");
+        const L = key => game.i18n.localize(key);
+        const calls = [];
+        const answers = { clearBodyDiscovery: {}, finishChapterEnd: null, clearPendingObserves: 3, unhide: true, resetTokens: true,
+            repaintFog: true, refreshMusic: undefined, gmStoreReclaim: { added: ["a"], taken: [], conflicts: ["c", "d"] },
+            migrate: { changed: 2, failed: [] }, resetAllActions: [{}, {}] };
+        const api = Object.fromEntries(Object.keys(answers).map(name => [name, async (...args) => { calls.push([name, JSON.parse(JSON.stringify(args))]); return answers[name]; }]));
+        const picks = { unhide: "R9248A", reclaim: "bullets" };
+        const choices = { unhide: [{ value: "R9248A", label: "R9248 Aiko" }], reclaim: [{ value: "bullets", label: "bullets" }] };
+        const press = async (key, answer) => {
+            calls.length = 0;
+            const told = [], asked = [];
+            const did = await R.runRepair(key, { api, pick: picks[key] ?? null, choices: choices[key] ?? null,
+                ask: async (title, body, yes, tip) => { asked.push(title === L(`DRPG.Repair.${key}.button`) && yes === title && tip === L(`DRPG.Repair.${key}.does`)); return answer; },
+                notify: text => told.push(text) });
+            return { did: did?.ran ?? did, asked, calls: [...calls], told };
+        };
+        const read = { keys: R.REPAIRS.map(r => r.key), rows: {} };
+        for (const row of R.REPAIRS) {
+            read.rows[row.key] = { cancel: await press(row.key, false), closed: await press(row.key, null), yes: await press(row.key, true) };
+        }
+        read.noPick = await R.runRepair("unhide", { api, ask: async () => true, notify: () => {} });
+        read.states = {
+            music: R.repairState(R.REPAIRS.find(r => r.key === "music"), { primary: false, primaryName: "R9248 Kenji" }).refusal,
+            musicHere: R.repairState(R.REPAIRS.find(r => r.key === "music"), { primary: true }).refusal,
+            noneHidden: R.repairState(R.REPAIRS.find(r => r.key === "unhide"), { primary: true, hidden: [] }).refusal,
+            hidden: R.repairState(R.REPAIRS.find(r => r.key === "unhide"), { primary: true, hidden: [{ actorId: "R9248A", name: "R9248 Aiko" }] }),
+            noStore: R.repairState(R.REPAIRS.find(r => r.key === "reclaim"), { primary: true, stores: [] }).refusal
+        };
+        // The window's table, pressed.
+        const states = new Map([["music", { refusal: "R9248 no", choices: null }], ["unhide", { refusal: null, choices: [{ value: "R9248A", label: "R9248 Aiko" }, { value: "R9248B", label: "R9248 Ben" }] }]]);
+        const box = document.createElement("div");
+        box.innerHTML = R.repairsHtml(states);
+        const pressed = [];
+        R.wireRepairs(box, { press: async (key, pick) => { pressed.push([key, pick]); } });
+        box.querySelector('[data-drpg-repair="fog"]').click();
+        box.querySelector('[data-drpg-repair-pick="unhide"]').value = "R9248B";
+        box.querySelector('[data-drpg-repair="unhide"]').click();
+        box.querySelector('[data-drpg-repair="music"]').click();
+        await settle();
+        read.table = { buttons: [...box.querySelectorAll("[data-drpg-repair]")].map(b => b.dataset.drpgRepair),
+            greyed: [...box.querySelectorAll("[data-drpg-repair]:disabled")].map(b => [b.dataset.drpgRepair, b.title]),
+            warned: Boolean(box.querySelector('[data-drpg-repair="actions"]')?.closest("tr")?.textContent.includes(L("DRPG.Repair.actions.warn"))), pressed };
+        const nothing = { did: false, asked: [true], calls: [], told: [] };
+        const yes = (call, args, told) => ({ did: true, asked: [true], calls: [[call, args]], told });
+        const F = (key, data) => game.i18n.format(key, data);
+        const { plural } = await import("./utils.mjs");
+        const want = {
+            body: yes("clearBodyDiscovery", [], [L("DRPG.Repair.body.done")]),
+            chapterFinish: yes("finishChapterEnd", [], []),
+            chapterDrop: yes("finishChapterEnd", [{ drop: true }], []),
+            observes: yes("clearPendingObserves", [], [plural("DRPG.Repair.observes.done", { n: 3 })]),
+            unhide: yes("unhide", ["R9248A"], [F("DRPG.Repair.unhide.done", { name: "R9248 Aiko" })]),
+            tokens: yes("resetTokens", [], []),
+            fog: yes("repaintFog", [], [L("DRPG.Repair.fog.done")]),
+            music: yes("refreshMusic", [], [L("DRPG.Repair.music.done")]),
+            reclaim: yes("gmStoreReclaim", ["bullets"], [F("DRPG.Repair.reclaim.done", { store: "bullets", added: 1, count: 0, kept: 2 })]),
+            migrate: yes("migrate", [{ force: true }], [F("DRPG.Repair.migrate.done", { count: 2, cut: 0 })]),
+            actions: yes("resetAllActions", [], [plural("DRPG.Repair.actions.done", { n: 2 })])
+        };
+        equal(JSON.stringify(read), JSON.stringify({
+            keys: Object.keys(want),
+            rows: Object.fromEntries(Object.entries(want).map(([key, y]) => [key, { cancel: nothing, closed: nothing, yes: y }])),
+            noPick: null,
+            states: { music: F("DRPG.Repair.primaryOnly", { name: "R9248 Kenji" }), musicHere: null, noneHidden: L("DRPG.Repair.unhide.noneHidden"),
+                hidden: { refusal: null, choices: [{ value: "R9248A", label: "R9248 Aiko" }] }, noStore: L("DRPG.Repair.reclaim.noneChanged") },
+            table: { buttons: Object.keys(want), greyed: [["music", "R9248 no"]], warned: true, pressed: [["fog", null], ["unhide", "R9248B"]] }
+        }), "{keys: the rows in order; rows: each row's [Cancel, closed, Yes]: [answered, asked as its button with its effect, the console calls with their arguments, told]; noPick: a picking row with no pick; states: a primary's row off and on the primary, no one hidden, one hidden, no store changed; table: [its buttons, the greyed ones with their reason, the actions' warning drawn, what three presses handed on]}");
+    }],
+    ["R9249 - every repair is a console function, and Repairs is Diagnostics' last tile (2.0 line T4, PANEL-01): each row of repair-window.mjs `REPAIRS` names a function `game.drpg` holds (the object as it stands, not its source); gm-panel.mjs draws the tile `repairs`, Repairs in both languages, last in Diagnostics", async () => {
+        /* PANEL-01: the window adds no logic, so each of its rows must be a road the console already had. Read off the
+           API object and the panel's markup (`buildSections`); nothing is called or written. Red at 31d5812: no repair-window.mjs. */
+        const R = await import("./repair-window.mjs").catch(() => null);
+        must(R && Array.isArray(R.REPAIRS) && R.REPAIRS.length, "repair-window.mjs has no REPAIRS - this would measure nothing");
+        const files = {};
+        for (const code of ["en", "pl"]) files[code] = await fetch(`/modules/${MODULE_ID}/lang/${code}.json`).then(r => r.json());
+        const P = await import("./gm-panel.mjs");
+        const box = document.createElement("div");
+        box.innerHTML = P.buildSections();
+        const fixes = [...box.querySelectorAll('details[data-drpg-key="fixes"] [data-drpg-run]')].map(b => b.dataset.drpgRun);
+        equal(JSON.stringify({ missing: R.REPAIRS.filter(r => typeof game.drpg?.[r.call] !== "function").map(r => r.call),
+            last: fixes.at(-1), words: [files.en?.DRPG?.Repair?.tile, files.pl?.DRPG?.Repair?.tile],
+            label: box.querySelector('[data-drpg-run="repairs"] span')?.textContent ?? null }),
+        JSON.stringify({ missing: [], last: "repairs", words: ["Repairs", "Naprawy"], label: game.i18n.localize("DRPG.Repair.tile") }),
+        "{missing: the rows' functions game.drpg does not hold; last: Diagnostics' last tile; words: the tile's [en, pl]; label: the drawn tile's words}");
+    }],
+    ["R9223 - the host's refusal of the case's copy is told once and stops the tries (2.0 line T4, FORGE-01): case-copy.mjs `writeServerCopy`, on The Forge with an upload refused in the Forge's words, answers \"host\" both times, warns once with `DRPG.Case.copy.refused.host` that stays and logs one warning and no error, and `scheduleCopy` plans nothing after; the same refusal off The Forge, and any other error, is \"failed\" and an error as before; `hostRefusal` takes a 401 or 403 on The Forge alone", async () => {
+        /*
+         * FORGE-01 (docs/dev/v2/F3-forge-S0.md): on The Forge every write ended in `error` and nothing was said. The
+         * FilePicker, The Forge, the stores' hydration, the files' privacy and the screen's warning are stood in through
+         * case-copy.mjs `SEAL_DEPS` (as scenario 34 does); the picker lists an empty folder and refuses the upload, so
+         * nothing is read into the stores and nothing is written. The console's lines are counted in this browser's
+         * failure log (utils.mjs `sessionFailures`). This session's refusal, and a write a failure scheduled, are forgotten after (`forgetCopySession`): cancelled, never written.
+         * Red at 31d5812: "failed" and an error at each write.
+         */
+        must(game.user.isGM, "the case's copy is a GM's");
+        const C = await import("./case-copy.mjs");
+        const { sessionFailures } = await import("./utils.mjs");
+        must(typeof C.hostRefusal === "function" && typeof C.forgetCopySession === "function", "case-copy.mjs has no hostRefusal or forgetCopySession - the host's refusal is not told apart");
+        // A write the module scheduled itself (its read at load, a store's change) is let run its course first: never cancelled.
+        await until(() => !C.copyState().pending, 65000);
+        must(!C.copyState().pending, "a write of the case's copy still waits on this browser after a minute - the test would cancel it");
+        const lastWas = C.copyState().last;
+        const FORGE = "Access Unauthorized. Please enter your API key or sign in to The Forge.";
+        const lines = () => {
+            const rows = sessionFailures().filter(r => /server copy/.test(r.message));
+            return { warn: rows.filter(r => r.level === "warn").reduce((n, r) => n + r.count, 0), error: rows.filter(r => r.level === "error").reduce((n, r) => n + r.count, 0) };
+        };
+        const run = async ({ forge, fail }) => {
+            const told = [];
+            const was = lines();
+            const deps = { ...C.SEAL_DEPS };
+            Object.assign(C.SEAL_DEPS, { hydrated: () => true, forge: () => forge, files: () => null, notify: (text, options) => told.push([text, Boolean(options?.permanent)]),
+                picker: () => ({ browse: async () => ({ files: [] }), createDirectory: async () => {}, upload: async () => { throw fail; } }) });
+            let answers, scheduled, pending;
+            try {
+                answers = [await C.writeServerCopy({ explicit: true }), await C.writeServerCopy({ explicit: true })];
+                scheduled = C.scheduleCopy();
+                pending = C.copyState().pending;
+            } finally {
+                // The write a failure scheduled is cancelled, never flushed against the module's own picker.
+                C.forgetCopySession({ last: lastWas });
+                Object.assign(C.SEAL_DEPS, deps);
+            }
+            const now = lines();
+            return { answers, told, scheduled, pending, warn: now.warn - was.warn, error: now.error - was.error };
+        };
+        const read = {
+            forge: await run({ forge: true, fail: new Error(FORGE) }),
+            offForge: await run({ forge: false, fail: new Error(FORGE) }),
+            other: await run({ forge: true, fail: new Error("R9223 disk full") }),
+            statuses: [C.hostRefusal({ status: 403 }, { forge: true }), C.hostRefusal({ statusCode: 401 }, { forge: true }), C.hostRefusal({ status: 403 }, { forge: false }),
+                C.hostRefusal({ status: 500 }, { forge: true }), C.hostRefusal(new Error("sign in to The Forge"), { forge: true })]
+        };
+        const host = game.i18n.localize("DRPG.Case.copy.refused.host");
+        equal(JSON.stringify(read), JSON.stringify({
+            forge: { answers: ["host", "host"], told: [[host, true]], scheduled: false, pending: false, warn: 1, error: 0 },
+            offForge: { answers: ["failed", "failed"], told: [], scheduled: true, pending: true, warn: 0, error: 2 },
+            other: { answers: ["failed", "failed"], told: [], scheduled: true, pending: true, warn: 0, error: 2 },
+            statuses: [true, true, false, false, true]
+        }), "{forge, offForge, other: [what two writes answered, the warnings told [text, it stays], a write scheduled after, one waiting, console warnings, console errors]; statuses: hostRefusal of a 403, a 401, a 403 off The Forge, a 500, the Forge's words}");
+    }],
+    ["R9224 - an empty planner on a GM's browser alone gets a card that stays, with The case a press away (2.0 line T4, FORGE-01): case-copy.mjs `copyAtLoad`, with the planner empty in a world whose case was recorded and no other GM online, raises the card \"empty\" when the folder held no copy and when it could not be listed, and none with another GM online, with the planner holding something or in a world never recorded; `caseCardBody`'s one button runs what it is handed; at a new session `offerFileAtSession` raises the card \"file\" on the primary while the copy is impossible, once a session", async () => {
+        /*
+         * FORGE-01: a fresh GM browser with no other GM online was told the planner was empty in one `info` that went, and
+         * only when the folder was read. Every reading is the functions' with stand-ins through their parameters (the
+         * folder's read, the planner, the world's mark, who is online, the card) and SEAL_DEPS.files; no card is drawn,
+         * nothing is read into the stores or written. Red at 31d5812: `copyAtLoad` was the module's own, with no card.
+         */
+        must(game.user.isGM, "the case's copy is a GM's");
+        const C = await import("./case-copy.mjs");
+        must(typeof C.copyAtLoad === "function" && typeof C.caseCardBody === "function" && typeof C.offerFileAtSession === "function",
+            "case-copy.mjs has no copyAtLoad, caseCardBody or offerFileAtSession - the empty planner raises no card");
+        // A write the module scheduled itself (its read at load, a store's change) is let run its course first: never cancelled.
+        await until(() => !C.copyState().pending, 65000);
+        must(!C.copyState().pending, "a write of the case's copy still waits on this browser after a minute - the test would cancel it");
+        const filesWere = C.SEAL_DEPS.files;
+        const lastWas = C.copyState().last;
+        const load = async ({ seen = { read: 0, count: 0 }, empty = true, since = 1, alone = true } = {}) => {
+            const cards = [];
+            await C.copyAtLoad({ read: async () => seen, empty: () => empty, since: () => since, alone: () => alone, card: async kind => { cards.push(kind); } });
+            return cards;
+        };
+        const read = {};
+        C.SEAL_DEPS.files = () => null;
+        try {
+            read.noCopy = await load();
+            read.list = await load({ seen: { refused: "list" } });
+            read.quiet = await load({ seen: { refused: "quiet" } });
+            read.read = await load({ seen: { read: 1, count: 1 } });
+            read.otherGm = await load({ alone: false });
+            read.full = await load({ empty: false });
+            read.newWorld = await load({ since: 0 });
+            // The session's card: the copy impossible ("list", from the read above), on the primary, once a session.
+            await load({ seen: { refused: "list" }, empty: false });
+            const cards = [];
+            const card = async kind => { cards.push(kind); };
+            read.session = [await C.offerFileAtSession({ session: 9224, primary: true, card }), await C.offerFileAtSession({ session: 9224, primary: true, card }),
+                await C.offerFileAtSession({ session: 9225, primary: false, card }), cards];
+        } finally {
+            // A load that read "no copy" on the primary scheduled a write: cancelled, never written; the last outcome put back.
+            C.forgetCopySession({ last: lastWas });
+            C.SEAL_DEPS.files = filesWere;
+        }
+        let opened = 0;
+        const body = C.caseCardBody("empty", { open: () => { opened++; } });
+        body.querySelector("button[data-drpg-case-card]").click();
+        await settle();
+        read.card = [body.querySelector("p")?.textContent === game.i18n.localize("DRPG.Case.copy.card.empty.body"),
+            body.querySelector("button")?.textContent === game.i18n.localize("DRPG.Case.copy.card.empty.button"), Boolean(body.querySelector("button")?.dataset.tooltip), opened];
+        equal(JSON.stringify(read), JSON.stringify({
+            noCopy: ["empty"], list: ["empty"], quiet: [], read: [], otherGm: [], full: [], newWorld: [],
+            session: [true, false, false, ["file"]], card: [true, true, true, 1]
+        }), "{each load: the cards raised - no copy, the folder not listed, the suite's quiet, a copy read, another GM online, a planner that holds something, a world never recorded; session: [the primary's first offer, its second in the same session, another GM's, the cards]; card: [its words, its button's words, a tooltip, the button's runs]}");
+    }],
+    ["R9225 - the case tile and The case's window say when the copy on the server is impossible (2.0 line T4, FORGE-01): gm-stores.mjs `copyLineText` says the host's refusal, a failed write and an unlisted folder in their own words; gm-panel.mjs draws the tile's second line with `DRPG.Case.copy.tileNoCopy` while case-copy.mjs `copyImpossible` holds, and the backup's age alone otherwise; the window's body names where the case comes from (`DRPG.Case.copy.sources`), in both languages", async () => {
+        /*
+         * FORGE-01: the tile showed the backup's age alone, and the window's line the last listing. `copyLineText` is
+         * handed each state; the tile is read off `buildSections` with the copy's state made "host" by a refused write on
+         * the stand-ins (R9223's), then forgotten; the window's body is read off its source. Nothing is written. Red at
+         * 31d5812: neither said it.
+         */
+        must(game.user.isGM, "the case tile is a GM's");
+        const C = await import("./case-copy.mjs");
+        const S = await import("./gm-stores.mjs");
+        const P = await import("./gm-panel.mjs");
+        must(typeof C.copyImpossible === "function" && typeof C.forgetCopySession === "function", "case-copy.mjs has no copyImpossible or forgetCopySession - the tile cannot say it");
+        // A write the module scheduled itself (its read at load, a store's change) is let run its course first: never cancelled.
+        await until(() => !C.copyState().pending, 65000);
+        must(!C.copyState().pending, "a write of the case's copy still waits on this browser after a minute - the test would cancel it");
+        const lastWas = C.copyState().last;
+        const L = key => game.i18n.localize(key);
+        const lines = Object.fromEntries(["host", "failed", "list"].map(last => [last, S.copyLineText({ refused: null, found: false, last }) === L(`DRPG.Case.copy.refused.${last}`)]));
+        const tile = () => {
+            const box = document.createElement("div");
+            box.innerHTML = P.buildSections();
+            return box.querySelector('[data-drpg-run="caseWindow"] small')?.textContent ?? null;
+        };
+        const before = tile();
+        const deps = { ...C.SEAL_DEPS };
+        let during;
+        Object.assign(C.SEAL_DEPS, { hydrated: () => true, forge: () => true, files: () => null, notify: () => {},
+            picker: () => ({ browse: async () => ({ files: [] }), createDirectory: async () => {}, upload: async () => { throw new Error("Access Unauthorized. Please enter your API key or sign in to The Forge."); } }) });
+        try {
+            const answer = await C.writeServerCopy({ explicit: true });
+            during = [answer, tile(), S.copyLineText(C.copyStatus()) === L("DRPG.Case.copy.refused.host")];
+        } finally {
+            C.forgetCopySession({ last: lastWas });
+            Object.assign(C.SEAL_DEPS, deps);
+        }
+        const files = {};
+        for (const code of ["en", "pl"]) files[code] = await fetch(`/modules/${MODULE_ID}/lang/${code}.json`).then(r => r.json());
+        const windowSource = fnSource(stripComments(new Map(await moduleSources()).get("gm-stores.mjs") ?? ""), "openCaseWindow");
+        must(windowSource, "gm-stores.mjs has no openCaseWindow - this would measure nothing");
+        equal(JSON.stringify({ lines, before: before !== null && !before.includes(";"), during, after: tile() === before,
+            sources: /DRPG\.Case\.copy\.sources/.test(windowSource), words: [Boolean(files.en?.DRPG?.Case?.copy?.sources), Boolean(files.pl?.DRPG?.Case?.copy?.sources)] }),
+        JSON.stringify({ lines: { host: true, failed: true, list: true }, before: true,
+            during: ["host", game.i18n.format("DRPG.Case.copy.tileNoCopy", { when: before }), true], after: true, sources: true, words: [true, true] }),
+        "{lines: the window's line for each impossible copy is its own words; before: the tile's second line the backup's age alone; during (the host refused): [the write's answer, the tile's second line, the window's line]; after: the tile as before; sources: the window names where the case comes from; words: [en, pl]}");
+    }],
+    ["R9254 - a room's announcement goes to the players whose students stand there (2.0 line T4, EXP-GM-08): announce.mjs `roomRecipients` answers the player accounts whose character stands in the room on the scene asked, each once, with no GM, no account without a character, no dead student and no Spectator, and nobody on another scene's room of that name", async () => {
+        /*
+         * EXP-GM-08 (docs/dev/v2/F1-*.md): who hears a room's announcement is read off the GMs' documents. The accounts,
+         * where each character stands (`place`), the dead and the Spectators are stood in through the parameters; nothing
+         * is read of the world and nothing written. Decided here: a dead student and a Spectator are not "in the room"
+         * for an announcement (the report says so). Red at 31d5812: there was no announce.mjs.
+         */
+        const A = await import("./announce.mjs").catch(() => null);
+        must(A && typeof A.roomRecipients === "function", "no announce.mjs with roomRecipients - Monokuma cannot announce to a room");
+        const actor = id => ({ id, name: id });
+        const users = [
+            { id: "U1", isGM: false, character: actor("A1") }, { id: "U2", isGM: false, character: actor("A2") },
+            { id: "U3", isGM: false, character: actor("A3") }, { id: "U4", isGM: false, character: actor("A4") },
+            { id: "U5", isGM: false, character: actor("A5") }, { id: "U6", isGM: false, character: null },
+            { id: "G1", isGM: true, character: actor("A6") }, { id: "U1", isGM: false, character: actor("A1") }
+        ];
+        const where = { A1: ["S1", "Kitchen"], A2: ["S1", "Kitchen"], A3: ["S1", "Library"], A4: ["S2", "Kitchen"], A5: ["S1", "Kitchen"], A6: ["S1", "Kitchen"] };
+        const place = a => (where[a.id] ? { scene: { id: where[a.id][0] }, room: where[a.id][1] } : null);
+        const opts = { scene: { id: "S1" }, users, place, dead: a => a.id === "A2", spectator: a => a.id === "A5" };
+        equal(JSON.stringify({ kitchen: await A.roomRecipients("Kitchen", opts), library: await A.roomRecipients("Library", opts),
+            none: await A.roomRecipients("Attic", opts), noRoom: await A.roomRecipients(null, opts) }),
+        JSON.stringify({ kitchen: ["U1"], library: ["U3"], none: [], noRoom: [] }),
+        "{kitchen: the accounts reached (U1 alive there; U2 dead, U4 on another scene, U5 a Spectator, U6 no character, G1 a GM; U1 listed twice); library; a room nobody stands in; no room}");
+    }],
+    ["R9255 - Monokuma's announcement: one card a recipient in their own thread, the words escaped, and the school's one public card spoken by Monokuma (2.0 line T4, EXP-GM-08): announce.mjs `announce` posts a room's card once into each recipient's thread and nowhere else, a student's into that thread, the school's as a card with no whisper list, Monokuma its speaker and `popupForce` on it; the GM's words are escaped in every card; empty words, no room, a GM as the student and a player's browser are refused", async () => {
+        /*
+         * EXP-GM-08: the posts are stood in through the parameters (`post` the thread's poster, `create` the chat's,
+         * `recipients` the room's list); nothing is posted. Red at 31d5812: there was no announce.mjs.
+         */
+        const A = await import("./announce.mjs").catch(() => null);
+        must(A && typeof A.announce === "function", "no announce.mjs with announce - Monokuma cannot announce");
+        must(game.user.isGM, "announcing is a GM's");
+        const player = game.users.find(u => !u.isGM);
+        needs(world.atLeast("playerAccounts", 1));
+        const gm = game.users.find(u => u.isGM);
+        const words = `<b>R9255</b> & "everybody"`;
+        const run = async (call) => {
+            const posts = [], cards = [];
+            const answer = await A.announce(call, { post: async (id, html, opts) => { posts.push([id, html, opts?.kind ?? null]); return { id: "m" }; },
+                create: async data => { cards.push(data); return { id: "c" }; }, recipients: async room => (room === "Kitchen" ? ["U1", "U3"] : []), scene: { id: "S1" } });
+            return { answer, posts, cards };
+        };
+        const room = await run({ to: "room", room: "Kitchen", text: words });
+        const school = await run({ to: "school", text: words });
+        const student = await run({ to: "student", userId: player.id, text: words });
+        const raw = html => html.includes("<b>R9255</b>") || /& "everybody"/.test(html);
+        const read = {
+            room: [room.answer, room.posts.map(p => p[0]), room.posts.every(p => !raw(p[1]) && p[1].includes("&lt;b&gt;R9255&lt;/b&gt;")), room.cards.length],
+            school: [school.answer, school.posts.length, school.cards.length, school.cards[0]?.whisper ?? "none", school.cards[0]?.speaker?.alias,
+                Boolean(school.cards[0]?.flags?.[MODULE_ID]?.popupForce), !raw(school.cards[0]?.content ?? "<b>R9255</b>")],
+            student: [student.answer, student.posts.map(p => p[0]), student.cards.length],
+            refused: [(await run({ to: "room", room: "Kitchen", text: "   " })).answer, (await run({ to: "room", room: null, text: "x" })).answer,
+                (await run({ to: "student", userId: gm?.id, text: "x" })).answer]
+        };
+        equal(JSON.stringify(read), JSON.stringify({
+            room: [{ sent: 2 }, ["U1", "U3"], true, 0],
+            school: [{ sent: 1 }, 0, 1, "none", game.i18n.localize("DRPG.Announce.speaker"), true, true],
+            student: [{ sent: 1 }, [player.id], 0],
+            refused: [{ refused: "empty" }, { refused: "noRoom" }, { refused: "noStudent" }]
+        }), "{room: [the answer, the threads posted into, every card's words escaped, public cards]; school: [the answer, thread posts, cards, its whisper list, its speaker, popupForce, its words escaped]; student: [the answer, the thread, public cards]; refused: [empty words, no room, a GM as the student]}");
+    }],
+    ["R9220 - the checklist's cursor row reads every role's pointer and its fix takes them all off, nothing else (2.0 line T4, EXP-PL-01): season-setup.mjs's `cursor` row is not done while a player role holds SHOW_CURSOR, names the roles, and is required; `hideAllCursors` empties SHOW_CURSOR - stored or, with nothing stored, as Foundry's default gives it - writes every other permission back as it read it, and writes nothing when no role holds it", async () => {
+        /*
+         * EXP-PL-01 (docs/dev/v2/F3-forge-PC.md, blocker): the row took the two GM roles alone off SHOW_CURSOR ("Players
+         * keep theirs"). The permissions are stood in: `settings` handed to `hideAllCursors` (R601's shape), and
+         * `game.settings.get` answering `core.permissions` with a fixture while `steps()` builds its rows (standIn, put
+         * back); nothing is written. Red at 31d5812: no hideAllCursors, and a player role did not count.
+         */
+        const SS = await import("./season-setup.mjs");
+        must(typeof SS.hideAllCursors === "function", "season-setup.mjs has no hideAllCursors - the cursor row takes the GMs' alone");
+        const R = CONST.USER_ROLES;
+        const fix = async (stored, inForce = {}) => {
+            const wrote = [];
+            const settings = { get: () => foundry.utils.deepClone(stored), set: async (scope, key, value) => { wrote.push([scope, key, value]); } };
+            return [await SS.hideAllCursors({ settings, inForce }), wrote];
+        };
+        const rowUnder = perms => {
+            const real = game.settings.get;
+            const back = standIn(game.settings, "get", function (scope, key, ...rest) {
+                return scope === "core" && key === "permissions" ? foundry.utils.deepClone(perms) : real.call(this, scope, key, ...rest);
+            });
+            try {
+                const row = SS.steps({ roomScene: null }).find(s => s.key === "cursor");
+                return row ? [row.done, Boolean(row.optional), row.missing?.() ?? null] : null;
+            } finally {
+                back();
+            }
+        };
+        const L = key => game.i18n.localize(key);
+        // A role's word as the row prints it (season-setup.mjs `roleName`): core's, else the constant's name.
+        const word = (key, name) => (L(key) === key ? name : L(key));
+        const read = {
+            players: rowUnder({ SHOW_CURSOR: [R.PLAYER] }),
+            none: rowUnder({ SHOW_CURSOR: [] }),
+            all: await fix({ SHOW_CURSOR: [R.PLAYER, R.TRUSTED, R.ASSISTANT, R.GAMEMASTER], SHOW_RULER: [R.PLAYER], FILES_BROWSE: [R.ASSISTANT] }),
+            unstored: await fix({ FILES_BROWSE: [R.ASSISTANT] }),
+            empty: await fix({ SHOW_CURSOR: [], PING_CANVAS: [R.TRUSTED] })
+        };
+        equal(JSON.stringify(read), JSON.stringify({
+            players: [false, false, [word("USER.RolePlayer", "PLAYER")]], none: [true, false, []],
+            all: [4, [["core", "permissions", { SHOW_CURSOR: [], SHOW_RULER: [R.PLAYER], FILES_BROWSE: [R.ASSISTANT] }]]],
+            unstored: [4, [["core", "permissions", { FILES_BROWSE: [R.ASSISTANT], SHOW_CURSOR: [] }]]],
+            empty: [0, []]
+        }), "{players, none: the cursor row [done, optional, the roles it names] with a player's SHOW_CURSOR and with none; all, unstored, empty: hideAllCursors' [answer, writes] - every role stored, nothing stored (Foundry's default: Player up), none holding it}");
+    }],
+    ["R9221 - the checklist's pings row: the players' PING_CANVAS is a cross, and its fix takes the two player roles alone off (2.0 line T4, EXP-PL-01): season-setup.mjs's `pings` row stands right after `rulers`, is required, is not done while the Player or Trusted Player role holds PING_CANVAS and names them; `setPlayerPings(false)` takes those two off and writes the rest back as read, `setPlayerPings(true)` gives them back, and neither writes when nothing changes", async () => {
+        /* EXP-PL-01: nothing in the module read PING_CANVAS. Stand-ins as R9220's; nothing is written. Red at 31d5812: no pings row. */
+        const SS = await import("./season-setup.mjs");
+        must(typeof SS.setPlayerPings === "function", "season-setup.mjs has no setPlayerPings - the checklist has no pings row");
+        const R = CONST.USER_ROLES;
+        const set = async (show, stored) => {
+            const wrote = [];
+            const settings = { get: () => foundry.utils.deepClone(stored), set: async (scope, key, value) => { wrote.push(value); } };
+            return [await SS.setPlayerPings(show, { settings, inForce: {} }), wrote];
+        };
+        const rows = perms => {
+            const real = game.settings.get;
+            const back = standIn(game.settings, "get", function (scope, key, ...rest) {
+                return scope === "core" && key === "permissions" ? foundry.utils.deepClone(perms) : real.call(this, scope, key, ...rest);
+            });
+            try {
+                const list = SS.steps({ roomScene: null });
+                const at = list.findIndex(s => s.key === "pings");
+                const row = list[at];
+                return row ? [list[at - 1]?.key ?? null, row.done, Boolean(row.optional), row.missing?.() ?? null] : null;
+            } finally {
+                back();
+            }
+        };
+        const L = key => game.i18n.localize(key);
+        const word = (key, name) => (L(key) === key ? name : L(key));
+        const read = {
+            trusted: rows({ PING_CANVAS: [R.TRUSTED, R.ASSISTANT, R.GAMEMASTER] }),
+            gmsOnly: rows({ PING_CANVAS: [R.ASSISTANT, R.GAMEMASTER] }),
+            hide: await set(false, { PING_CANVAS: [R.PLAYER, R.TRUSTED, R.GAMEMASTER], SHOW_CURSOR: [R.GAMEMASTER] }),
+            show: await set(true, { PING_CANVAS: [R.GAMEMASTER], SHOW_CURSOR: [] }),
+            nothing: await set(false, { PING_CANVAS: [R.GAMEMASTER] })
+        };
+        equal(JSON.stringify(read), JSON.stringify({
+            trusted: ["rulers", false, false, [word("USER.RoleTrusted", "TRUSTED")]], gmsOnly: ["rulers", true, false, []],
+            hide: [2, [{ PING_CANVAS: [R.GAMEMASTER], SHOW_CURSOR: [R.GAMEMASTER] }]],
+            show: [2, [{ PING_CANVAS: [R.PLAYER, R.TRUSTED, R.GAMEMASTER], SHOW_CURSOR: [] }]],
+            nothing: [0, []]
+        }), "{trusted, gmsOnly: the pings row [the row before it, done, optional, the roles it names]; hide, show, nothing: setPlayerPings' [answer, writes]}");
+    }],
+    ["R9222 - the Next line waits on the cursor, the rulers and the pings (2.0 line T4, EXP-PL-01): season-setup.mjs `firstOutstandingStep` answers `cursor` while a role holds SHOW_CURSOR, then `rulers` while a player role holds SHOW_RULER, then `pings` while one holds PING_CANVAS, and none of the three once all are off - none of the rows optional", async () => {
+        /* EXP-PL-01: the rows were optional, so the Next line passed over them. The three rows read off `steps()` under a
+           stood-in `core.permissions` (as R9220); the rest of the list is left out, so only these three are judged. Nothing is
+           written. Red at 31d5812: the three were optional and the Next line answered none of them. */
+        const SS = await import("./season-setup.mjs");
+        const R = CONST.USER_ROLES;
+        const first = perms => {
+            const real = game.settings.get;
+            const back = standIn(game.settings, "get", function (scope, key, ...rest) {
+                return scope === "core" && key === "permissions" ? foundry.utils.deepClone(perms) : real.call(this, scope, key, ...rest);
+            });
+            try {
+                const three = SS.steps({ roomScene: null }).filter(s => ["cursor", "rulers", "pings"].includes(s.key));
+                must(three.length === 3, `the checklist holds ${three.length} of the cursor, rulers and pings rows - this would measure nothing`);
+                return [SS.firstOutstandingStep(three)?.key ?? null, three.some(s => s.optional)];
+            } finally {
+                back();
+            }
+        };
+        const all = [R.PLAYER, R.TRUSTED, R.ASSISTANT, R.GAMEMASTER];
+        equal(JSON.stringify({
+            cursor: first({ SHOW_CURSOR: all, SHOW_RULER: all, PING_CANVAS: all }),
+            rulers: first({ SHOW_CURSOR: [], SHOW_RULER: all, PING_CANVAS: all }),
+            pings: first({ SHOW_CURSOR: [], SHOW_RULER: [R.GAMEMASTER], PING_CANVAS: [R.PLAYER] }),
+            none: first({ SHOW_CURSOR: [], SHOW_RULER: [R.GAMEMASTER], PING_CANVAS: [R.GAMEMASTER] })
+        }), JSON.stringify({ cursor: ["cursor", false], rulers: ["rulers", false], pings: ["pings", false], none: [null, false] }),
+        "{each permission set: [the row the Next line waits on, any of the three optional]}");
+    }],
+    ["R9256 - the checklist's players row names every player account with nothing to play (2.0 line T4, EXP-GM-09): season-setup.mjs `unplayedAccounts` holds a Player or Trusted Player account with no character, or with one that is no student of the cast and no Spectator, and never a GM or an Assistant; the `players` row is required, not done while one stands, names the accounts, waits with no cast, and opens Foundry's configuration of the first", async () => {
+        /* EXP-GM-09: the accounts, the Spectator and the NPC are plain objects handed to `steps({ users, roster })`, the
+           cast one student of the world (the other rows read its sheet); nothing is written. Red at 31d5812: no
+           unplayedAccounts and no players row. */
+        const SS = await import("./season-setup.mjs");
+        must(typeof SS.unplayedAccounts === "function", "season-setup.mjs has no unplayedAccounts - the checklist has no players row");
+        needs(world.atLeast("livingStudents", 1));
+        const { studentActors } = await import("./monokuma.mjs");
+        const R = CONST.USER_ROLES;
+        const aiko = studentActors()[0];
+        const watcher = { id: "R9256S", name: "R9256 Spectator", type: "character", flags: { [MODULE_ID]: { spectator: true } }, getFlag: (scope, key) => (key === "spectator" ? true : undefined) };
+        const npc = { id: "R9256N", name: "R9256 Janitor", flags: {}, getFlag: () => undefined };
+        let opened = 0;
+        const users = [
+            { id: "U1", name: "Player One", isGM: false, role: R.PLAYER, character: aiko },
+            { id: "U2", name: "Player Two", isGM: false, role: R.TRUSTED, character: null, sheet: { render: async () => { opened++; } } },
+            { id: "U3", name: "Player Three", isGM: false, role: R.PLAYER, character: npc },
+            { id: "U4", name: "Watcher", isGM: false, role: R.PLAYER, character: watcher },
+            { id: "G1", name: "Assistant", isGM: true, role: R.ASSISTANT, character: null },
+            { id: "G2", name: "GM", isGM: true, role: R.GAMEMASTER, character: null }
+        ];
+        const row = (roster, list) => SS.steps({ roster, users: list, roomScene: null, tokenScene: null }).find(s => s.key === "players");
+        const full = row([aiko], users);
+        await full?.open?.();
+        const empty = row([], users);
+        const clean = row([aiko], [users[0], users[3], users[4], users[5]]);
+        equal(JSON.stringify({ pure: SS.unplayedAccounts(users, [aiko]).map(u => u.id),
+            full: [full?.done, Boolean(full?.optional), full?.missing?.() ?? null, opened], waiting: [empty?.done, Boolean(empty?.waiting)], clean: clean?.done }),
+        JSON.stringify({ pure: ["U2", "U3"], full: [false, false, ["Player Two", "Player Three"], 1], waiting: [false, true], clean: true }),
+        "{pure: the accounts with nothing to play; full: the row [done, optional, the accounts it names, the configurations opened]; waiting: with no cast [done, waiting]; clean: with every account playing}");
+    }],
+    ["R9257 - the checklist's tokens row names every living student with no token on the school's scene (2.0 line T4, EXP-GM-09): season-setup.mjs `studentsWithoutToken` holds the living students the scene holds no token of, and no dead one; the `tokens` row is required, not done while one stands or with no school scene, names them, and waits with no cast", async () => {
+        /* EXP-GM-09: the scene's tokens and the dead are stand-ins handed in, the cast two living students of the world (the
+           other rows read their sheets); nothing is read of the world's scenes and nothing written. Red at 31d5812: no
+           studentsWithoutToken and no tokens row. */
+        const SS = await import("./season-setup.mjs");
+        must(typeof SS.studentsWithoutToken === "function", "season-setup.mjs has no studentsWithoutToken - the checklist has no tokens row");
+        needs(world.atLeast("livingStudents", 2));
+        const { studentActors } = await import("./monokuma.mjs");
+        const { isDeadForGm } = await import("./settings.mjs");
+        const [a, b] = studentActors().filter(x => !isDeadForGm(x));
+        const c = { id: "R9257C", name: "R9257 Chie" };
+        const scene = { id: "S", tokens: [{ actorId: a.id }, { actorId: "R9257X" }] };
+        const pure = SS.studentsWithoutToken([a, b, c], scene, { dead: actor => actor.id === "R9257C" }).map(x => x.id);
+        const row = (roster, tokenScene) => SS.steps({ roster, users: [], roomScene: null, tokenScene }).find(s => s.key === "tokens");
+        const placed = row([a], scene);
+        const missing = row([a, b], scene);
+        const noScene = row([a], null);
+        const empty = row([], scene);
+        equal(JSON.stringify({ pure, placed: placed?.done, missing: [missing?.done, Boolean(missing?.optional), missing?.missing?.() ?? null],
+            noScene: [noScene?.done, noScene?.missing?.() ?? null], waiting: [empty?.done, Boolean(empty?.waiting)] }),
+        JSON.stringify({ pure: [b.id], placed: true, missing: [false, false, [b.name]],
+            noScene: [false, [game.i18n.localize("DRPG.Season.noSchoolScene")]], waiting: [false, true] }),
+        "{pure: the living students with no token (C dead); placed, missing: the row with every student placed, with one not [done, optional, names]; noScene: [done, names] with no school scene; waiting: with no cast}");
+    }],
+    ["R9258 - the card of unmatched accounts is raised in the GMs' corner (2.0 line T4, EXP-GM-09): user-match.mjs `tellGms` whispers the GMs a card with `gmPopup` and its title, once per account and reason", async () => {
+        /* EXP-GM-09: the card was a whisper with no `gmPopup`, so it landed silently in the log. The poster and the session's
+           record are stood in through the parameters; an account of the world is named in the plan; nothing is posted. Red at
+           31d5812: `tellGms` was not exported and wrote no flag. */
+        const U = await import("./user-match.mjs");
+        must(typeof U.tellGms === "function", "user-match.mjs exports no tellGms - its card cannot be read");
+        needs(world.atLeast("playerAccounts", 1));
+        const player = game.users.find(u => !u.isGM);
+        const posts = [];
+        const seen = new Set();
+        const plan = { none: [player.id], several: [], same: [], owned: [], owns: [] };
+        const whisper = async (content, extra) => { posts.push([typeof content === "string" && content.includes("data-drpg-match"), extra?.flags?.[MODULE_ID] ?? null]); return {}; };
+        await U.tellGms(plan, new Set([player.id]), { whisper, seen });
+        await U.tellGms(plan, new Set([player.id]), { whisper, seen });
+        equal(JSON.stringify(posts), JSON.stringify([[true, { gmPopup: true, popupTitle: game.i18n.localize("DRPG.Users.match.title") }]]),
+            "[each card posted: [its words are the match card, its module flags]] - two passes with the same account and reason");
+    }],
+    // T2 rulings-bridge-secondgm
+    ["R9052 - the primary is a GM whose world has loaded: on a list where the full Gamemaster who sorts first is connected but still loading (this browser saw it connect and has heard no `bridge.gmReady` from it), utils.mjs `primaryGmId` picks the next connected full Gamemaster, none with that one leaving, and the first again once it is ready (2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /*
+         * F1-infra PRIM-03, measured on Forge in F3 S3 C1: after the primary's F5 its `userConnected(true)` reached every
+         * browser 17.1 s before it listened, and `primaryGmId` counted `u.active` alone, so the other GM stood down and
+         * nobody ran the table's automation. The rule now counts a GM this browser saw connect as loading until its own
+         * `bridge.gmReady` (gm-bridge.mjs `onGmReady`) or `TIMING.gmReadyWaitMs`. Read on a list of its own, with the
+         * readiness registry's mark set and taken off here (the ids are no user's). Red at 31d5812: no registry, so the
+         * loading GM was the primary at every reading.
+         */
+        const U = await import("./utils.mjs");
+        const R = CONST.USER_ROLES;
+        const A = { id: "R9052AAAAAAAAAAA", role: R.GAMEMASTER, isGM: true, active: true };
+        const B = { id: "R9052BBBBBBBBBBB", role: R.GAMEMASTER, isGM: true, active: true };
+        const P = { id: "R9052PPPPPPPPPPP", role: R.PLAYER, isGM: false, active: true };
+        const users = Object.assign([A, B, P], { get: id => [A, B, P].find(u => u.id === id) });
+        const read = [];
+        try {
+            read.push(U.primaryGmId({ users }));
+            U.markGmLoading?.(A.id);
+            read.push(U.primaryGmId({ users }), U.primaryGmId({ users, leaving: B.id }));
+            U.markGmReady?.(A.id);
+            read.push(U.primaryGmId({ users }));
+        } finally {
+            U.markGmReady?.(A.id);
+        }
+        equal(JSON.stringify(read), JSON.stringify([A.id, B.id, null, A.id]),
+            "[both ready: the first; the first loading: the second; the first loading and the second leaving: none; the first ready again: the first]");
+    }],
+    ["R9053 - a GM this browser found connected when it loaded counts as ready, and a GM's own packet saying it is up counts it as here as before (`arriving`); the registry answers loading for a GM marked and for this browser's own user before its `ready`, and not after (utils.mjs `gmLoading`; 2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /*
+         * This browser did not see the connection of a GM already active at its own load, so it has no moment to count a
+         * load from: such a GM is ready here (2.2 point 1; the disagreement it leaves is written over `primaryGmId`).
+         * `arriving` is onGmReady's own reading - the sender's packet says it has loaded - and wins over a mark. This
+         * browser's own GM is not the primary before its `ready` (`game.ready`): Foundry draws the first scene before it,
+         * and a hook fired then ran a primary's automation on a world still loading while another GM held the table.
+         * Red at 31d5812: no `gmLoading`.
+         */
+        const U = await import("./utils.mjs");
+        const R = CONST.USER_ROLES;
+        const A = { id: "R9053AAAAAAAAAAA", role: R.GAMEMASTER, isGM: true, active: true };
+        const B = { id: "R9053BBBBBBBBBBB", role: R.GAMEMASTER, isGM: true, active: true };
+        const users = Object.assign([A, B], { get: id => [A, B].find(u => u.id === id) });
+        const loading = (id, opts) => (typeof U.gmLoading === "function" ? U.gmLoading(id, opts) : null);
+        const read = [];
+        try {
+            read.push(U.primaryGmId({ users }), loading(A.id));
+            U.markGmLoading?.(A.id);
+            read.push(loading(A.id), U.primaryGmId({ users }), U.primaryGmId({ users, arriving: A.id }));
+            read.push(loading(game.user.id, { ready: false }), loading(game.user.id, { ready: true }), loading(game.user.id));
+        } finally {
+            U.markGmReady?.(A.id);
+        }
+        equal(JSON.stringify(read), JSON.stringify([A.id, false, true, B.id, A.id, true, false, false]),
+            "[unmarked: the first, not loading; marked: loading, the second, the first when its own packet arrives; this browser's own user before ready: loading, after: not, now: not]");
+    }],
+    ["R9054 - with no full Gamemaster ready the primary is an Assistant GM who is ready, as before with none connected, and with none ready nobody (utils.mjs `primaryGmId`; 2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /* The Assistants' pool takes the same reading as the full Gamemasters' (2.2 point 1). Red at 31d5812: the loading
+           full Gamemaster was the primary at every reading. */
+        const U = await import("./utils.mjs");
+        const R = CONST.USER_ROLES;
+        const A = { id: "R9054AAAAAAAAAAA", role: R.GAMEMASTER, isGM: true, active: true };
+        const S = { id: "R9054SSSSSSSSSSS", role: R.ASSISTANT, isGM: true, active: true };
+        const T = { id: "R9054TTTTTTTTTTT", role: R.ASSISTANT, isGM: true, active: true };
+        const all = Object.assign([A, S, T], { get: id => [A, S, T].find(u => u.id === id) });
+        const alone = Object.assign([A], { get: id => (id === A.id ? A : undefined) });
+        const read = [];
+        try {
+            U.markGmLoading?.(A.id);
+            read.push(U.primaryGmId({ users: all }));
+            U.markGmLoading?.(S.id);
+            read.push(U.primaryGmId({ users: all }), U.primaryGmId({ users: alone }));
+            U.markGmReady?.(A.id);
+            read.push(U.primaryGmId({ users: all }));
+        } finally {
+            for (const u of [A, S]) U.markGmReady?.(u.id);
+        }
+        equal(JSON.stringify(read), JSON.stringify([S.id, T.id, null, A.id]),
+            "[the full GM loading: the first Assistant; it loading too: the second Assistant; the full GM alone and loading: none; the full GM ready: the full GM]");
+    }],
+    ["R9055 - a GM seen connecting counts as loading for `TIMING.gmReadyWaitMs` at most, then as ready, so a lost `bridge.gmReady` does not keep it from the table for good; the bound is longer than the longest load F3 measured on Forge, 51.7 s (utils.mjs `gmLoading`, config.mjs; 2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /* The bound is chosen, not measured at a table (config.mjs `gmReadyWaitMs`). Read a second inside it and a moment
+           past it, by the mark's own time. Red at 31d5812: no bound and no registry. */
+        const U = await import("./utils.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const R = CONST.USER_ROLES;
+        const A = { id: "R9055AAAAAAAAAAA", role: R.GAMEMASTER, isGM: true, active: true };
+        const B = { id: "R9055BBBBBBBBBBB", role: R.GAMEMASTER, isGM: true, active: true };
+        const users = Object.assign([A, B], { get: id => [A, B].find(u => u.id === id) });
+        const bound = TIMING.gmReadyWaitMs;
+        const loading = (id, opts) => (typeof U.gmLoading === "function" ? U.gmLoading(id, opts) : null);
+        const read = [typeof bound === "number" && bound > 51700];
+        try {
+            const now = Date.now();
+            U.markGmLoading?.(A.id, now - bound + 5000);
+            read.push(loading(A.id, { now }), U.primaryGmId({ users }));
+            U.markGmLoading?.(A.id, now - bound - 50);
+            read.push(loading(A.id, { now }), U.primaryGmId({ users }));
+        } finally {
+            U.markGmReady?.(A.id);
+        }
+        equal(JSON.stringify(read), JSON.stringify([true, true, B.id, false, A.id]),
+            `[the bound (${bound}) past 51.7 s; marked five seconds inside it: loading, the second the primary; marked just past it: ready, the first the primary]`);
+    }],
+    ["R9068 - the voice re-plans on the browser that has just become the primary: voice.mjs `registerVoice` hangs one hook on `drpgPrimaryChanged` that calls `standDownRoomsKept()` and, where `to` is this user, `scheduleReconcile({ force: true })`; gm-bridge.mjs `registerGmBridge` hears `bridge.gmReady` on every browser, and its `onGmReady` marks the sender ready before anything else (2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /* 2.2 points 2 and 3. The harness draws no LiveKit room, so the hook is read in its source; the readiness it
+           follows is measured by R9052-R9055 and E132 PRIM-03. Red at 31d5812: neither the hook nor the mark. */
+        const [voice, bridge] = await Promise.all(["voice.mjs", "gm-bridge.mjs"].map(f => fetch(`/modules/${MODULE_ID}/scripts/${f}`).then(lfText).then(stripComments)));
+        const reg = fnSource(voice, "registerVoice");
+        const hook = bodyOf(reg, 'Hooks.on("drpgPrimaryChanged"', { until: "\n    });" });
+        const ready = fnSource(bridge, "onGmReady"), wire = fnSource(bridge, "registerGmBridge");
+        const firstCall = /markGmReady\(senderId[,)]/.exec(ready)?.index ?? -1;
+        equal(JSON.stringify([/standDownRoomsKept\(\)/.test(hook), /to === game\.user\??\.id/.test(hook) && /scheduleReconcile\(\{ force: true \}\)/.test(hook),
+            firstCall > 0 && ["resendOnGmReady(", "askForOffers(", "drpgPrimaryReady"].every(s => ready.indexOf(s) > firstCall),
+            /^\s*game\.socket\.on\(SOCKET_EVENT, onGmReady\);/m.test(wire) && !/else game\.socket\.on\(SOCKET_EVENT, onGmReady\)/.test(wire)]),
+            JSON.stringify([true, true, true, true]),
+            "[the hook stands the kept rooms down; it forces a pass on the new primary; onGmReady marks the sender ready before the resend, the offers and drpgPrimaryReady; registerGmBridge listens on every browser]");
+    }],
+    ["R9069 - a GM who leaves while this browser still counts it as loading was not the primary to leave: bridge-guards.mjs `primaryLeft` answers false for it, so what waits on the primary is not ended or asked again, and true for the same GM once it was ready (2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /* `primaryLeft` counts the GM who left as here before it left (`arriving`), which counts a GM whatever its
+           readiness; a GM that reloads twice, or closes its tab while loading, held no table to hand on. The mark is kept
+           through the leave for this reading (utils.mjs, WHICH GMs HAVE LOADED). Red without the guard: true both times. */
+        const U = await import("./utils.mjs");
+        const G = await import("./bridge-guards.mjs");
+        const R = CONST.USER_ROLES;
+        const A = { id: "R9069AAAAAAAAAAA", role: R.GAMEMASTER, isGM: true, active: false };
+        const B = { id: "R9069BBBBBBBBBBB", role: R.GAMEMASTER, isGM: true, active: true };
+        const users = Object.assign([A, B], { get: id => [A, B].find(u => u.id === id) });
+        const read = [];
+        try {
+            U.markGmLoading?.(A.id);
+            read.push(G.primaryLeft(A, users));
+            U.markGmReady?.(A.id);
+            read.push(G.primaryLeft(A, users));
+        } finally {
+            U.markGmReady?.(A.id);
+        }
+        equal(JSON.stringify(read), JSON.stringify([false, true]), "[it left while loading here: was it the primary leaving; it left once ready: was it]");
+    }],
+    ["R9049 - the GM panel names the primary GM: gm-panel.mjs `primaryLineHtml` draws `p.drpg-gmp-primary` with the primary's id in `data-drpg-primary` and `DRPG.Panel.primaryGm` \"Primary GM: {name}\" (\"(you)\" on its own screen, `DRPG.Panel.primaryGmYou`), its name escaped and what the primary runs as its tooltip; `buildPanelContent` draws it first in the standing block (under the case's warning alone), which redraws on `drpgPrimaryChanged` (2.0 line T2, PRIM-01, 27.11.2026)", async () => {
+        /* F1-infra PRIM-01: who the primary is was readable only in the console, and handbook 20.7 said to look for the
+           lowest user id, which no screen shows. The line is drawn for stand-in users (a list of two with `get`), for this
+           GM as the primary, and with the defaults (`primaryGmId()` and this user); the standing block and its redraw are
+           read in the source (the panel's window is a dialog; tier 1 opens none). Red at 8bd6278: no `primaryLineHtml`. */
+        const P = await import("./gm-panel.mjs");
+        const U = await import("./utils.mjs");
+        const line = typeof P.primaryLineHtml === "function" ? P.primaryLineHtml : () => "";
+        const A = { id: "R9049AAAAAAAAAAA", name: "R9049 <b>First</b>" }, B = { id: "R9049BBBBBBBBBBB", name: "R9049 Second" };
+        const users = { get: id => [A, B].find(u => u.id === id) };
+        const drawn = html => {
+            const root = document.createElement("div");
+            root.innerHTML = html;
+            const p = root.querySelector("p.drpg-gmp-primary");
+            return p ? { id: p.dataset.drpgPrimary ?? null, text: p.textContent.trim(), tip: Boolean(p.dataset.tooltip), bold: Boolean(p.querySelector("b")) } : null;
+        };
+        const fmt = (key, name) => game.i18n.format(key, { name });
+        const other = drawn(line({ id: A.id, me: B.id, users }));
+        const own = drawn(line({ id: B.id, me: B.id, users }));
+        const live = drawn(line());
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/gm-panel.mjs`).then(lfText).then(stripComments);
+        const content = fnSource(src, "buildPanelContent");
+        const fresh = bodyOf(fnSource(src, "keepPanelFresh"), 'region: ".drpg-gmp-standing"', { until: "\n    });" });
+        equal(stableJson({ other, own, live: live?.id === (U.primaryGmId() ?? ""),
+            first: /<div class="drpg-gmp-standing">\s*\$\{caseLine\}\s*\$\{primaryLineHtml\(\)\}/.test(content), redraw: /"drpgPrimaryChanged"/.test(fresh) }),
+        stableJson({ other: { id: A.id, text: fmt("DRPG.Panel.primaryGm", A.name), tip: true, bold: false },
+            own: { id: B.id, text: fmt("DRPG.Panel.primaryGmYou", B.name), tip: true, bold: false }, live: true, first: true, redraw: true }),
+        "{other: another GM primary; own: this GM primary; live: the defaults name primaryGmId(); first: the standing block opens with the line, under the case's warning; redraw: the standing block wakes on drpgPrimaryChanged}");
+        ok(fmt("DRPG.Panel.primaryGm", "x") !== "DRPG.Panel.primaryGm" && fmt("DRPG.Panel.primaryGmYou", "x") !== "DRPG.Panel.primaryGmYou", "the line's keys have words");
+    }],
+    ["R9050 - the primary's observer tells a change once and a reading that did not move not at all: gm-bridge.mjs `primaryChange` answers `{ from, to }` only when the reading differs from the last (none before the first reading), `notePrimary` with nothing moved returns null and calls no `drpgPrimaryChanged`, and a user's role written makes each GM read the primary again (`updateUser` with `role`; 2.0 line T2, PRIM-02, 27.11.2026)", async () => {
+        /* F1-infra PRIM-02, the observer half (spec 2.0 line T2, PRIM-02 (1)). PRIM-03 (8bd6278) put up the observer on
+           `userConnected` and `bridge.gmReady`; a role written (an Assistant made a full Gamemaster, a GM made a player)
+           moved the primary with no reading. The pure step is read on five cases; `notePrimary` live on this browser,
+           where nothing moved (a GM's or a player's), with the hook counted; the role trigger in the source. */
+        const Br = await import("./gm-bridge.mjs");
+        const step = typeof Br.primaryChange === "function" ? Br.primaryChange : () => "missing";
+        const A = "R9050AAAAAAAAAAA", B = "R9050BBBBBBBBBBB";
+        const cases = [step(undefined, A), step(A, A), step(A, B), step(null, A), step(A, null)];
+        let heard = 0;
+        const hook = Hooks.on("drpgPrimaryChanged", () => { heard++; });
+        let still;
+        try { still = Br.notePrimary(); } finally { Hooks.off("drpgPrimaryChanged", hook); }
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText).then(stripComments);
+        const wire = fnSource(src, "registerGmBridge");
+        const role = bodyOf(wire, 'Hooks.on("updateUser"', { until: "});" });
+        const note = fnSource(src, "notePrimary");
+        equal(stableJson({ cases, still, heard, role: /"role" in/.test(role) && /notePrimary\(\)/.test(role),
+            once: (note.match(/Hooks\.callAll\("drpgPrimaryChanged"/g) ?? []).length === 1 && /primaryChange\(/.test(note) }),
+        stableJson({ cases: [null, null, { from: A, to: B }, { from: null, to: A }, { from: A, to: null }], still: null, heard: 0, role: true, once: true }),
+        "{cases: [no reading yet, the same, moved, the first reading, to nobody]; still: notePrimary here with nothing moved; heard: drpgPrimaryChanged calls; role: updateUser with role reads again; once: notePrimary calls the hook once, through primaryChange}");
+    }],
+    ["R9051 - a change of the primary is told to the GMs alone: the GM who became the primary reads `DRPG.Panel.primaryNowYou`, the GM who stopped `DRPG.Panel.primaryBack` naming the new one, any other GM `DRPG.Panel.primaryNow` naming it, a player nothing, and the first reading at a load nothing; `notePrimary` hands the change to `tellPrimaryChange`, which shows it with `showPopup` (2.0 line T2, PRIM-02, 27.11.2026)", async () => {
+        /* F1-infra PRIM-02 and F3 S3 D1 (on Forge the GM who took over was told nothing). The words are chosen by
+           gm-bridge.mjs `primaryNoticeOf` for stand-in users; the popup itself is not raised here (tier 1 writes nothing,
+           and a notice is kept in the history): its road is read in the source, and E132 PRIM-02 raises it. */
+        const Br = await import("./gm-bridge.mjs");
+        const pick = typeof Br.primaryNoticeOf === "function" ? Br.primaryNoticeOf : () => "missing";
+        const A = { id: "R9051AAAAAAAAAAA", name: "R9051 First" }, B = { id: "R9051BBBBBBBBBBB", name: "R9051 Second" }, C = { id: "R9051CCCCCCCCCCC", name: "R9051 Third" };
+        const users = { get: id => [A, B, C].find(u => u.id === id) };
+        const as = (me, isGM = true) => ({ me: me.id, isGM, users });
+        const text = notice => (notice && typeof notice === "object" ? notice.text : notice ?? null);
+        const read = {
+            taker: text(pick({ from: A.id, to: B.id }, as(B))),
+            giver: text(pick({ from: B.id, to: A.id }, as(B))),
+            other: text(pick({ from: A.id, to: B.id }, as(C))),
+            player: text(pick({ from: A.id, to: B.id }, as(C, false))),
+            load: text(pick({ from: null, to: B.id }, as(B)))
+        };
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText).then(stripComments);
+        const tell = fnSource(src, "tellPrimaryChange");
+        const road = /tellPrimaryChange\(change\)/.test(fnSource(src, "notePrimary")) && /primaryNoticeOf\(/.test(tell) && /showPopup\(/.test(tell);
+        const fmt = (key, name) => game.i18n.format(key, { name });
+        equal(stableJson({ ...read, road }), stableJson({ taker: game.i18n.localize("DRPG.Panel.primaryNowYou"), giver: fmt("DRPG.Panel.primaryBack", A.name),
+            other: fmt("DRPG.Panel.primaryNow", B.name), player: null, load: null, road: true }),
+        "{taker: B became the primary, on B; giver: B stopped, on B; other: on a third GM; player: on a player; load: the first reading; road: notePrimary -> tellPrimaryChange -> showPopup}");
+        ok(["primaryNowYou", "primaryBack", "primaryNow"].every(k => game.i18n.localize(`DRPG.Panel.${k}`) !== `DRPG.Panel.${k}`), "the notices' keys have words");
+    }],
+    ["R9034 - a primary GM's reload during one request is one of its three asks again, not two: the ask again at the primary's leave (bridge-guards.mjs `registerBridgeReplies`, `resendOnGmReady(null, { leaving })`) marks the request with the GM who left, and the ask again at that same GM's `bridge.gmReady` (`resendOnGmReady(senderId)`, gm-bridge.mjs `onGmReady`) spends nothing and clears the mark; two reloads of the primary spend two of the three, and a third GM's event still asks again (2.0 line T2, CALLS-06, 27.11.2026)", async () => {
+        /* F1-calls CALLS-06. With a second GM here, a primary's reload asked again twice - at its leave, of the GM who
+           took over (`primaryLeft`, E18 C2), and at its own `bridge.gmReady` - so `RESENDS` (3) was spent by a reload and a
+           half, and after two reloads of the primary within one Call's clock the primary that came back did not hold the
+           ask: a yes from its card answered "the player is no longer waiting" (`DRPG.Bridge.askNotHeld`) while the player
+           waited, then `noAnswer`. Driven on `createWaiter` with fakes (as R165, R841): after each event, how many times
+           the request was sent again. The two wirings are read in the source. Red before CALLS-06: the extra arguments are
+           not read, so the fourth ask again is the budget's end and the third GM's event sends nothing. */
+        const G = await import("./bridge-guards.mjs");
+        const A = "R9034AAAAAAAAAAA", B = "R9034BBBBBBBBBBB";
+        const run = (events, { resend = true } = {}) => {
+            const sent = [];
+            const waiter = G.createWaiter({
+                emit: (packet, to) => sent.push({ id: packet.requestId, to }), gmIds: () => [B], notify: () => {},
+                me: () => ({ id: "R9034PPPPPPPPPPP", isGM: false, isPrimary: false }), fromGm: id => id === A || id === B, report: () => {}
+            });
+            const asked = waiter.request("r9034.ask", {}, { settle: "reply", patient: true, resend, timeoutMs: 400, quiet: true });
+            const steps = events.map(([kind, who]) => {
+                const before = sent.length;
+                if (kind === "left") waiter.resendOnGmReady(null, { leaving: who });
+                else waiter.resendOnGmReady(who);
+                return sent.length - before;
+            });
+            return { steps, ids: new Set(sent.map(s => s.id)).size, asked };
+        };
+        const twoReloads = run([["left", A], ["ready", A], ["left", A], ["ready", A], ["ready", B], ["ready", B]]);
+        const markCleared = run([["left", A], ["ready", A], ["ready", A], ["ready", A], ["ready", A]]);
+        const otherReady = run([["left", A], ["ready", B], ["ready", B], ["ready", B]]);
+        const spent = run([["ready", A], ["ready", A], ["ready", A], ["left", A], ["ready", A]]);
+        const notAsked = run([["left", A], ["ready", A]], { resend: false });
+        const read = {
+            twoReloads: twoReloads.steps, ids: twoReloads.ids, markCleared: markCleared.steps, otherReady: otherReady.steps,
+            spent: spent.steps, notAsked: notAsked.steps
+        };
+        await Promise.all([twoReloads.asked, markCleared.asked, otherReady.asked, spent.asked, notAsked.asked]);
+        const guards = stripComments(new Map(await otherSources()).get("bridge-guards.mjs") ?? "");
+        const bridge = await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText).then(stripComments);
+        const hook = bodyOf(fnSource(guards, "registerBridgeReplies"), 'Hooks.on("userConnected"', { until: "\n    });" });
+        read.wired = [/resendOnGmReady\(null, \{ leaving: user\.id \}\)/.test(hook), /resendOnGmReady\(senderId\)/.test(fnSource(bridge, "onGmReady")),
+            /waiter\.resendOnGmReady\(senderId\)/.test(fnSource(guards, "resendOnGmReady"))];
+        const note = bodyOf(new Map(await otherSources()).get("bridge-guards.mjs") ?? "", "const RESENDS", { back: 1600 });
+        read.comment = /CALLS-06/.test(note) && /R9034/.test(note) && !/three times covers a primary's reload, a handover/.test(note);
+        equal(stableJson(read), stableJson({ twoReloads: [1, 1, 1, 1, 1, 0], ids: 1, markCleared: [1, 1, 1, 1, 0], otherReady: [1, 1, 1, 0],
+            spent: [1, 1, 1, 0, 0], notAsked: [0, 0], wired: [true, true, true], comment: true }),
+            "{twoReloads: sent again at A's leave, A's ready, A's leave, A's ready, B's ready, B's ready again; ids: under how many ids; markCleared: A's leave, then four readies of A (one free); otherReady: A's leave, then three readies of B (none free); spent: three readies of A, its leave with nothing left, its ready (nothing free); notAsked: a request that did not ask to be resent; wired: [the leave hook hands the leaver, onGmReady hands its sender, the export passes it on]; comment: the note over RESENDS says what the code does}");
+    }],
+    ["R9025 - a GM's own claim left by its reload is let go at its ready: call-gm.mjs `releaseOwnClaims` reads the GMs' `ruledCardStore` once it has hydrated and lets go of every pending row of this GM taken before this load - on the primary in one `dropMany`, on a second GM by a \"drop\" for each to the primary (`askCardClaim`) - and leaves another GM's pending row, a ruled row, a row taken since this load and a claim this browser holds now; gm-bridge.mjs `registerGmBridge` runs it on a GM's browser before the sweep of the asks' cards (2.0 line T2, CALLS-02, 27.11.2026)", async () => {
+        /* F1-calls CALLS-02 (F1-verify: confirmed; F3 S3 D5 on Forge: the card held "GM2 is ruling on this card right now"
+           in the reloaded GM's own name). The only GM here reloads with a ruling's window open: its pending row stays in
+           `ruledCardStore` (a client setting, it outlives F5), and back here that GM is active, so `claimOnPrimary` answers
+           "busy" by itself for good and a card's end at its time waits on it (`underClaim`); `releaseClaimsOf` runs only on
+           another GM's browser. Driven with fakes - a store whose rows read empty until it has hydrated, the primary or
+           not, a drop that records - so nothing is written; the two wirings are read in the source. Red before CALLS-02:
+           there is no `releaseOwnClaims`, and the bridge lets go of nothing at its ready. */
+        const C = await import("./call-gm.mjs");
+        const ME = "R9025MEMEMEMEMEM", OTHER = "R9025OTHEROTHERO";
+        const rows = {
+            own: { by: ME, at: 1000, pending: true }, ownNoTime: { by: ME, pending: true }, ruled: { by: ME, at: 1000, pending: false },
+            theirs: { by: OTHER, at: 1000, pending: true }, sinceLoad: { by: ME, at: 6000, pending: true }, heldNow: { by: ME, at: 1000, pending: true }
+        };
+        const run = async primary => {
+            let hydrated = false;
+            const done = { dropMany: [], drop: [], readBefore: false };
+            const store = {
+                whenHydrated: async () => { await null; hydrated = true; return "answered"; },
+                entries: () => { if (!hydrated) done.readBefore = true; return hydrated ? structuredClone(rows) : {}; },
+                dropMany: async ids => { done.dropMany.push([...ids].sort()); }
+            };
+            const freed = typeof C.releaseOwnClaims === "function"
+                ? await C.releaseOwnClaims({ me: ME, since: 5000, store, primary, held: new Map([["heldNow", ME]]), drop: async id => { done.drop.push(id); } })
+                : null;
+            return { freed: freed ? [...freed].sort() : null, ...done, drop: done.drop.sort() };
+        };
+        const read = { primary: await run(true), second: await run(false) };
+        // Left to the function, the road is this browser's: one write on the primary, the drops on a second GM.
+        const { isPrimaryGm } = await import("./utils.mjs");
+        const asked = await run(undefined);
+        read.ownRoad = isPrimaryGm() ? asked.dropMany.length === 1 && !asked.drop.length : !asked.dropMany.length && asked.drop.length === 2;
+        const source = await fetch(`/modules/${MODULE_ID}/scripts/call-gm.mjs`).then(lfText).then(stripComments);
+        const bridge = await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText).then(stripComments);
+        const fn = /export async function releaseOwnClaims\(/.test(source) ? fnSource(source, "releaseOwnClaims") : "";
+        const gmBranch = bodyOf(fnSource(bridge, "registerGmBridge"), "if (game.user.isGM) {", { until: 'Hooks.on("userConnected"' });
+        read.wired = [/expiryAfterClaim\(/.test(fn), /askCardClaim\(id, "drop"\)/.test(fn),
+            /releaseOwnClaims\(\)[\s\S]*sweepAskCards\(\)/.test(gmBranch)];
+        const note = bodyOf(new Map(await otherSources()).get("call-gm.mjs") ?? "", "export async function claimOnPrimary(", { back: 1400 });
+        read.comment = /releaseOwnClaims/.test(note) && /CALLS-02/.test(note);
+        const freed = ["own", "ownNoTime"];
+        equal(stableJson(read), stableJson({
+            primary: { freed, dropMany: [freed], drop: [], readBefore: false },
+            second: { freed, dropMany: [], drop: freed, readBefore: false }, ownRoad: true,
+            wired: [true, true, true], comment: true
+        }), "{primary, second: this GM's browser as the primary or as a second GM} x {freed: the cards let go; dropMany: the primary's one write; drop: the drops asked of the primary; readBefore: rows read before the store hydrated}; ownRoad: left to the function, it takes this browser's road (the primary's one write or a second GM's drops); wired: [the primary ends a waiting expiry, a second GM asks the existing drop, the bridge runs it before the sweep at a GM's ready]; comment: the note over claimOnPrimary names it");
+    }],
+    ["R9020 - a card another GM's claim holds can be taken over, and the old holder's end writes nothing: call-gm.mjs `claimOnPrimary`'s step \"takeover\" moves the claim to the GM who asks, writes the row `{ by, pending, from }` and tells the GM it was taken from; that GM's \"done\" and \"drop\" after it answer \"busy\" naming the new holder and write nothing; a takeover of a card nobody holds answers \"free\", of a ruled card \"ruled\", of one's own claim \"busy\"; `card.claim` takes the step; on the old holder's browser the primary's `card.takenOver` alone closes the claim's windows, marks it lost and tells that GM, and `claimCard` then answers null whatever its ruling said (2.0 line T2, CALLS-01, 27.11.2026)", async () => {
+        /* F1-calls CALLS-01 (F1-verify: confirmed; F3 S2 B on Forge: the second GM read "is ruling on this card right now"
+           for 150 s, and the player "Nobody answered in time"). Driven with fakes - the GMs' store, the claims in memory,
+           the card, who is told - so nothing is written; the old holder's half with a real kit window, drawn and closed
+           here, and the claim's own roads handed in (`claim`, `say`). Red before CALLS-01: there is no step "takeover"
+           (a take of a held card answers "busy"), no `card.takenOver`, and `claimCard` has no window to close. */
+        const C = await import("./call-gm.mjs");
+        const A = await import("./bridge-asks.mjs");
+        const K = await import("./card-takeover.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const { primaryGmId } = await import("./utils.mjs");
+        const ME = game.user.id, OLD = "R9020OLDHOLDERAA";
+        const rows = {}, writes = [], told = [], held = new Map();
+        const store = {
+            whenHydrated: async () => "answered", get: id => rows[id],
+            patch: async (id, v) => { writes.push(["patch", id]); rows[id] = { ...(rows[id] ?? {}), ...v }; },
+            drop: async id => { writes.push(["drop", id]); delete rows[id]; }
+        };
+        const card = { id: "R9020CARDAAAAAAA", flags: {} };
+        const step = (s, by, message = card) => C.claimOnPrimary(card.id, s, by, { store, held, message, tell: (...a) => told.push(a) });
+        const brief = r => (r ? [r.taken, r.why ?? null, r.by === ME ? "me" : r.by === OLD ? "old" : r.by] : null);
+        const read = {};
+        held.set(card.id, OLD);
+        rows[card.id] = { by: OLD, at: Date.now(), pending: true };
+        read.take = brief(await step("take", ME));
+        read.takeover = brief(await step("takeover", ME));
+        read.after = { held: held.get(card.id) === ME, row: rows[card.id] ? [rows[card.id].by === ME, rows[card.id].pending, rows[card.id].from === OLD] : null,
+            told: told.map(([id, from, by]) => [id === card.id, from === OLD, by === ME]) };
+        const before = writes.length;
+        read.oldDone = brief(await step("done", OLD));
+        read.oldDrop = brief(await step("drop", OLD));
+        read.oldWrote = writes.length - before;
+        read.again = brief(await step("takeover", ME));
+        delete rows[card.id];
+        held.delete(card.id);
+        read.free = brief(await step("takeover", ME));
+        rows[card.id] = { by: OLD, at: Date.now(), pending: false };
+        read.ruled = brief(await step("takeover", ME));
+        const sanitized = B.BRIDGE_ACTIONS["card.claim"]?.sanitize?.({ messageId: card.id, step: "takeover" }) ?? null;
+        read.wire = sanitized?.step ?? null;
+
+        // The old holder's browser: a claim running here with a window drawn while it runs.
+        const said = [];
+        let finish;
+        // On the kit, as every ruling's window: only those are a claim's since FIX-G2 (T2-GOAL-01, 28.11.2026).
+        const app = new foundry.applications.api.DialogV2({ classes: [...(await import("./ui-kit.mjs")).KIT_CLASSES], window: { title: "R9020" }, content: "<p>R9020</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        const claims = [];
+        const claim = async (id, s) => { claims.push(s); return s === "take" ? { taken: true, by: ME } : { taken: true, by: ME }; };
+        const running = A.claimCard({ id: "R9020RUNNINGCARD" }, async () => {
+            await app.render({ force: true });
+            return new Promise(resolve => { finish = resolve; });
+        }, { claim, say: text => said.push(text) });
+        await until(() => app.rendered && typeof finish === "function", 3000);
+        const packet = { action: "card.takenOver", messageId: "R9020RUNNINGCARD", userId: ME, by: OLD };
+        read.forged = [K.onCardTakenOver(packet, "R9020NOTPRIMARYA", { say: text => said.push(text) }), app.rendered, K.claimLostHere("R9020RUNNINGCARD")];
+        read.real = [K.onCardTakenOver(packet, primaryGmId(), { say: text => said.push(text) })];
+        await until(() => !app.rendered, 2000);
+        read.real.push(app.rendered, K.claimLostHere("R9020RUNNINGCARD"));
+        finish?.({ settled: "R9020 a ruling made all the same" });
+        read.answered = await running;
+        read.said = said.map(t => t === game.i18n.format("DRPG.Bridge.claimTakenOver", { gm: game.users.get(OLD)?.name ?? "?" }));
+        read.claims = claims;
+        if (app.rendered) await app.close();
+        equal(stableJson(read), stableJson({
+            take: [false, "busy", "old"], takeover: [true, null, "me"], after: { held: true, row: [true, true, true], told: [[true, true, true]] },
+            oldDone: [false, "busy", "me"], oldDrop: [false, "busy", "me"], oldWrote: 0, again: [false, "busy", "me"],
+            free: [false, "free", null], ruled: [false, "ruled", "old"], wire: "takeover",
+            forged: [false, true, false], real: [true, false, true], answered: null, said: [true], claims: ["take", "done"]
+        }), "{take: another GM's held card [taken, why, by]; takeover: the same card taken over; after: [held in memory by this GM, the row (by this GM, pending, from the old holder), who was told]; oldDone, oldDrop: the old holder's ends after; oldWrote: the store writes they made; again: a takeover of one's own claim; free: of a card nobody holds; ruled: of a ruled card; wire: the step card.claim keeps} - the old holder's browser: forged [a packet from another sender acted, the window still open, the claim lost], real [the primary's packet acted, the window open, the claim lost], answered: what claimCard answered though its ruling settled, said: the notice told, claims: the steps it asked");
+    }],
+    ["R9021 - a claim runs out: call-gm.mjs `claimRanOut` reads a pending claim older than `TIMING.claimHoldMs` (120 s, under the player's own clock `TIMING.rulingMs`) as free and a newer one, a ruled row or one with no time as not; `claimOnPrimary` lets another GM \"take\" a card whose claim ran out - held in memory or only in the GMs' row - and tells the GM it was taken from; `underClaim` answers false for it and true for a claim that holds; the hold's end ends the card's end that waited (`watchClaimHold` -> `expiryAfterClaim`) (2.0 line T2, CALLS-01, 27.11.2026)", async () => {
+        /* CALLS-01's second half: a claim with no bound held a card while its GM's window stood open (F1-calls CALLS-01;
+           S2 B measured 150 s of refusals). Driven with fakes as R9020; the wiring of the hold's timer read in the source.
+           The hold is chosen, not measured (config.mjs, LIVE-E132-01). Red before CALLS-01: no `claimRanOut`, no
+           `claimHoldMs`, and a take of a claim of any age answered "busy". */
+        const C = await import("./call-gm.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const { serverNow } = await import("./utils.mjs");
+        const ME = game.user.id, OLD = "R9021OLDHOLDERAA";
+        const hold = TIMING.claimHoldMs;
+        const now = serverNow();
+        const ran = typeof C.claimRanOut === "function" ? C.claimRanOut : () => null;
+        const read = {
+            hold: [hold, Number.isFinite(hold) && hold < TIMING.rulingMs],
+            ranOut: [ran({ by: OLD, pending: true, at: now - hold - 1 }, now), ran({ by: OLD, pending: true, at: now - hold + 1000 }, now),
+                ran({ by: OLD, pending: false, at: now - hold - 1 }, now), ran({ by: OLD, pending: true }, now), ran(null, now)]
+        };
+        const rows = {}, told = [], held = new Map();
+        const store = { whenHydrated: async () => "answered", get: id => rows[id], patch: async (id, v) => { rows[id] = { ...(rows[id] ?? {}), ...v }; }, drop: async id => { delete rows[id]; } };
+        const take = async (id, inMemory) => {
+            if (inMemory) held.set(id, OLD);
+            rows[id] = { by: OLD, at: serverNow() - hold - 5000, pending: true };
+            const under = await C.underClaim?.(id, { store, held }) ?? null;
+            const r = await C.claimOnPrimary(id, "take", ME, { store, held, message: { id, flags: {} }, tell: (...a) => told.push(a) });
+            return [under, r?.taken ?? null, r?.by === ME, rows[id]?.by === ME, rows[id]?.from === OLD];
+        };
+        read.inMemory = await take("R9021CARDMEMORYA", true);
+        read.rowOnly = await take("R9021CARDROWONLY", false);
+        rows.R9021CARDFRESHAA = { by: OLD, at: serverNow(), pending: true };
+        held.set("R9021CARDFRESHAA", OLD);
+        read.fresh = [await C.underClaim?.("R9021CARDFRESHAA", { store, held }) ?? null,
+            (await C.claimOnPrimary("R9021CARDFRESHAA", "take", ME, { store, held, message: { id: "R9021CARDFRESHAA", flags: {} }, tell: () => {} }))?.why ?? null];
+        read.told = told.map(([, from, by]) => [from === OLD, by === ME]);
+        const source = await fetch(`/modules/${MODULE_ID}/scripts/call-gm.mjs`).then(lfText).then(stripComments);
+        const watch = /function watchClaimHold\(/.test(source) ? fnSource(source, "watchClaimHold") : "";
+        const claimFn = fnSource(source, "claimOnPrimary");
+        read.wired = [/TIMING\.claimHoldMs/.test(watch) && /expiryAfterClaim\(messageId\)/.test(watch), /watchClaimHold\(messageId, by, at\)/.test(claimFn),
+            /claimHolder\(/.test(fnSource(source, "underClaim"))];
+        equal(stableJson(read), stableJson({
+            hold: [120000, true], ranOut: [true, false, false, false, false],
+            inMemory: [false, true, true, true, true], rowOnly: [false, true, true, true, true], fresh: [true, "busy"], told: [[true, true], [true, true]], wired: [true, true, true]
+        }), "{hold: [TIMING.claimHoldMs, under rulingMs]; ranOut: [a claim older than the hold, a newer one, a ruled row, a row with no time, none]; inMemory, rowOnly: a card whose claim ran out, held in memory or only in the GMs' row [underClaim, taken, by this GM, the row this GM's, from the old holder]; fresh: a claim that holds [underClaim, why]; told: [from the old holder, to this GM]; wired: [the hold's timer ends the waiting expiry, claimOnPrimary starts it, underClaim reads claimHolder]}");
+    }],
+    ["R9022 - a decision from a window another GM's take-over closed is refused on the primary: call-gm.mjs `claimedByAnother` answers true only while another GM's claim holds the card (in memory or the GMs' row, not run out), and `yesOnPrimary`, `dynamicOnPrimary` and `observePickOnPrimary` ask it before they read their ask - the Observe's pick answering \"takenOver\", which no ruling settles a card on; the rulings of `CARD_ACTIONS` whose effect follows their window on the GM's own browser - the difficulty, Reply, an item's effect - read the claim's lost mark first (messenger-app.mjs `takenOverMeanwhile`, card-takeover.mjs `claimLostHere`) (2.0 line T2, CALLS-01, 27.11.2026)", async () => {
+        /* CALLS-01's third half: GM A's window outlived the take-over, and A's yes, difficulty or pick would have reached the
+           primary and been kept. The truth table driven with fakes; the order in each decision and the rulings' reads in
+           the source (a held ask cannot be made in tier 1 without the bridge). Red before CALLS-01: no `claimedByAnother`,
+           and the three decisions are judged by the ask alone. */
+        const C = await import("./call-gm.mjs");
+        const { serverNow } = await import("./utils.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const ME = game.user.id, OTHER = "R9022OTHERGMAAAA";
+        const rows = {}, held = new Map();
+        const store = { whenHydrated: async () => "answered", get: id => rows[id] };
+        const asks = typeof C.claimedByAnother === "function" ? (id, by) => C.claimedByAnother(id, by, { store, held }) : async () => null;
+        held.set("R9022HELDOTHERAA", OTHER);
+        held.set("R9022HELDMINEAAA", ME);
+        rows.R9022ROWMINEAAAA = { by: ME, at: serverNow(), pending: true };
+        held.set("R9022RANOUTAAAAA", OTHER);
+        rows.R9022RANOUTAAAAA = { by: OTHER, at: serverNow() - TIMING.claimHoldMs - 1, pending: true };
+        const read = { table: [await asks("R9022HELDOTHERAA", ME), await asks("R9022HELDMINEAAA", ME), await asks("R9022ROWMINEAAAA", OTHER),
+            await asks("R9022RANOUTAAAAA", ME), await asks("R9022NOBODYAAAAA", ME), await asks(null, ME)] };
+        const source = await fetch(`/modules/${MODULE_ID}/scripts/call-gm.mjs`).then(lfText).then(stripComments);
+        const before = (fn, first, then) => { const body = fnSource(source, fn); const a = body.indexOf(first), b = body.indexOf(then); return a >= 0 && b > a; };
+        read.order = [before("yesOnPrimary", "claimedByAnother(", "callAsks.delete"), before("dynamicOnPrimary", "claimedByAnother(", "dynamicAsks.delete"),
+            before("observePickOnPrimary", "claimedByAnother(", "asked.answering = true"), /value: "takenOver"/.test(fnSource(source, "observePickOnPrimary"))];
+        const app = await fetch(`/modules/${MODULE_ID}/scripts/messenger-app.mjs`).then(lfText).then(stripComments);
+        const reads = fn => /takenOverMeanwhile\(message\)/.test(fnSource(app, fn));
+        read.rulings = [reads("ruleSetDifficulty"), reads("ruleReply"), reads("ruleItemWorksOrItemNoEffectOrItemRefuse"),
+            /claimLostHere\(message\.id\)/.test(/async function takenOverMeanwhile\(/.test(app) ? fnSource(app, "takenOverMeanwhile") : "")];
+        equal(stableJson(read), stableJson({ table: [true, false, true, false, false, false], order: [true, true, true, true], rulings: [true, true, true, true] }),
+            "{table: claimedByAnother for [another GM's claim in memory, this GM's own, this GM's row asked by another, another's run out, nobody's, no card]; order: [the yes, the difficulty and the pick ask it before they take their ask; the pick answers takenOver]; rulings: [the difficulty, Reply and an item's effect read the lost mark; the mark is card-takeover.mjs claimLostHere]}");
+    }],
+    ["R9070 - a press on a card another GM holds asks whether to take it over: bridge-asks.mjs `claimCard` answers a \"busy\" of another GM by asking this GM (card-takeover.mjs `askTakeOver`, naming the GM and since when; Cancel on the left and the default, Take over `data-action=\"take\"`), Cancel rules nothing and says nothing, and the question closes itself once that GM no longer holds the card; yes asks \"takeover\" and runs the ruling, a takeover the primary finds free is a take; an end the primary answers \"busy\" by another GM answers null; the card's own Take over (card-takeover.mjs `takeOverFromCard`) takes over and keeps the claim, no \"drop\" (2.0 line T2, CALLS-01, EXP-GM-05, 27.11.2026; FIX-G2 T2-GOAL-05, 28.11.2026)", async () => {
+        /* CALLS-01's GM B: until 2.0 a busy card said only `DRPG.Bridge.claimBusy`. S2 B1 on Forge presses, in a window it
+           does not know, the first of yes, take, takeOver, takeover, confirm or ok, then expects the difficulty window: this
+           question is that road. Driven with the claim's roads handed in; the window's shape read in the source. Red before
+           CALLS-01: no question, no "takeover", and an old holder's end was not read. */
+        const A = await import("./bridge-asks.mjs");
+        const ME = game.user.id, OTHER = "R9070OTHERGMAAAA";
+        const run = async (answers, { ask = false } = {}) => {
+            const steps = [], asked = [], said = [];
+            let worked = false;
+            const claim = async (id, s) => { steps.push(s); return answers[s]?.shift?.() ?? { taken: true, by: ME }; };
+            const out = await A.claimCard({ id: "R9070CARDAAAAAAA" }, async () => { worked = true; return { settled: "R9070" }; },
+                { claim, ask: async t => { asked.push([t.by === OTHER, t.at]); return ask; }, say: t => said.push(t) });
+            return { steps, asked, said: said.length, worked, out: out ? Object.keys(out) : null };
+        };
+        const busy = { taken: false, why: "busy", by: OTHER, at: 1234 };
+        const read = {
+            cancel: await run({ take: [busy] }),
+            yes: await run({ take: [busy] }, { ask: true }),
+            free: await run({ take: [busy, { taken: true, by: ME }], takeover: [{ taken: false, why: "free", by: null }] }, { ask: true }),
+            lostAtEnd: await run({ done: [busy] })
+        };
+        const fromCard = [];
+        read.card = [await (await import("./card-takeover.mjs")).takeOverFromCard?.("R9070CARDAAAAAAA", { claim: async (id, s) => { fromCard.push(s); return { taken: true, by: ME }; }, say: () => {} }) ?? null, fromCard];
+        const source = await fetch(`/modules/${MODULE_ID}/scripts/card-takeover.mjs`).then(r => (r.ok ? lfText(r) : "")).then(stripComments);
+        const win = /async function askTakeOver\(/.test(source) ? fnSource(source, "askTakeOver") : "";
+        read.window = [/action: "take"/.test(win), /default: "cancel"/.test(win), /role: "cancel"/.test(win), /DRPG\.Bridge\.takeOverAsk/.test(win), /\{ gm, time \}/.test(win),
+            /clientSettingChanged/.test(win) && /row\?\.pending && row\.by === taken\.by/.test(win) && /dialog\.close\(\)/.test(win)];
+        equal(stableJson(read), stableJson({
+            cancel: { steps: ["take"], asked: [[true, 1234]], said: 0, worked: false, out: null },
+            yes: { steps: ["take", "takeover", "done"], asked: [[true, 1234]], said: 0, worked: true, out: ["settled"] },
+            free: { steps: ["take", "takeover", "take", "done"], asked: [[true, 1234]], said: 0, worked: true, out: ["settled"] },
+            lostAtEnd: { steps: ["take", "done"], asked: [], said: 0, worked: true, out: null },
+            card: [true, ["takeover"]], window: [true, true, true, true, true, true]
+        }), "{cancel, yes, free: a card another GM holds - [the claim's steps asked, the question (another GM named, since when), notices, the ruling ran, what claimCard answered]; lostAtEnd: a ruling whose done the primary answers busy by another GM; card: the card's Take over [answered, its steps]; window: [Take over is data-action take, Cancel the default, Cancel's role, the question's words, naming the GM and the time, it closes itself once the GMs' row no longer says that GM holds the card]}");
+    }],
+    ["R9023 - every GM's copy of a card says who is ruling on it: messenger-app.mjs `paintClaimSign` draws in the card's answers' block, for a pending claim of another GM who is here, `DRPG.Bridge.claimedBy` naming that GM and the time and a Take over button, and nothing for this GM's own claim, one run out, a ruled row or none; `wireCallActions` draws it after a player's copy has lost the block, and draws it again when the GMs' `ruledCardStore` changes (2.0 line T2, EXP-GM-05, 27.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-05: a second GM learnt that another was ruling only by pressing and being refused. The sign is
+           drawn on detached blocks with the row handed in, so no store is read or written; a connected player stands in
+           for a GM who is here (the sign reads only that its user is connected). The wiring is read in the source.
+           Red before EXP-GM-05: there is no sign. */
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "a connected user stands in for another GM who is here");
+        const M = await import("./messenger-app.mjs");
+        const { serverNow } = await import("./utils.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const other = game.users.find(u => u.active && u.id !== game.user.id);
+        const paint = async row => {
+            const actions = document.createElement("div");
+            actions.className = "drpg-call-actions";
+            actions.dataset.drpgClaimOf = "R9023CARDAAAAAAA";
+            actions.innerHTML = '<button data-drpg-call="reply">x</button>';
+            const by = typeof M.paintClaimSign === "function" ? await M.paintClaimSign(actions, { row }) : undefined;
+            const sign = actions.querySelector(".drpg-call-claim");
+            return { by: by === other.id ? "other" : by ?? null, line: sign?.querySelector("p")?.textContent ?? null,
+                take: sign?.querySelector("button[data-drpg-claim-take]")?.dataset.drpgClaimTake ?? null, gmOnly: Boolean(sign?.classList.contains("drpg-gm-only")) };
+        };
+        const at = serverNow() - 1000;
+        const line = game.i18n.format("DRPG.Bridge.claimedBy", { gm: other.name, time: M.bubbleTime(at) });
+        const read = {
+            other: await paint({ by: other.id, at, pending: true }),
+            own: (await paint({ by: game.user.id, at, pending: true })).line,
+            ranOut: (await paint({ by: other.id, at: serverNow() - TIMING.claimHoldMs - 1, pending: true })).line,
+            ruled: (await paint({ by: other.id, at, pending: false })).line,
+            away: (await paint({ by: "R9023NOBODYHEREA", at, pending: true })).line,
+            none: (await paint(null)).line
+        };
+        const source = await fetch(`/modules/${MODULE_ID}/scripts/messenger-app.mjs`).then(lfText).then(stripComments);
+        const wire = fnSource(source, "wireCallActions");
+        const watch = /function watchClaimSigns\(/.test(source) ? fnSource(source, "watchClaimSigns") : "";
+        read.wired = [wire.indexOf("signClaim(body, message)") > wire.indexOf("if (!game.user.isGM)"), /clientSettingChanged/.test(watch) && /SETTINGS\.gmRuledCards/.test(watch),
+            /takeOverFromCard\(id\)/.test(/export async function paintClaimSign\(/.test(source) ? fnSource(source, "paintClaimSign") : "")];
+        equal(stableJson(read), stableJson({
+            other: { by: "other", line, take: "R9023CARDAAAAAAA", gmOnly: true }, own: null, ranOut: null, ruled: null, away: null, none: null,
+            wired: [true, true, true]
+        }), "{other: another GM's claim [the GM named, the line, Take over's card, the GMs' block]; own, ranOut, ruled, away, none: the line for this GM's own claim, one run out, a ruled row, a GM not here, no row; wired: [drawn after a player's copy loses the block, drawn again on the store's change, Take over takes the card over]}");
+    }],
+    ["R9024 - a GM who presses the other copy of a card whose window that GM has open is told so, not that the GM is ruling on it: bridge-asks.mjs `claimCard` answers a \"busy\" of this GM itself with `DRPG.Bridge.claimOwnOpen`, asks no take-over and runs no ruling, and brings the claim's own window to the front (2.0 line T2, CALLS-12, 27.11.2026)", async () => {
+        /* F1-calls CALLS-12: the chat log and the messenger each draw a thread's card (F118), and the second copy's press
+           read "{gm} is ruling on this card right now." with this GM's own name. A claim of this GM's runs here with a kit
+           window drawn under it; the second press is answered "busy" by this GM. Red before CALLS-12: the notice was
+           `DRPG.Bridge.claimBusy`, and no window moved. */
+        const A = await import("./bridge-asks.mjs");
+        const ME = game.user.id;
+        let finish;
+        // On the kit, as every ruling's window: only those are a claim's since FIX-G2 (T2-GOAL-01, 28.11.2026).
+        const app = new foundry.applications.api.DialogV2({ classes: [...(await import("./ui-kit.mjs")).KIT_CLASSES], window: { title: "R9024" }, content: "<p>R9024</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        const first = A.claimCard({ id: "R9024CARDAAAAAAA" }, async () => {
+            await app.render({ force: true });
+            return new Promise(resolve => { finish = resolve; });
+        }, { claim: async () => ({ taken: true, by: ME }), say: () => {} });
+        await until(() => app.rendered && typeof finish === "function", 3000);
+        let raised = 0;
+        const front = app.bringToFront;
+        app.bringToFront = function (...args) { raised++; return front?.apply(this, args); };
+        const said = [], asked = [];
+        let worked = false;
+        const second = await A.claimCard({ id: "R9024CARDAAAAAAA" }, async () => { worked = true; return null; },
+            { claim: async () => ({ taken: false, why: "busy", by: ME, at: 1 }), ask: async () => { asked.push(1); return true; }, say: t => said.push(t) });
+        finish?.(null);
+        await first;
+        if (app.rendered) await app.close();
+        equal(stableJson({ second, said, asked: asked.length, worked, raised }), stableJson({
+            second: null, said: [game.i18n.localize("DRPG.Bridge.claimOwnOpen")], asked: 0, worked: false, raised: 1
+        }), "{second: what the second press answered; said: what this GM was told; asked: take-over questions; worked: the ruling ran; raised: the claim's window brought to the front}");
+    }],
+    ["R9036 - a ruling on an ask the primary no longer holds ends its card as an ask that ran out, with \"The player was no longer waiting.\" for the GMs alone: messenger-app.mjs `askNotHeld` answers `DRPG.Bridge.settledExpired` as the card's line and `DRPG.Bridge.settledGone` as its GMs' note, by key, and both `wireCallActions` and `pressCard` hand the note to `settleCall` (2.0 line T2, CALLS-14, 27.11.2026)", async () => {
+        /* F1-calls CALLS-14: the GM handbook (6.3) says the card ends "Nobody answered in time. You can ask again." for
+           everyone and "The player was no longer waiting." for the GMs, as the primary's own end of such a card writes it
+           (call-gm.mjs `endExpired`), but `askNotHeld` wrote the GMs' line as the card's line, which the player's thread
+           shows. On this primary, Approve on a Call and Refuse on a Dynamic action pressed through `runCallAction` with an
+           ask no primary holds (the primary answers at once, before any write, as R8281 reads); the two roads that settle
+           a card are read in the source. Red before CALLS-14: the line was the GMs' sentence in words, with no note. */
+        needs(env.primaryGm());
+        needs(world.atLeast("playerAccounts", 1), "an asker");
+        const M = await import("./messenger-app.mjs");
+        const player = game.users.find(u => !u.isGM);
+        const data = { rid: "R9036NoSuchAsk00", asker: player.id };
+        const realWarn = ui.notifications.warn;
+        ui.notifications.warn = () => {};
+        const said = {};
+        try {
+            for (const action of ["approveCall", "refuseDynamic"]) {
+                const out = await M.runCallAction(action, data);
+                said[action] = [out?.settled?.key ?? out?.settled ?? null, out?.gmNote?.key ?? null];
+            }
+        } finally {
+            ui.notifications.warn = realWarn;
+        }
+        const source = await fetch(`/modules/${MODULE_ID}/scripts/messenger-app.mjs`).then(lfText).then(stripComments);
+        const handed = name => /settleCall\(message, outcome\.settled, outcome\.ruling \?\? null, outcome\.gmNote \?\? null\)/.test(fnSource(source, name));
+        said.handed = [handed("wireCallActions"), handed("pressCard")];
+        const line = ["DRPG.Bridge.settledExpired", "DRPG.Bridge.settledGone"];
+        equal(stableJson(said), stableJson({ approveCall: line, refuseDynamic: line, handed: [true, true] }),
+            "{approveCall, refuseDynamic: [the card's line, the GMs' note] a ruling on an ask nobody holds answers; handed: [wireCallActions, pressCard] give the note to settleCall}");
+    }],
+    ["R9033 - a statistic's pick says it is not confirmed until its asker's receipt: messenger-app.mjs `rulePickTrait` answers the asker alone and settles its card `DRPG.Bridge.settledUnconfirmed` by key with this GM's name; on the primary a receipt rewrites that line as `DRPG.Bridge.settledAnswered` with the same name (pick-receipt.mjs `confirmedPickHtml`, `pickReceived`), at once when the line is here and, when the receipt came first, once the card's words are stored within `TIMING.ackMs` (`pickWordsStored`); no other line is rewritten, the GMs' own lines are not, and with no receipt the line stays (2.0 line T2, CALLS-05, 28.11.2026)", async () => {
+        /* F1-calls CALLS-05: a pick went from the GM who pressed it straight to its asker (bridge-asks.mjs
+           `answerTraitRuling`) and the card said "Answered by {name}." at once, also when the asker's browser was no longer
+           waiting, while a Call's yes and a Dynamic difficulty wait for their receipt. Read with no write: the pick run
+           through `runCallAction` with `game.socket.emit` held (the answer is read, not sent), and the rewrite and its two
+           roads on cards of this test's own (`write` records instead of writing). Red at 42f0cee: the pick's line was
+           "Answered by" in words, and nothing rewrote it. */
+        needs(env.primaryGm());
+        needs(world.atLeast("playerAccounts", 1), "an asker");
+        const M = await import("./messenger-app.mjs");
+        const C = await import("./pick-receipt.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const { listedTraits } = await import("./trait-ruling.mjs");
+        const player = game.users.find(u => !u.isGM);
+        const actor = game.actors.find(a => a.type === "character") ?? null;
+        must(actor, "no character to name on the card - this would measure nothing");
+        const spec = { kind: "crisis", key: "weaponAttack", variant: null };
+        const trait = listedTraits(spec)[0] ?? null;
+        must(trait, "Attack with a weapon lists no statistic here - this would measure nothing");
+        const read = {};
+        const socket = game.socket, own = Object.getOwnPropertyDescriptor(socket, "emit");
+        const sent = [];
+        socket.emit = (event, packet, options) => { sent.push([packet?.action ?? null, options?.recipients ?? null, packet?.value ?? null]); };
+        try {
+            const out = await M.runCallAction("pickTrait", { rid: "R9033PickNoAsk00", asker: player.id, by: actor.id, ...spec, variant: "", trait });
+            read.pick = [out?.settled?.key ?? out?.settled ?? null, out?.settled?.name ?? null, out?.ruling?.trait ?? null];
+        } finally {
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+        }
+        read.sent = sent;
+        const NAME = "R9033 Gamemaster";
+        const line = (key, { gm = false, name = NAME } = {}) => {
+            const p = `<p class="drpg-call-settled" data-drpg-line="${key}" data-drpg-name="${name}">${game.i18n.format(key, { name })}</p>`;
+            return gm ? `<div class="drpg-gm-only">${p}</div>` : p;
+        };
+        const lines = html => {
+            if (typeof html !== "string") return html ?? null;
+            const wrap = document.createElement("template");
+            wrap.innerHTML = html;
+            return [...wrap.content.querySelectorAll(".drpg-call-settled")].map(el => [el.dataset.drpgLine ?? null, el.dataset.drpgName ?? null,
+                el.textContent, Boolean(el.closest(".drpg-gm-only"))]);
+        };
+        const has = typeof C.confirmedPickHtml === "function" && typeof C.pickReceived === "function" && typeof C.pickWordsStored === "function";
+        read.exported = has;
+        if (has) {
+            const UNC = "DRPG.Bridge.settledUnconfirmed", ANS = "DRPG.Bridge.settledAnswered";
+            read.html = [C.confirmedPickHtml(`<p>card</p>${line(UNC)}`), C.confirmedPickHtml(`<p>card</p>${line(ANS)}`),
+                C.confirmedPickHtml(`<p>card</p>${line("DRPG.Bridge.settledDeclined")}`),
+                C.confirmedPickHtml(`<p>card</p><p class="drpg-call-settled">${game.i18n.localize("DRPG.TraitRuling.autoApproved")}</p>`),
+                C.confirmedPickHtml(`<p>card</p>${line(UNC, { gm: true })}`)].map(lines);
+            const fake = (id, html, settled) => ({ id, content: html, flags: {}, getFlag: (scope, key) => (key === "settled" ? settled : undefined) });
+            const writes = [];
+            const write = async (message, html) => { writes.push([message.id, lines(html)]); };
+            const now = Date.now();
+            // The line is here: written at once.
+            const here = fake("R9033CardHere000", `<p>card</p>${line(UNC)}`, true);
+            read.here = [await C.pickReceived(here.id, { message: here, write }), writes.splice(0)];
+            // The receipt first: kept, and written when the card's words with the line are stored, once.
+            const first = fake("R9033CardFirst00", "<p>card</p><p class=\"drpg-call-awaiting\">awaiting</p>", false);
+            const later = fake(first.id, `<p>card</p>${line(UNC)}`, true);
+            read.first = [await C.pickReceived(first.id, { message: first, write }), writes.splice(0),
+                C.pickWordsStored(later, { write }), C.pickWordsStored(later, { write })];
+            await settle(50);
+            read.first.push(writes.splice(0));
+            // A receipt kept longer than ackMs writes nothing; words with no receipt write nothing; a card ended another way keeps nothing.
+            const stale = fake("R9033CardStale00", "<p>card</p>", false);
+            await C.pickReceived(stale.id, { message: stale, write });
+            const staleLater = fake(stale.id, `<p>card</p>${line(UNC)}`, true);
+            const declined = fake("R9033CardDecl000", `<p>card</p>${line("DRPG.Bridge.settledDeclined")}`, true);
+            read.none = [C.pickWordsStored(staleLater, { write, now: now + TIMING.ackMs + 60000 }),
+                C.pickWordsStored(fake("R9033CardNoRcpt0", `<p>card</p>${line(UNC)}`, true), { write }),
+                await C.pickReceived(declined.id, { message: declined, write }),
+                C.pickWordsStored(fake(declined.id, `<p>card</p>${line(UNC)}`, true), { write })];
+            await settle(50);
+            read.none.push(writes.splice(0));
+        }
+        const UNC = "DRPG.Bridge.settledUnconfirmed", ANS = "DRPG.Bridge.settledAnswered";
+        const answered = [["DRPG.Bridge.settledAnswered", NAME, game.i18n.format(ANS, { name: NAME }), false]];
+        equal(stableJson(read), stableJson({
+            pick: [UNC, game.user.name, trait], sent: [["bridge.done", [player.id], trait]], exported: true,
+            html: [answered, null, null, null, null],
+            here: [true, [["R9033CardHere000", answered]]],
+            first: [false, [], true, false, [["R9033CardFirst00", answered]]],
+            none: [false, false, false, false, []]
+        }), "{pick: [the card's line key, its name, the trait kept]; sent: the answers [action, to, value]; exported; html: the rewrite of [unconfirmed, answered, declined, auto-approved, unconfirmed in the GMs' note]; here: [a receipt with the line here: rewritten, the writes]; first: [the receipt first: rewritten now, writes, the words stored: written, again: written, the writes]; none: [a receipt past ackMs, words with no receipt, a receipt for a declined card, its words after, the writes]}");
+    }],
+    ["R9026 - the GM's difficulty window says how long the player still waits: messenger-app.mjs `ruleSetDifficulty` hands action-dynamic.mjs `askDynamicDifficulty` the card's time (call-gm.mjs `askCardExpiry`, the card's `data-expires`) as `expires`, and the window draws `[data-drpg-expires]` with `DRPG.Bridge.timeLeft` from it, written again each second while the window stands (`keepTimeLeft`), and `DRPG.Bridge.timeUp` once the time has passed; a window with no time - a GM's own action - draws none (2.0 line T2, CALLS-03, 28.11.2026)", async () => {
+        /* F1-calls CALLS-03: the card says "Open until 21:35." but the difficulty window a GM opens from it said nothing
+           of the time, and a ruling given after it is thrown away (`askNotHeld`). Read with no write: the window's
+           DialogV2.wait answered here - its content put in this page and its own render hook run, as Foundry runs it -
+           and closed unanswered, so the card is not ruled. Card A is a card of this test's own whose time is two minutes
+           and six seconds off, pressed through `runCallAction`; card B's time is two and a half seconds off, read at once
+           and after three seconds; the GM's own window has no time. A text is read as one of the times a draw up to two
+           seconds late could show (the press imports its modules first), never as a time computed by the code read. Red
+           at 0f9bbe1: no element. */
+        const M = await import("./messenger-app.mjs");
+        const A = await import("./action-dynamic.mjs");
+        const { serverNow } = await import("./utils.mjs");
+        const D = foundry.applications.api.DialogV2;
+        const own = Object.getOwnPropertyDescriptor(D, "wait");
+        const roots = [];
+        const drawn = root => {
+            const el = root?.querySelector("[data-drpg-expires]");
+            return el ? [Number(el.getAttribute("data-drpg-expires")), el.textContent.trim()] : null;
+        };
+        const card = (id, expires) => ({ id, content: `<p>card</p><span class="drpg-call-expires" data-expires="${expires}">until</span>`,
+            flags: {}, getFlag: () => undefined, author: game.user, user: game.user });
+        const read = {};
+        try {
+            D.wait = async cfg => {
+                const root = document.createElement("div");
+                if (cfg?.content instanceof HTMLElement) root.append(cfg.content);
+                else root.innerHTML = String(cfg?.content ?? "");
+                document.body.append(root);
+                roots.push(root);
+                cfg?.render?.(null, { element: root, close: async () => root.remove(), addEventListener: () => {} });
+                return null;
+            };
+            const data = { rid: "R9026NoSuchAsk00", asker: game.user.id, desc: "R9026 I climb the fence", name: "R9026", by: "", room: "" };
+            const far = Math.round(serverNow() + 126000 - 500);
+            read.A = [await M.runCallAction("setDifficulty", data, card("R9026CardFar0000", far)), drawn(roots.at(-1))];
+            const near = Math.round(serverNow() + 2500);
+            await M.runCallAction("setDifficulty", data, card("R9026CardNear000", near));
+            const b = roots.at(-1);
+            read.B = [drawn(b)];
+            await wait(3100);
+            read.B.push(drawn(b));
+            await A.askDynamicDifficulty({ description: "R9026 a GM's own", actorName: "R9026", room: null });
+            read.own = drawn(roots.at(-1));
+            read.far = far;
+            read.near = near;
+        } finally {
+            if (own) Object.defineProperty(D, "wait", own); else delete D.wait;
+            for (const root of roots) root.remove();
+        }
+        const left = time => game.i18n.format("DRPG.Bridge.timeLeft", { time });
+        must(read.A?.[1] !== undefined, "the window was not drawn - this would measure nothing");
+        // A text one of `times`, as `true`; any other text as itself.
+        const shown = (el, times) => (el ? [el[0], times.map(left).includes(el[1]) || el[1]] : el);
+        read.A = [read.A[0], shown(read.A[1], ["2:06", "2:05", "2:04"])];
+        read.B = [shown(read.B[0], ["0:03", "0:02", "0:01"]), read.B[1]];
+        equal(stableJson(read), stableJson({
+            A: [null, [read.far, true]], B: [[read.near, true], [read.near, game.i18n.localize("DRPG.Bridge.timeUp")]],
+            own: null, far: read.far, near: read.near
+        }), "{A: [the press's answer, the window's time element [its expires, its text one of 2:06-2:04 left]]; B: card B's element at once [its text one of 0:03-0:01 left] and three seconds later; own: a GM's own window's element}");
+    }],
+    ["R9027 - a Dynamic description no GM answered is offered again: trait-ruling.mjs `keepWords` keeps a player's words per character and definition when the ask ended with no GM's answer, and drops them on an answer; call-gm.mjs `askForRequest` and `promptForRequest` start `textarea[name=\"request\"]` with `value`, once (a window asked again after an empty Send starts empty); action-menus.mjs `traitFieldHtml` with `keep` picks the kept statistic and fills the kept note; action-dynamic.mjs `performDynamic` offers the kept description and statistic and keeps them by its ask's `res.ok`; trait-ruling.mjs `askGms` keeps a statistic's proposal and note the same way, and the Search, Tail and Project windows offer it (2.0 line T2, CALLS-03, 28.11.2026)", async () => {
+        /* F1-calls CALLS-03: an ask that ran out cost the player their words - the next window started empty. Read with no
+           write: the store on ids of this test's own and on a character's, put back; the windows with DialogV2.wait
+           answered here; the roads in the source. Red at 0f9bbe1: nothing kept, no `value`, no `keep`. */
+        const T = await import("./trait-ruling.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const { traitFieldHtml } = await import("./action-menus.mjs");
+        const read = {};
+        const has = typeof T.keepWords === "function" && typeof T.keptWords === "function";
+        read.exported = has;
+        const DYN = { kind: "action", key: "dynamic" }, SEARCH = { kind: "action", key: "search" };
+        const actor = game.actors.find(a => a.type === "character") ?? null;
+        must(actor, "no character to keep words for - this would measure nothing");
+        const traits = ACTIONS.search.traits ?? [];
+        must(traits.length > 1, "Search lists one statistic here - this would measure nothing");
+        if (has) {
+            const X = "R9027Actor000001", Y = "R9027Actor000002";
+            T.keepWords(X, DYN, { text: "R9027 words", proposed: "eye" }, false);
+            T.keepWords(Y, DYN, { text: "R9027 other", proposed: null }, false);
+            read.store = [T.keptWords(X, DYN), T.keptWords(X, SEARCH), T.keptWords(Y, DYN)];
+            T.keepWords(X, DYN, { text: "R9027 answered", proposed: "eye" }, true);
+            T.keepWords(Y, DYN, { text: "", proposed: null, note: "" }, false);
+            read.store.push(T.keptWords(X, DYN), T.keptWords(Y, DYN));
+            T.keepWords(Y, DYN, {}, true);
+            T.keepWords(actor.id, SEARCH, { proposed: traits[1], note: "R9027 how" }, false);
+            const wrap = document.createElement("template");
+            wrap.innerHTML = traitFieldHtml(actor, traits, { propose: true, keep: SEARCH });
+            const plain = document.createElement("template");
+            plain.innerHTML = traitFieldHtml(actor, traits, { propose: true });
+            T.keepWords(actor.id, SEARCH, {}, true);
+            const field = t => [t.content.querySelector("[name=proposed]")?.value ?? null, t.content.querySelector("[name=note]")?.value ?? null];
+            read.field = [field(wrap), field(plain), T.keptWords(actor.id, SEARCH)];
+        }
+        const D = foundry.applications.api.DialogV2;
+        const own = Object.getOwnPropertyDescriptor(D, "wait");
+        const starts = [];
+        let answers = [];
+        try {
+            D.wait = async cfg => {
+                const root = document.createElement("div");
+                if (cfg?.content instanceof HTMLElement) root.append(cfg.content);
+                else root.innerHTML = String(cfg?.content ?? "");
+                const field = root.querySelector("[name=request]");
+                starts.push(field?.value ?? null);
+                const next = answers.shift() ?? { close: true };
+                if (next.close) return null;
+                if (field) field.value = next.text ?? "";
+                const button = (cfg?.buttons ?? []).find(b => b.action === "send");
+                return button?.callback ? button.callback(null, null, { element: root }) : null;
+            };
+            const NH = await import("./notice-history.mjs");
+            await NH.holdNoticeHistory(true);
+            try {
+                answers = [{ text: "R9027 sent" }];
+                read.windows = [await B.askForRequest({ title: "R9027", prompt: "R9027", value: "R9027 kept" })];
+                answers = [{ text: "" }, { close: true }];
+                read.windows.push(await B.askForRequest({ title: "R9027", prompt: "R9027", required: true, value: "R9027 kept" }));
+                answers = [{ close: true }];
+                read.windows.push(await B.promptForRequest({ title: "R9027", prompt: "R9027", value: "R9027 prompted" }));
+                answers = [{ close: true }];
+                read.windows.push(await B.askForRequest({ title: "R9027", prompt: "R9027" }));
+            } finally {
+                await settle(50);
+                for (const c of [...document.querySelectorAll(".drpg-popup")]) c.dispatchEvent(new CustomEvent("drpg-dismiss", { detail: { instant: true } }));
+                NH.holdNoticeHistory(false);
+            }
+        } finally {
+            if (own) Object.defineProperty(D, "wait", own); else delete D.wait;
+        }
+        read.starts = starts;
+        const src = async file => stripComments(await fetch(`/modules/${MODULE_ID}/scripts/${file}`).then(lfText));
+        const dynamic = fnSource(await src("action-dynamic.mjs"), "performDynamic") ?? "";
+        const asks = fnSource(await src("trait-ruling.mjs"), "askGms") ?? "";
+        const offers = async (file, name) => /traitFieldHtml\([^;]*\bkeep:\s*\{\s*kind:/.test(fnSource(await src(file), name) ?? "");
+        read.roads = [
+            /promptForRequest\(\{[^;]*\bvalue:\s*keptWords\(actor\.id, DYNAMIC_WORDS\)\?\.text/.test(dynamic),
+            /traitFieldHtml\(actor, def\.traits, \{[^}]*\bkeep:\s*DYNAMIC_WORDS/.test(dynamic),
+            /requestDynamicDifficulty\(request[^;]*\);\s*keepWords\(actor\.id, DYNAMIC_WORDS, \{ text: description, proposed \}, res\.ok\);/.test(dynamic),
+            /requestTraitRuling\([^;]*\);\s*keepWords\(actor\.id, \{ kind, key \}, \{ proposed, note \}, res\.ok\);/.test(asks),
+            await offers("action-search.mjs", "chooseSearchCategory"), await offers("action-tail.mjs", "performTail"),
+            await offers("action-project.mjs", "proposeProjectTrait")
+        ];
+        equal(stableJson(read), stableJson({
+            exported: true,
+            store: [{ text: "R9027 words", proposed: "eye", note: "" }, null, { text: "R9027 other", proposed: null, note: "" }, null, null],
+            field: [[traits[1], "R9027 how"], [traits[0], ""], null],
+            windows: ["R9027 sent", null, null, null],
+            starts: ["R9027 kept", "R9027 kept", "", "R9027 prompted", ""],
+            roads: [true, true, true, true, true, true, true]
+        }), "{exported; store: [kept, another definition, another character, after an answer, empty words unanswered]; field: [[statistic, note] with keep, without, the store after]; windows: what four windows answered; starts: each window's words at its open; roads: [Dynamic's value, Dynamic's keep, Dynamic keeps by res.ok, askGms keeps by res.ok, Search, Tail, Project offer it]}");
+    }],
+    ["R9028 - a player's waiting card says how long the request stays open and offers Withdraw: popup.mjs `showWaiting` with `expires` draws `[role=timer][data-drpg-expires]` with `DRPG.Bridge.waitLeft`, and with `onWithdraw` a button `DRPG.Bridge.withdraw` that hands it the card's `requestId` - the id the request is sent under; its state line `[data-drpg-ask]` reads `DRPG.Bridge.askRuling` while a GM rules (ask-withdraw.mjs `paintAskState`) and its own words again after; with neither option it is drawn as before; the three roads that wait on a GM - a Call's (calls.mjs), a Dynamic Action's (action-dynamic.mjs `performDynamic`) and a statistic's (trait-ruling.mjs `askGms`) - draw it with their own clock (ask-withdraw.mjs `waitingFor`) and send their request under its id (2.0 line T2, EXP-PL-12, CALLS-09, DAY-07, 28.11.2026)", async () => {
+        /* F1-calls CALLS-09, F1-daily DAY-07, F1-blind-player EXP-PL-12: "Waiting on the GM..." had no time, no state and no
+           way out; the player sat up to 180 s (a Call 300 s). Read with no write: two cards of this test's own, drawn in this
+           page and closed (a waiting card is kept nowhere, `record: false`), the press of Withdraw handed to a recorder, and
+           the roads in the source. A time is read as one of the texts a draw up to two seconds late can show. Red at
+           577c96f: no time, no button, no id. */
+        const P = await import("./popup.mjs");
+        const { serverNow } = await import("./utils.mjs");
+        const W = await import("./ask-withdraw.mjs").catch(() => null);
+        const read = {}, pressed = [], closers = [];
+        const cardOf = words => [...document.querySelectorAll(".drpg-popup")].find(c => c.textContent.includes(words)) ?? null;
+        try {
+            const far = Math.round(serverNow() + 65000 - 300);
+            const close = P.showWaiting("R9028 waiting", "R9028", { expires: far, onWithdraw: id => pressed.push(id) });
+            closers.push(close);
+            const card = cardOf("R9028 waiting");
+            must(card, "the waiting card was not drawn - this would measure nothing");
+            const rid = typeof close?.requestId === "string" && close.requestId ? close.requestId : null;
+            const line = () => card.querySelector("[data-drpg-ask]")?.textContent.trim() ?? null;
+            const timer = card.querySelector("[role=timer][data-drpg-expires]");
+            const button = card.querySelector("button[data-drpg-withdraw]");
+            const left = time => game.i18n.format("DRPG.Bridge.waitLeft", { time });
+            read.drawn = [Boolean(rid), card.querySelector("[data-drpg-ask]")?.dataset.drpgAsk === rid, line(),
+                timer ? [Number(timer.getAttribute("data-drpg-expires")) === far, ["1:05", "1:04", "1:03"].map(left).includes(timer.textContent.trim())] : null,
+                button?.textContent.trim() ?? null];
+            button?.click();
+            await settle(50);
+            read.pressed = pressed.map(id => id === rid && rid !== null);
+            W?.paintAskState?.(rid, "ruling");
+            const ruling = line();
+            W?.paintAskState?.(rid, "waiting");
+            read.state = [ruling, line()];
+            const plain = P.showWaiting("R9028 plain", "R9028");
+            closers.push(plain);
+            const bare = cardOf("R9028 plain");
+            read.plain = bare ? [plain?.requestId ?? null, Boolean(bare.querySelector("[data-drpg-expires]")), Boolean(bare.querySelector("button[data-drpg-withdraw]")),
+                Boolean(bare.querySelector("[data-drpg-ask]"))] : null;
+            const asked = W?.waitingFor?.(4000) ?? null;
+            read.waitingFor = asked ? [Math.abs(asked.expires - (serverNow() + 4000)) < 2000, asked.onWithdraw === W.withdrawAsk] : null;
+        } finally {
+            for (const close of closers) close?.();
+            await settle(50);
+            for (const c of [...document.querySelectorAll(".drpg-popup")]) if (/R9028 (waiting|plain)/.test(c.textContent)) c.dispatchEvent(new CustomEvent("drpg-dismiss", { detail: { instant: true } }));
+        }
+        const src = async file => stripComments(await fetch(`/modules/${MODULE_ID}/scripts/${file}`).then(lfText));
+        const calls = await src("calls.mjs"), dynamic = await src("action-dynamic.mjs"), trait = await src("trait-ruling.mjs"), asks = await src("bridge-asks.mjs");
+        const sends = name => /return ask\(ACTION_\w+, \{[^}]*\}, \{[^}]*\brequestId\b[^}]*\}\);/.test(fnSource(asks, name) ?? "");
+        read.roads = [
+            /showWaiting\([^;]*waitingFor\(TIMING\.hopeCallRulingMs\)\)/.test(fnSource(calls, "showWaitingCard") ?? ""),
+            /requestHopeCallApproval\(ask, undefined, \{ requestId: waiting\.requestId \}\)/.test(fnSource(calls, "spendHopeCall") ?? ""),
+            /showWaiting\([^;]*waitingFor\(TIMING\.rulingMs\)\)/.test(fnSource(dynamic, "performDynamic") ?? ""),
+            /requestDynamicDifficulty\(request, undefined, \{ requestId: waiting\.requestId \}\)/.test(fnSource(dynamic, "performDynamic") ?? ""),
+            /showWaiting\([^;]*waitingFor\(TIMING\.rulingMs\)\)/.test(fnSource(trait, "askGms") ?? ""),
+            /requestTraitRuling\(\{[^;]*\}, \{ requestId: waiting\.requestId \}\)/.test(fnSource(trait, "askGms") ?? ""),
+            sends("requestHopeCallApproval"), sends("requestDynamicDifficulty"), sends("requestTraitRuling")
+        ];
+        equal(stableJson(read), stableJson({
+            drawn: [true, true, "R9028 waiting", [true, true], game.i18n.localize("DRPG.Bridge.withdraw")],
+            pressed: [true],
+            state: [game.i18n.localize("DRPG.Bridge.askRuling"), "R9028 waiting"],
+            plain: [null, false, false, false],
+            waitingFor: [true, true],
+            roads: [true, true, true, true, true, true, true, true, true]
+        }), "{drawn: [an id, the state line carries it, the line's words, the time [its expires, its text one of 1:05-1:03 left], the button's words]; pressed: Withdraw handed the card's id; state: the line while a GM rules and after; plain: a card with neither option [its id, a time, a button, a state line]; waitingFor: [its expires is the clock's from now, its Withdraw is withdrawAsk]; roads: [the Call's card and its ask under its id, the Dynamic's, the statistic's, and each request function sends the id]}");
+    }],
+    ["R9029 - `ask.withdraw` ends only the sender's own ask: its row in bridge-table.mjs asks `knownSender` and then bridge-guards.mjs `guardAskWithdraw`, which covers `rid`, takes `rid` as an id and nothing else, answers none and is quiet; the guard and the run read ask-withdraw.mjs `askToWithdraw(rid, sender.id)`, which finds the ask held on a card under that id for that user - not another user's, not an id nobody asked under, not an Observe's - and the guard refuses a `rid` it does not find with a reason of the closed list; its label `DRPG.Bridge.what.ask.withdraw` is in both languages (2.0 line T2, EXP-PL-12, CALLS-09, DAY-07, 28.11.2026)", async () => {
+        /* The trust model: a packet's `rid` is a claim, and a forged one - another player's ask - must end nothing. Read with
+           no write: the row as declared, `askToWithdraw` over maps of this test's own beside the primary's Observe asks (one
+           entry put in this page's memory and taken out), the guard on an id nobody asked under, and the source. The live
+           road - a card held, a forged withdrawal refused, the asker's own ending the card - is tier 2's E132 EXP-PL-12 and
+           scenario 30's 2.0 line T2 block. Red at 577c96f: no row, no guard, no askToWithdraw. */
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const W = await import("./ask-withdraw.mjs").catch(() => null);
+        const me = game.user.id;
+        const read = {};
+        const row = B.BRIDGE_ACTIONS["ask.withdraw"] ?? null;
+        read.row = row ? [row.label, (row.guards ?? []).map(g => (g === G.knownSender ? "knownSender" : g === G.guardAskWithdraw ? "guardAskWithdraw" : "other")),
+            [...(G.guardAskWithdraw?.covers ?? [])], row.sanitize?.fields ?? null, row.answer, Boolean(row.quiet)] : null;
+        const MINE = "R9029Mine0000001", THEIRS = "R9029Theirs00001", OBSERVE = "R9029Observe0001";
+        if (typeof W?.askToWithdraw === "function") {
+            const asks = new Map([[MINE, { userId: me, messageId: null }], [THEIRS, { userId: "R9029Other000001", messageId: null }]]);
+            C.observeAsks.set(OBSERVE, { userId: me, messageId: null });
+            try {
+                const found = (rid, who) => { const f = W.askToWithdraw(rid, who, [asks, C.observeAsks]); return f ? [f.asks === asks, f.held.userId === who] : null; };
+                read.found = [found(MINE, me), found(THEIRS, me), found("R9029NoSuchAsk01", me), found(OBSERVE, me), found(MINE, "R9029Other000001")];
+            } finally {
+                C.observeAsks.delete(OBSERVE);
+            }
+        }
+        if (typeof G.guardAskWithdraw === "function") {
+            const why = await G.guardAskWithdraw(game.user, { rid: "R9029NoSuchAsk01" }, {});
+            read.refused = [typeof why === "string" && why.length > 0, G.REASONS.includes(G.reasonOf(why))];
+        }
+        const src = async file => stripComments(await fetch(`/modules/${MODULE_ID}/scripts/${file}`).then(lfText));
+        const guards = await src("bridge-guards.mjs"), withdraw = await src("ask-withdraw.mjs").catch(() => "");
+        read.reads = [
+            /export const guardAskWithdraw = made\([\s\S]{0,300}?askToWithdraw\(payload\?\.rid, sender\?\.id\)/.test(guards),
+            /function withdrawnOnPrimary\(/.test(withdraw) && /askToWithdraw\(rid, senderId\)/.test(fnSource(withdraw, "withdrawnOnPrimary") ?? "")
+        ];
+        read.label = [];
+        for (const lang of ["en", "pl"]) {
+            const words = await fetch(`/modules/${MODULE_ID}/lang/${lang}.json`).then(r => r.json()).catch(() => null);
+            read.label.push(typeof words?.DRPG?.Bridge?.what?.["ask.withdraw"] === "string" && words.DRPG.Bridge.what["ask.withdraw"].length > 0);
+        }
+        equal(stableJson(read), stableJson({
+            row: ["DRPG.Bridge.what.ask.withdraw", ["knownSender", "guardAskWithdraw"], ["rid"], { rid: "id" }, "none", true],
+            found: [[true, true], null, null, null, null],
+            refused: [true, true],
+            reads: [true, true],
+            label: [true, true]
+        }), "{row: [label, guards, what the guard covers, sanitized fields, answer, quiet]; found: askToWithdraw [the sender's own, another user's, an id nobody asked under, an Observe's, the sender's own asked by another]; refused: the guard on an id nobody asked under [a reason, of the closed list]; reads: [the guard reads askToWithdraw on the packet's rid and the sender, the run's withdrawnOnPrimary too]; label}");
+    }],
+    ["R9030 - an ask's state is taken only from the primary GM, by Foundry's sender, for this browser's own waiting request, and Withdraw ends the wait with nothing said: bridge-guards.mjs `createWaiter` hands `onState` an `ask.state` packet's `rid` and `state` only when `fromPrimary(senderId)` - the module's waiter compares the sender with utils.mjs `primaryGmId()` - when it is addressed to this user, its `rid` is a request still waiting and its state `ruling` or `waiting`; a request is sent under the `requestId` its caller gives; `cancel(requestId)` settles that request `{ ok: false, withdrawn: true }` with no message and no report to the GMs, answers false for one not waiting, and a late answer or refusal after it is said nowhere (2.0 line T2, EXP-PL-12, 28.11.2026)", async () => {
+        /* The waiter is built as R570 builds it, with fakes for the socket and the message and the clock of this browser: a
+           primary, another GM and this player. Red at 577c96f: no state was handed on and there was no cancel. */
+        const { createWaiter } = await import("./bridge-guards.mjs");
+        const PRIMARY = "R9030Primary0000", OTHER = "R9030OtherGm0000", ME = "R9030Me000000000", RID = "R9030Ask00000001";
+        const sent = [], said = [], states = [], reported = [];
+        const waiter = createWaiter({
+            emit: (packet, to) => sent.push({ packet, to }),
+            gmIds: () => [PRIMARY, OTHER],
+            me: () => ({ id: ME, isGM: false, isPrimary: false }),
+            notify: (action, reason) => said.push(`${action} ${reason}`),
+            fromGm: id => id === PRIMARY || id === OTHER,
+            fromPrimary: id => id === PRIMARY,
+            onState: (rid, state) => states.push([rid, state]),
+            report: (text, err) => reported.push(`${text}: ${err?.message ?? err}`)
+        });
+        const read = {};
+        const asked = waiter.request("r9030.ask", {}, { settle: "reply", patient: true, timeoutMs: 3000, requestId: RID, expired: "r9030.expired" });
+        read.sentUnder = sent.at(-1)?.packet.requestId === RID;
+        const st = (extra, from) => waiter.onReply({ action: "ask.state", userId: ME, rid: RID, state: "ruling", ...extra }, from);
+        st({}, OTHER);
+        st({ userId: "R9030Someone0000" }, PRIMARY);
+        st({ rid: "R9030NoSuchAsk00" }, PRIMARY);
+        st({ state: "R9030 bogus" }, PRIMARY);
+        st({}, PRIMARY);
+        st({ state: "waiting" }, PRIMARY);
+        read.states = states.map(([rid, state]) => [rid === RID, state]);
+        read.cancel = [typeof waiter.cancel === "function" ? waiter.cancel("R9030NoSuchAsk00") : null, waiter.cancel?.(RID) ?? null, waiter.cancel?.(RID) ?? null];
+        read.answer = typeof waiter.cancel === "function" ? await asked : null;
+        st({}, PRIMARY);
+        waiter.onReply({ action: "bridge.done", userId: ME, requestId: RID, value: "R9030 late" }, PRIMARY);
+        waiter.onReply({ action: "bridge.refused", userId: ME, requestId: RID, reason: "refused", what: "r9030.ask" }, PRIMARY);
+        read.after = { states: states.length, said, sent: sent.map(s => s.packet.action), waiting: waiter.waiting(), reported };
+        const guards = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/bridge-guards.mjs`).then(lfText));
+        read.module = /fromPrimary: senderId => Boolean\(senderId\) && senderId === primaryGmId\(\)/.test(guards);
+        equal(stableJson(read), stableJson({
+            sentUnder: true,
+            states: [[true, "ruling"], [true, "waiting"]],
+            cancel: [false, true, false],
+            answer: { ok: false, withdrawn: true },
+            after: { states: 2, said: [], sent: ["r9030.ask"], waiting: 0, reported: [] },
+            module: true
+        }), "{sentUnder: the request went under its caller's id; states: what onState was handed of six packets [another GM's, another user's, an id not waiting, a state not known, the primary's ruling, its waiting]; cancel: [an id not waiting, the request, again]; answer: what the request settled; after: [states handed after the cancel, messages said, packets sent, requests waiting, throws]; module: the module's waiter reads the primary by primaryGmId}");
+    }],
+    ["R9031 - a player who leaves with asks held is signed on their cards for the GMs alone: on `userConnected(user, false)` of a player the primary hands every ask it holds for that user on a card (call-gm.mjs `heldAskMaps`) to ask-withdraw.mjs `askerLeftOnPrimary`, which marks each card once and drops nothing - not another user's ask, not one with no card yet, nothing for a GM who leaves or on a browser that is not the primary; the sign `withAskerLeft` writes is one `.drpg-gm-only[data-drpg-asker-left]` before the card's answers, `DRPG.Bridge.askerLeft` with the asker's name and the time, written again in place, and a player's copy of the words (secret.mjs `wordsFor`) holds none of it; registerGmBridge's hook calls it for a player's leave before any return (2.0 line T2, CALLS-04, 28.11.2026)", async () => {
+        /* F1-calls CALLS-04 and F3 S3 B: a player who reloaded while waiting left the GMs' card standing with live buttons to its
+           time, and the primary did nothing at a player's leave (registerGmBridge's `userConnected` handled GMs alone). Read
+           with no write: `askerLeftOnPrimary` over maps of this test's own with a recorder for the mark, `withAskerLeft` on a
+           card's words, and the hook's source. The live road - a real card signed, the player's copy without it - is tier 2's
+           E132 CALLS-04. Red at 0d3d4f2: no askerLeftOnPrimary, no withAskerLeft, no call in the hook. */
+        const W = await import("./ask-withdraw.mjs");
+        const { wordsFor } = await import("./secret.mjs");
+        const { localeFormat } = await import("./utils.mjs");
+        const P = "R9031Player00001", Q = "R9031Other000001", AT = Date.UTC(2026, 10, 28, 20, 15);
+        const read = {};
+        if (typeof W.askerLeftOnPrimary === "function") {
+            const one = new Map([["R9031Ask0000001", { userId: P, messageId: "R9031Card0000001" }], ["R9031Ask0000002", { userId: P, messageId: null }],
+                ["R9031Ask0000003", { userId: Q, messageId: "R9031Card0000003" }]]);
+            const two = new Map([["R9031Ask0000004", { userId: P, messageId: "R9031Card0000004" }], ["R9031Ask0000005", { userId: P, messageId: "R9031Card0000001" }]]);
+            const marks = [];
+            const run = (user, primary) => W.askerLeftOnPrimary(user, { maps: [one, two], primary, at: AT, mark: (id, name, at) => { marks.push([id, name, at === AT]); return true; } });
+            read.left = [run({ id: P, isGM: false, name: "R9031 Player" }, true), run({ id: P, isGM: true, name: "R9031 GM" }, true),
+                run({ id: P, isGM: false, name: "R9031 Player" }, false), run(null, true)];
+            read.marks = marks;
+            read.kept = [one.size, two.size];
+        }
+        if (typeof W.withAskerLeft === "function") {
+            const CARD = '<h3>R9031</h3><p class="drpg-call-awaiting"><em>Awaiting</em></p><div class="drpg-call-actions"><button type="button" data-drpg-call="approveCall">Yes</button></div>';
+            const once = W.withAskerLeft(CARD, "R9031 Player", AT), twice = W.withAskerLeft(once, "R9031 Player", AT + 60000);
+            const shape = html => {
+                const wrap = document.createElement("template");
+                wrap.innerHTML = html;
+                const signs = [...wrap.content.querySelectorAll("[data-drpg-asker-left]")];
+                return { signs: signs.length, gmOnly: signs.every(el => el.classList.contains("drpg-gm-only")),
+                    before: signs[0]?.nextElementSibling?.classList.contains("drpg-call-actions") ?? false, text: signs[0]?.textContent ?? null,
+                    buttons: wrap.content.querySelectorAll("[data-drpg-call]").length };
+            };
+            const timeOf = at => localeFormat("time", at, { hour: "2-digit", minute: "2-digit" });
+            read.sign = [shape(once), shape(twice), shape(wordsFor(P, twice)).signs];
+            read.words = [game.i18n.format("DRPG.Bridge.askerLeft", { name: "R9031 Player", time: timeOf(AT) }),
+                game.i18n.format("DRPG.Bridge.askerLeft", { name: "R9031 Player", time: timeOf(AT + 60000) })];
+        }
+        const bridge = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText));
+        const hook = bodyOf(fnSource(bridge, "registerGmBridge"), 'Hooks.on("userConnected"', { until: "\n        });" });
+        const call = hook.search(/askerLeftOnPrimary\(user\)/), firstReturn = hook.search(/\breturn\b/);
+        read.hook = [call > 0, call < firstReturn, /!connected && user && !user\.isGM/.test(hook)];
+        read.label = [];
+        for (const lang of ["en", "pl"]) {
+            const words = await fetch(`/modules/${MODULE_ID}/lang/${lang}.json`).then(r => r.json()).catch(() => null);
+            const text = words?.DRPG?.Bridge?.askerLeft;
+            read.label.push(typeof text === "string" && text.includes("{name}") && text.includes("{time}"));
+        }
+        const want = read.words ?? [null, null];
+        equal(stableJson(read), stableJson({
+            left: [["R9031Card0000001", "R9031Card0000004"], [], [], []],
+            marks: [["R9031Card0000001", "R9031 Player", true], ["R9031Card0000004", "R9031 Player", true]],
+            kept: [3, 2],
+            sign: [{ signs: 1, gmOnly: true, before: true, text: want[0], buttons: 1 }, { signs: 1, gmOnly: true, before: true, text: want[1], buttons: 1 }, 0],
+            words: want,
+            hook: [true, true, true],
+            label: [true, true]
+        }), "{left: the cards askerLeftOnPrimary marked [a player who left, a GM, off the primary, nobody]; marks: [card, name, the time] handed to the mark; kept: the maps' sizes after; sign: withAskerLeft [once, written again, signs in a player's copy]; hook: [the hook calls it, before its first return, for a player's leave]; label: askerLeft with {name} and {time} in en and pl}");
+    }],
+    ["R9032 - a player's browser that has loaded tells the GMs, and the primary ends only that sender's asks held from before: gm-bridge.mjs `tellGmsPlayerReady` sends `bridge.playerReady` with no field but its name to the GMs who are connected, and nothing with none; registerGmBridge sends it on a player's browser and listens for it on a GM's (`onPlayerReady`, which takes no other packet); ask-withdraw.mjs `askerReloadedOnPrimary` takes the sender from Foundry's `senderId` - a GM, a user nobody knows or a browser that is not the primary ends nothing - drops every ask held for that sender, a card's or not, and ends each of their cards once, never another player's; the asks held after it stay; the card's line `DRPG.Bridge.settledReloaded` and the packet's label are in both languages (2.0 line T2, CALLS-04, 28.11.2026)", async () => {
+        /* The trust model: the packet carries nothing, so whose asks end is Foundry's sender and nothing else - another
+           player's console sending it ends only that player's own. Read with no write: `askerReloadedOnPrimary` over maps of
+           this test's own with a recorder for the card's end and fake users, `tellGmsPlayerReady` with a recorder for the
+           socket, `onPlayerReady` on a packet of another name and on one from a user nobody knows (the primary's real maps,
+           which hold no ask of that id), and the source. The cards ended for real are tier 2's E132 CALLS-04 and scenario 30's
+           2.0 line T2 block. Red at 0d3d4f2: none of the three. */
+        const W = await import("./ask-withdraw.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const { SOCKET_EVENT } = await import("./bridge-wire.mjs");
+        const P = "R9032Player00001", Q = "R9032Other000001", GM = "R9032Gm000000001";
+        const users = new Map([[P, { id: P, isGM: false }], [Q, { id: Q, isGM: false }], [GM, { id: GM, isGM: true }]]);
+        const read = {};
+        if (typeof W.askerReloadedOnPrimary === "function") {
+            const one = new Map([["R9032Ask0000001", { userId: P, messageId: "R9032Card0000001" }], ["R9032Ask0000002", { userId: P, messageId: null }],
+                ["R9032Ask0000003", { userId: Q, messageId: "R9032Card0000003" }], ["R9032Ask0000007", { userId: GM, messageId: "R9032Card0000007" }]]);
+            const two = new Map([["R9032Ask0000004", { userId: P, messageId: "R9032Card0000004" }], ["R9032Ask0000005", { userId: P, messageId: "R9032Card0000001" }]]);
+            const ended = [];
+            const run = (id, primary = true) => W.askerReloadedOnPrimary(id, { maps: [one, two], users, primary, end: messageId => { ended.push(messageId); return true; } });
+            read.runs = [await run(GM), await run("R9032Nobody00001"), await run(P, false), await run(null)];
+            read.untouched = [one.size, two.size, ended.length];
+            read.other = await run(Q);
+            read.afterOther = [[...one.keys()], [...two.keys()]];
+            two.set("R9032Ask0000006", { userId: Q, messageId: "R9032Card0000006" });
+            read.own = await run(P);
+            read.afterOwn = [[...one.keys()], [...two.keys()]];
+            read.ended = ended;
+        }
+        if (typeof B.tellGmsPlayerReady === "function") {
+            const sent = [];
+            const emit = (...args) => sent.push(args);
+            const list = rows => ({ filter: fn => rows.filter(fn) });
+            read.tell = [B.tellGmsPlayerReady({ socket: { emit }, users: list([{ id: GM, isGM: true, active: true }, { id: "R9032Gm000000002", isGM: true, active: false }, { id: P, isGM: false, active: true }]) }),
+                B.tellGmsPlayerReady({ socket: { emit }, users: list([{ id: GM, isGM: true, active: false }, { id: P, isGM: false, active: true }]) })];
+            read.sent = sent.map(([event, packet, options]) => [event === SOCKET_EVENT, Object.keys(packet).join(), packet.action, options?.recipients ?? null]);
+        }
+        if (typeof B.onPlayerReady === "function") {
+            read.listener = [B.onPlayerReady({ action: "bridge.gmReady" }, P), await B.onPlayerReady({ action: "bridge.playerReady" }, "R9032Nobody00001")];
+        }
+        const bridge = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText));
+        const wire = fnSource(bridge, "registerGmBridge");
+        const gmBranch = bodyOf(wire, "if (game.user.isGM) {", { until: "\n    }\n" });
+        read.wired = [/if \(game\.user\.isGM\) sayGmReady\(\);\s*else tellGmsPlayerReady\(\);/.test(wire),
+            /game\.socket\.on\(SOCKET_EVENT, onPlayerReady\);/.test(gmBranch)];
+        read.label = [];
+        for (const lang of ["en", "pl"]) {
+            const words = await fetch(`/modules/${MODULE_ID}/lang/${lang}.json`).then(r => r.json()).catch(() => null);
+            read.label.push([typeof words?.DRPG?.Bridge?.settledReloaded === "string" && words.DRPG.Bridge.settledReloaded.length > 0,
+                typeof words?.DRPG?.Bridge?.what?.["bridge.playerReady"] === "string" && words.DRPG.Bridge.what["bridge.playerReady"].length > 0]);
+        }
+        equal(stableJson(read), stableJson({
+            runs: [[], [], [], []],
+            untouched: [4, 2, 0],
+            other: ["R9032Card0000003"],
+            afterOther: [["R9032Ask0000001", "R9032Ask0000002", "R9032Ask0000007"], ["R9032Ask0000004", "R9032Ask0000005"]],
+            own: ["R9032Card0000001", "R9032Card0000004"],
+            afterOwn: [["R9032Ask0000007"], ["R9032Ask0000006"]],
+            ended: ["R9032Card0000003", "R9032Card0000001", "R9032Card0000004"],
+            tell: [true, false],
+            sent: [[true, "action", "bridge.playerReady", [GM]]],
+            listener: [false, []],
+            wired: [true, true],
+            label: [[true, true], [true, true]]
+        }), "{runs: askerReloadedOnPrimary from [a GM - one entry held under its id -, a user nobody knows, off the primary, nobody]; untouched: the maps' sizes and the ends after them; other: the cards ended from another player; afterOther: the asks left; own: the cards ended from the player; afterOwn: the asks left, one held after kept; ended: every card handed to the end; tell: tellGmsPlayerReady [with a GM connected, with none]; sent: [the module's socket, the packet's fields, its name, to whom]; listener: onPlayerReady [another packet, a user nobody knows]; wired: [a player's browser sends it after the GM's ready line, a GM's listens]; label: [settledReloaded, the packet's label] in en and pl}");
+    }],
+    ["R9056 - on a GM who is not the primary the case's health check runs quietly: gm-stores.mjs `runHealthCheck` hands such a GM to `quietHealthCheck`, which keeps the report for the GM panel's red line (`caseWarning`, told by `drpgCaseHealthChanged`) and opens no window, raises no notice and decides nothing of the Mastermind; the quiet recheck that takes the line down once the rows arrive by merge runs on any GM, and the Mastermind's decision stays the primary's (2.0 line T2, PRIM-04, 28.11.2026)", async () => {
+        /* F1-infra PRIM-04 (TRIAGE-3: fix): the check ran on the primary alone, at its load and after a restore, so a
+           second GM - and one who took the table over mid-session with an incomplete copy, whose copy decides from then on -
+           never saw the red line handbook 3 promises "while a check has found the case incomplete on this browser". Driven
+           with a report of this test's own (a missing row and the Mastermind's open decision, which on the primary would
+           open the window), then put back with this browser's real one; the notices and the hook are recorded while it
+           runs, the windows counted in the page. The road a GM who is not the primary takes is read in the source: tier 1
+           runs on the primary. Red before PRIM-04: there is no `quietHealthCheck`, and `runHealthCheck` returns null. */
+        const S = await import("./gm-stores.mjs");
+        const read = { quiet: null };
+        const wasShowing = Boolean(S.caseWarning());
+        if (typeof S.quietHealthCheck === "function") {
+            const fake = { missing: 1, counts: {}, rows: [
+                { id: "bullets", level: "missing", key: "DRPG.Case.row.bullets", data: { n: 1, of: 1 } },
+                { id: "mastermindCleared", level: "conflict", key: "DRPG.Case.row.mastermindCleared", data: {} }] };
+            const windows = () => document.querySelectorAll(".drpg-window-case-health").length;
+            const notices = [];
+            const real = {};
+            for (const kind of ["info", "warn", "error"]) {
+                real[kind] = ui.notifications[kind];
+                ui.notifications[kind] = (...args) => { notices.push([kind, String(args[0] ?? "")]); return null; };
+            }
+            const told = [];
+            const hook = Hooks.on("drpgCaseHealthChanged", report => told.push(report === fake));
+            const windowsBefore = windows();
+            let kept, returned;
+            try {
+                returned = await S.quietHealthCheck({ health: async () => fake });
+                kept = S.caseWarning() === fake;
+                await new Promise(resolve => setTimeout(resolve, 50));
+            } finally {
+                for (const kind of Object.keys(real)) ui.notifications[kind] = real[kind];
+                Hooks.off("drpgCaseHealthChanged", hook);
+                // This browser's own report back: the line as the case stands here.
+                await S.quietHealthCheck();
+            }
+            read.quiet = { returned: returned === fake, kept, windows: windows() - windowsBefore, notices, told: told.slice(0, 1),
+                back: Boolean(S.caseWarning()) === wasShowing };
+        }
+        const source = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-stores.mjs`).then(lfText));
+        const check = /export async function runHealthCheck\(/.test(source) ? fnSource(source, "runHealthCheck") : "";
+        const register = /export function registerCaseHealth\(/.test(source) ? fnSource(source, "registerCaseHealth") : "";
+        read.wired = [
+            /^export async function runHealthCheck\(\) \{\s*if \(!isPrimaryGm\(\)\) return quietHealthCheck\(\);/.test(check),
+            /if \(!lastHealth\?\.missing \|\| healthOpen\) return;/.test(register),
+            /SETTINGS\.mastermind\}`[^\n]*!isPrimaryGm\(\)\) return;/.test(register)
+        ];
+        equal(stableJson(read), stableJson({
+            // Told only when the line moves: a browser whose own case is incomplete already shows it.
+            quiet: { returned: true, kept: true, windows: 0, notices: [], told: wasShowing ? [] : [true], back: true },
+            wired: [true, true, true]
+        }), "quiet: quietHealthCheck with a missing row and the Mastermind's open decision {returned: the report; kept: caseWarning reads it; windows: health windows opened; notices: raised meanwhile; told: drpgCaseHealthChanged with it; back: the line as before once this browser's report is kept again}; wired: [runHealthCheck sends a GM who is not the primary to quietHealthCheck first, the quiet recheck asks no role, the Mastermind's decision stays the primary's]");
+    }],
+    ["R9057 - a GM who becomes the primary runs the primary's whole check: gm-stores.mjs `healthOnPrimaryChange` runs `runHealthCheck` when `drpgPrimaryChanged` names this GM the new primary once this browser's check at load has run, and nothing at the first reading (`from` null), when the role goes to or stays with another GM, or before the check at load (which reads the role itself); `registerCaseHealth` hangs it on `drpgPrimaryChanged` (gm-bridge.mjs `notePrimary`) (2.0 line T2, PRIM-04, 28.11.2026)", async () => {
+        /* F1-infra PRIM-04 and C11: a second GM who becomes the primary by a take-over (the primary left or reloads) kept the
+           check it ran - none - and from then on its copy decides (the Key Remnant fee, the incident's cast). Driven with a
+           recorder for the check, so no window opens here; the window on a real take-over is the primary's road, which
+           R174 and scenario 61 read. Red before PRIM-04: there is no `healthOnPrimaryChange`, and nothing listens. */
+        const S = await import("./gm-stores.mjs");
+        const ME = "R9057MeMeMeMeMeM", OTHER = "R9057OtherOtherO", THIRD = "R9057ThirdThirdT";
+        const read = { runs: null };
+        if (typeof S.healthOnPrimaryChange === "function") {
+            const run = (change, loaded) => {
+                let ran = 0;
+                const answer = S.healthOnPrimaryChange(change, { me: ME, loaded, run: () => { ran++; return "checked"; } });
+                return [ran, answer ?? null];
+            };
+            read.runs = [run({ from: OTHER, to: ME }, true), run({ from: null, to: ME }, true), run({ from: ME, to: OTHER }, true),
+                run({ from: OTHER, to: THIRD }, true), run({ from: OTHER, to: ME }, false), run(null, true), run({ from: OTHER, to: null }, true)];
+        }
+        const source = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-stores.mjs`).then(lfText));
+        const register = /export function registerCaseHealth\(/.test(source) ? fnSource(source, "registerCaseHealth") : "";
+        read.wired = [/Hooks\.on\("drpgPrimaryChanged", change =>[^\n]*healthOnPrimaryChange\(change\)/.test(register),
+            /checkedAtLoad = true;[\s\S]*return runHealthCheck\(\);/.test(register)];
+        equal(stableJson(read), stableJson({
+            runs: [[1, "checked"], [0, null], [0, null], [0, null], [0, null], [0, null], [0, null]],
+            wired: [true, true]
+        }), "runs: healthOnPrimaryChange [the role came to this GM, the first reading named this GM, the role left this GM, it moved between two others, it came to this GM before the check at load, no change, to nobody] x [checks run, its answer]; wired: [registerCaseHealth hangs it on drpgPrimaryChanged, the check at load marks that it ran before it runs]");
+    }],
+    ["R9058 - the Debug log of a GM who is not the primary says above its rows where the rest is: gm-panel.mjs `failureLogElsewhereHtml` draws `DRPG.Failures.elsewhere` naming the primary GM when another GM is the primary, and nothing on the primary's own log or with no primary; `openFailureLog` puts it first in the log's live region, at the open and at each redraw, and redraws when the primary moves (2.0 line T2, PRIM-08, 28.11.2026)", async () => {
+        /* F1-infra PRIM-08 (TRIAGE-3: a hint): the log is this browser's alone, and the table's automation (the voice, the
+           players' rolls, the sheet audit) and the refusals of requests handed to the primary land in the primary's log,
+           so a second GM who opened its own found nothing and was not told where to look; handbook 20.7 sent it to "the
+           Debug log on that GM's browser". Driven on stand-in users (another GM the primary, this GM, nobody), then the
+           defaults on this browser, whose answer follows its own role; the window's two drawing places are read in the
+           source (`openFailureLog` is not exported), and scenario 97's FLOG opens the real window on a second GM. Red
+           before PRIM-08: there is no `failureLogElsewhereHtml`, no key, and the window draws nothing of it. */
+        const P = await import("./gm-panel.mjs");
+        const U = await import("./utils.mjs");
+        const draw = typeof P.failureLogElsewhereHtml === "function" ? P.failureLogElsewhereHtml : () => "missing";
+        const ME = { id: "R9058MeMeMeMeMeM", name: "R9058 Me" }, OTHER = { id: "R9058OtherOtherO", name: "R9058 Primary" };
+        const users = { get: id => [ME, OTHER].find(u => u.id === id) };
+        const read = html => {
+            if (typeof html !== "string") return "not text";
+            if (html === "" || html === "missing") return html;
+            const root = document.createElement("div");
+            root.innerHTML = html;
+            const p = root.querySelector("p.drpg-failure-elsewhere");
+            return p && root.children.length === 1 ? { id: p.dataset.drpgPrimary ?? null, text: p.textContent.trim() } : "other markup";
+        };
+        const cases = [draw({ id: OTHER.id, me: ME.id, users }), draw({ id: ME.id, me: ME.id, users }), draw({ id: null, me: ME.id, users })].map(read);
+        const primary = U.primaryGmId();
+        const here = read(draw());
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/gm-panel.mjs`).then(lfText).then(stripComments);
+        const log = /async function openFailureLog\(/.test(src) ? fnSource(src, "openFailureLog") : "";
+        const words = game.i18n.format("DRPG.Failures.elsewhere", { name: OTHER.name });
+        equal(stableJson({ cases, here, wired: [
+            /<div class="drpg-failure-live">\$\{failureLogElsewhereHtml\(\)\}\$\{head\(/.test(log),
+            /region\.innerHTML = `\$\{failureLogElsewhereHtml\(\)\}\$\{head\(/.test(log),
+            /const signature = \(\) => JSON\.stringify\(\[primaryGmId\(\), /.test(log)
+        ] }), stableJson({
+            cases: [{ id: OTHER.id, text: words }, "", ""],
+            here: primary && primary !== game.user.id ? { id: primary, text: game.i18n.format("DRPG.Failures.elsewhere", { name: game.users.get(primary)?.name ?? "?" }) } : "",
+            wired: [true, true, true]
+        }), "cases: failureLogElsewhereHtml [another GM the primary, this GM the primary, no primary] as {the primary's id, the words}; here: the defaults on this browser; wired: [the open draws it first in the live region, the redraw too, the redraw's signature reads the primary]");
+        ok(!words.startsWith("DRPG.") && words.includes(OTHER.name), "the hint's key has words and names the primary");
+    }],
+    // T2b day-clock (split from T2)
+    ["R9037 - the next morning's line is one for the GMs: no module file but migrate.mjs reads or writes the client setting `morningLineDraft` (settings.mjs only registers it, for the migration), and the start of day, Edit campaign, Season setup and a Morning Eclipse go through the GMs' store (gm-stores.mjs `morningLineStore`, `morningLine`, `setMorningLine`, `giveBackMorningLine`; clock.mjs `morningInputs`, `clearMorningDraft`; eclipse.mjs `startEclipse`, `endEclipseNow`; 2.0 line T2b, DAY-01, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-01 (F1-verify: confirmed; F3 on Forge: S2 I1 and S1a "DAY-01" red). The line was each GM's client
+         * setting `morningLineDraft`: Edit campaign and Season setup wrote it on the writer's browser, and the start of day
+         * read it on the browser that moved the clock - so a line one GM typed came out only at that GM's own advance, and
+         * stood uncleared there for a later morning. It is the GMs' store `morningLine` now, and the client setting is read
+         * by the migration alone (migrate.mjs `liftMorningDraft`). Read on the sources and the store's row; nothing is
+         * written. Red at 0d3d4f2: clock.mjs, eclipse.mjs, gm-campaign.mjs and season-setup.mjs read or wrote
+         * the client setting, and gm-stores.mjs had no such store.
+         */
+        const sources = new Map(await otherSources());
+        must(sources.size > 100 && sources.has("clock.mjs") && sources.has("gm-campaign.mjs"), "the module's sources were not read - this reads nothing");
+        const outside = [];
+        for (const [file, text] of sources) {
+            const code = stripComments(text);
+            if (file === "migrate.mjs") continue;
+            if (file === "settings.mjs") {
+                if (/game\.settings\.(?:get|set)\([^)]*morningLineDraft/.test(code)) outside.push(file);
+                continue;
+            }
+            if (/morningLineDraft/.test(code)) outside.push(file);
+        }
+        const S = await import("./gm-stores.mjs");
+        const spec = S.morningLineStore?.spec ?? null;
+        const src = name => stripComments(sources.get(name) ?? "");
+        const clock = src("clock.mjs"), campaign = src("gm-campaign.mjs"), season = src("season-setup.mjs"), eclipse = src("eclipse.mjs");
+        const advance = bodyOf(clock, "export async function advanceTimeOfDay(", { until: "\nexport function " });
+        equal(stableJson({
+            outside: outside.sort(),
+            store: spec ? { kind: spec.kind, fields: spec.fields, sync: spec.sync, backup: spec.backup, resetGroup: spec.resetGroup ?? null, from: Boolean(spec.legacyKey) } : null,
+            road: ["morningLine", "setMorningLine", "clearMorningLine", "giveBackMorningLine"].map(n => typeof S[n]),
+            inputs: /\bmorningLine\(\)/.test(fnSource(clock, "morningInputs")),
+            cleared: [/clearMorningDraft\(draft\)/.test(advance), /clearMorningLine\(/.test(fnSource(clock, "clearMorningDraft"))],
+            eclipse: [/clearMorningDraft\(morning\.draft\)/.test(fnSource(eclipse, "startEclipse")), /giveBackMorningLine\(closing\.morningLine\)/.test(fnSource(eclipse, "endEclipseNow"))],
+            fields: [/\bmorningLine\(\)/.test(fnSource(campaign, "morningLineRow")), /setMorningLine\(/.test(fnSource(campaign, "openClockDialog")), /setMorningLine\(/.test(fnSource(season, "openSeasonSetup"))]
+        }), stableJson({
+            outside: [],
+            store: { kind: "record", fields: ["text", "by", "at"], sync: true, backup: false, resetGroup: "clock", from: false },
+            road: ["function", "function", "function", "function"],
+            inputs: true, cleared: [true, true], eclipse: [true, true], fields: [true, true, true]
+        }), "{outside: module files besides migrate.mjs that name the client setting (settings.mjs: that read or write it); the store's row; its four functions; the start of day reads the store; the advance clears what it used, through the store; the Morning Eclipse's start clears it and its end without advancing gives it back; Edit campaign draws the store's line and writes it, Season setup writes it}");
+    }],
+    ["R9038 - a GM's old morning draft goes into the GMs' store once, and never over a line the store holds (migrate.mjs `morningDraftLift`, the clause `morningLineToStore` since 1.2.130 after `bodyTilesUnseen`, `liftMorningDraft`, run again on every GM once the stores have heard the others; 2.0 line T2b, DAY-01, 28.11.2026)", async () => {
+        /*
+         * 2.4 point 3: on every GM's browser a draft that is not empty goes into the store while the store holds no line,
+         * and the client setting is emptied either way; the store's line is never written over (a line the other GM typed is
+         * newer than a draft from before the upgrade). The pure decision, then where it runs: the clause on the primary (the
+         * pass at its load), and the hydration hook on every GM, since the pass runs on the primary alone and a second GM's
+         * draft is on that GM's browser only. Nothing is written. Red at 0d3d4f2: no morningDraftLift, no clause.
+         */
+        const M = await import("./migrate.mjs");
+        if (typeof M.morningDraftLift !== "function") { ok(false, "migrate.mjs has no morningDraftLift"); return; }
+        const L = (draft, held) => M.morningDraftLift({ draft, held });
+        const sources = new Map(await otherSources());
+        const mig = stripComments(sources.get("migrate.mjs") ?? ""), stores = stripComments(sources.get("gm-stores.mjs") ?? "");
+        const clauses = M.migrationStatus().clauses.map(c => c.key);
+        const lift = fnSource(mig, "liftMorningDraft");
+        equal(stableJson({
+            cases: [L("Wake up!", ""), L("Wake up!", "The other GM's"), L("", "The other GM's"), L("", ""), L("   ", ""), L("x".repeat(450), "").write?.length ?? null],
+            clause: [clauses.includes("morningLineToStore"), clauses.indexOf("morningLineToStore") > clauses.indexOf("bodyTilesUnseen"),
+                M.migrationStatus().clauses.find(c => c.key === "morningLineToStore")?.since ?? null],
+            lift: [/morningDraftLift\(/.test(lift), /persisted\(/.test(lift), /whenHydrated\(\)/.test(lift)],
+            everyGm: /onGmStoresHydrated\([^]*?liftMorningDraft\(\)/.test(fnSource(stores, "openGmStores"))
+        }), stableJson({
+            cases: [{ write: "Wake up!", clear: true }, { write: null, clear: true }, { write: null, clear: false }, { write: null, clear: false }, { write: null, clear: true }, 400],
+            clause: [true, true, "1.2.130"],
+            lift: [true, true, true],
+            everyGm: true
+        }), "{cases: [a draft and an empty store: lifted, cleared; a draft and a line held: kept out, cleared; no draft: nothing; nothing at all: nothing; a blank draft: cleared, nothing lifted; a long draft cut to 400]; the clause, after bodyTilesUnseen, its version; the lift decides, reads back and waits for the stores; the hydration hook on every GM runs it}");
+    }],
+    ["R9039 - the clock's rewind is refused inside an incident before Stage 6, on every road, before the assembly is called off, and the chevron is dimmed with the same words (clock.mjs `rewindRefusalOf`, `incidentHoldsHour`, `rewindTimeOfDay`; boundary.mjs `incidentHoldsTheHour`; hud.mjs `buildTimeRow`; 2.0 line T2b, DAY-02, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-02: the left chevron stepped the clock back inside an incident before Stage 6, where Next time of day
+         * is refused (CORE-32, boundary.mjs `nextTimeOfDay`): a take-back within five minutes puts every bystander's budget
+         * and the rooms' Search Tokens back, world writes every browser draws while their clock stands still. The refusal is
+         * one pure rule now, read by `rewindTimeOfDay` (the HUD, the API and the console all call it) before
+         * `cancelGather`, as the Eclipse's refusal is, and by the chevron for its dim and tooltip, as the Eclipse's chevron
+         * reads `startRefusalOf`; Next's gate reads the same predicate. Read on the rule and the sources; nothing is
+         * written. Red at 7016da4: no `rewindRefusalOf`.
+         */
+        const C = await import("./clock.mjs"), B = await import("./boundary.mjs");
+        if (typeof C.rewindRefusalOf !== "function") { ok(false, "clock.mjs has no rewindRefusalOf"); return; }
+        const sources = new Map(await otherSources());
+        const clockSrc = stripComments(sources.get("clock.mjs") ?? ""), hudSrc = stripComments(sources.get("hud.mjs") ?? ""), bSrc = stripComments(sources.get("boundary.mjs") ?? "");
+        must(clockSrc.length > 5000 && hudSrc.length > 5000, "a source was not read - this reads nothing");
+        const rewind = fnSource(clockSrc, "rewindTimeOfDay");
+        const at = re => rewind.search(re);
+        const refuse = (clock, incident) => C.rewindRefusalOf(clock, { incident });
+        const noon = { timeOfDay: "noon", eclipse: false };
+        equal(stableJson({
+            rule: [refuse(noon, null), refuse(noon, { active: true, stage: "openingRoll" }), refuse(noon, { active: true, stage: "incident" }),
+                refuse(noon, { active: true, stage: "resolution" }), refuse({ ...noon, eclipse: true }, { active: true, stage: "incident" })],
+            next: await Promise.all([null, { stage: "incident" }, { stage: "resolution" }].map(s => B.incidentHoldsTheHour(s))),
+            oneRule: /incidentHoldsHour\(/.test(fnSource(bSrc, "incidentHoldsTheHour")) && /incidentHoldsHour\(/.test(fnSource(clockSrc, "rewindRefusalOf")),
+            order: at(/rewindRefusalOf\(/) > 0 && at(/murderState\(\)/) > 0 && at(/rewindRefusalOf\(/) < at(/cancelGather\(\)/),
+            chevron: /rewindRefusalOf\(/.test(fnSource(hudSrc, "buildTimeRow")),
+            worded: ["DRPG.Clock.rewindDuringIncident"].map(k => game.i18n.localize(k) !== k)
+        }), stableJson({
+            rule: [null, "DRPG.Clock.rewindDuringIncident", "DRPG.Clock.rewindDuringIncident", null, "DRPG.Clock.rewindDuringEclipse"],
+            next: [false, true, false], oneRule: true, order: true, chevron: true, worded: [true]
+        }), "{rule: [no incident, an opening roll, a fight, Stage 6, an Eclipse over a fight]; Next's gate: [none, a fight, Stage 6]; one predicate for both; the rewind asks before calling the assembly off; the chevron reads the rule; the words exist}");
+    }],
+    ["R9040 - the clock's left chevron asks first, Cancel the default, and says what the rewind does: from which time of day to which, whether the day and the session go back, and whether the budgets, the Search Tokens and the seals come back or nothing but the clock moves (clock.mjs `rewindQuestion`; hud.mjs `pressRewind`; 2.0 line T2b, DAY-02 and EXP-GM-13, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-02, F1-blind-gm EXP-GM-13: the left chevron stepped the clock back at the press, beside a right one
+         * that asks, and said what it had done only afterwards. It asks through the one undo question now
+         * (undo-confirm.mjs `confirmUndo`, R9041), its words from `rewindQuestion`, which reads the take-back as
+         * `rewindTimeOfDay` will (`takeBackFor` on the boundary's stamp, younger than TAKE_BACK_MS): the budgets, the
+         * Search Tokens and the seals as they were, or nothing back and the seals of this time of day ended (`clearSeals`).
+         * Read on clocks of its own, at a fixed `now`, and on the press's source; nothing is written. Red at 7016da4: no
+         * `rewindQuestion`.
+         */
+        const C = await import("./clock.mjs");
+        if (typeof C.rewindQuestion !== "function") { ok(false, "clock.mjs has no rewindQuestion"); return; }
+        const now = 1_900_000_000_000;
+        const base = { season: 1, chapter: 2, day: 5, session: 9, timeOfDay: "noon", eclipse: false };
+        const memo = (clock, ago) => ({ ...clock, lastAdvance: { for: C.boundaryStamp(clock, clock), at: now - ago, snapshot: { actions: {}, tokens: {}, sealed: [], restrictions: {} } } });
+        const morning = { ...base, timeOfDay: "morning" };
+        const label = key => C.timeOfDayLabel(key);
+        const time = (from, to) => game.i18n.format("DRPG.Clock.rewindAskTime", { from: label(from), to: label(to) });
+        const L = key => game.i18n.localize(key);
+        const q = clock => { const out = C.rewindQuestion(clock, now); return [out.title, out.yesLabel, out.effects]; };
+        const hud = stripComments(new Map(await otherSources()).get("hud.mjs") ?? "");
+        const press = fnSource(hud, "pressRewind");
+        equal(stableJson({
+            fresh: q(memo(base, 60_000)), late: q(memo(base, 10 * 60_000)), none: q(base), dayBack: q(morning),
+            press: [press.search(/confirmUndo|ask\(/) > 0, press.search(/rewindQuestion\(/) > 0, press.search(/rewindQuestion\(/) < press.lastIndexOf("rewindTimeOfDay()"),
+                /pressRewind\(/.test(fnSource(hud, "buildTimeRow"))]
+        }), stableJson({
+            fresh: [L("DRPG.Clock.rewindAskTitle"), L("DRPG.Clock.rewindAskYes"), [time("noon", "morning"), L("DRPG.Clock.rewindAskTakeBack")]],
+            late: [L("DRPG.Clock.rewindAskTitle"), L("DRPG.Clock.rewindAskYes"), [time("noon", "morning"), L("DRPG.Clock.rewindAskClockOnly")]],
+            none: [L("DRPG.Clock.rewindAskTitle"), L("DRPG.Clock.rewindAskYes"), [time("noon", "morning"), L("DRPG.Clock.rewindAskClockOnly")]],
+            dayBack: [L("DRPG.Clock.rewindAskTitle"), L("DRPG.Clock.rewindAskYes"), [time("morning", "night"),
+                game.i18n.format("DRPG.Clock.rewindAskDay", { day: 4, session: 8 }), L("DRPG.Clock.rewindAskClockOnly")]],
+            press: [true, true, true, true]
+        }), "{[title, yes, effects] for: a boundary crossed a minute ago, ten minutes ago, none kept, Morning back into the night before; the press asks, words from rewindQuestion, before the rewind, and the chevron runs it}");
+    }],
+    ["R9041 - the one question before an undo: Cancel on the left and the default, the yes on the right, a closed window a no, and the list of what the undo does said item by item, escaped (undo-confirm.mjs `confirmUndo`, `undoBody`; 2.0 line T2b, EXP-GM-13, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-13 (E-GM-87): the undos said what they had undone only afterwards. One question asks for each
+         * now - the clock's rewind (R9040) and the Students window's Alive (R9042). Read with a recorder in the kit
+         * window's place (`open`), answering as a window would: the yes, Cancel, and a close (undefined). Nothing is drawn
+         * or written. Red at 7016da4: no undo-confirm.mjs.
+         */
+        let U = null;
+        try { U = await import("./undo-confirm.mjs"); } catch { U = null; }
+        if (typeof U?.confirmUndo !== "function") { ok(false, "undo-confirm.mjs has no confirmUndo"); return; }
+        const asked = [];
+        const answer = value => spec => { asked.push(spec); return Promise.resolve(spec.footer?.[value === true ? "primary" : "close"]?.callback?.() ?? value); };
+        const question = { title: "R9041 title", intro: "R9041 <intro>", effects: ["R9041 <one>", "R9041 two"], yesLabel: "R9041 yes", tip: "R9041 tip" };
+        const read = [await U.confirmUndo(question, { open: answer(true) }), await U.confirmUndo(question, { open: answer(false) }),
+            await U.confirmUndo(question, { open: () => Promise.resolve(undefined) }), await U.confirmUndo(question, { open: () => Promise.resolve(null) })];
+        const spec = asked[0];
+        const box = document.createElement("div");
+        box.innerHTML = spec?.body ?? "";
+        equal(stableJson({
+            read,
+            footer: spec ? [spec.footer?.primary?.action, spec.footer?.primary?.label, spec.footer?.primary?.tooltip, spec.footer?.close?.role, spec.footer?.default, spec.rejectClose, spec.title] : null,
+            body: [box.querySelector("p")?.textContent ?? null, [...box.querySelectorAll("li")].map(li => li.textContent), box.querySelectorAll("script, intro, one").length]
+        }), stableJson({
+            read: [true, false, false, false],
+            footer: ["yes", "R9041 yes", "R9041 tip", "cancel", "no", false, "R9041 title"],
+            body: ["R9041 <intro>", ["R9041 <one>", "R9041 two"], 0]
+        }), "{read: [the yes, Cancel, closed, closed to null]; footer: [the yes's action, label, tooltip, the close's role, the default, rejectClose, title]; body: [the intro, the effects, no tag let through]}");
+    }],
+    ["R9042 - Apply in the Students window asks before it brings anybody back to life, with what the revive really does, and Cancel writes nothing of that Apply (gm-students.mjs `revivesAsked`, `reviveQuestion`, `openWhoIsAliveDialog`; death.mjs `reviveCharacter`; 2.0 line T2b, EXP-GM-13, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-13: Alive on a dead or unfound row brought the student back at Apply (`applyAliveStates` ->
+         * death.mjs `reviveCharacter`), nothing said first. Apply asks now when any row goes from Dead, Dead (not found)
+         * or Monocub to Alive, through `confirmUndo` (R9041), and only a yes writes the Apply - every row of it. The list
+         * is what `reviveCharacter` writes, read from it: the dead flag and status off, the skull off the tokens, the body
+         * tiles off the map, the dead's Spectator gone, a death nobody found dropped from the GMs' record; the Monocub's
+         * flag cleared first (`applyAliveStates`); voice reads the death through `isDeadForGm`; the Truth Bullets the death
+         * destroyed stay gone. Read on the pure parts with states of its own, and on the sources; nothing is written.
+         * Red at 7016da4: no `revivesAsked`.
+         */
+        const G = await import("./gm-students.mjs");
+        if (typeof G.revivesAsked !== "function" || typeof G.reviveQuestion !== "function") { ok(false, "gm-students.mjs has no revivesAsked or reviveQuestion"); return; }
+        const states = { a: "dead", b: "unfound", c: "monocub", d: "alive", e: "dead" };
+        const chosen = { a: { state: "alive" }, b: { state: "alive" }, c: { state: "alive" }, d: { state: "alive" }, e: { state: "dead" }, f: { state: "alive" } };
+        const asked = G.revivesAsked(chosen, id => states[id] ?? null);
+        const L = key => game.i18n.localize(key);
+        const q = G.reviveQuestion([{ name: "R9042 <A>", state: "dead" }]);
+        const all = G.reviveQuestion([{ name: "A", state: "dead" }, { name: "B", state: "unfound" }, { name: "C", state: "monocub" }]);
+        const sources = new Map(await otherSources());
+        const win = stripComments(sources.get("gm-students.mjs") ?? ""), death = stripComments(sources.get("death.mjs") ?? "");
+        const open = fnSource(win, "openWhoIsAliveDialog"), revive = fnSource(death, "reviveCharacter");
+        equal(stableJson({
+            asked,
+            one: [q.title, q.yesLabel, q.intro.includes("R9042 <A>"), q.effects],
+            all: all.effects.length,
+            order: open.search(/confirmUndo\(/) > 0 && open.search(/confirmUndo\(/) < open.search(/applyAliveStates\(chosen\)/),
+            reads: [/removeDeadSpectator\(/, /deathStore\.drop\(/, /unsetFlag\(MODULE_ID, FLAGS\.deceased\)/, /markCorpse\(actor, false\)/, /removeBodyTiles\(/].map(re => re.test(revive))
+        }), stableJson({
+            asked: ["a", "b", "c"],
+            one: [L("DRPG.Panel.reviveAskTitle"), L("DRPG.Panel.reviveAskYes"), true,
+                [L("DRPG.Panel.reviveFxMark"), L("DRPG.Panel.reviveFxSpectator"), L("DRPG.Panel.reviveFxVoice"), L("DRPG.Panel.reviveFxBullets")]],
+            all: 6, order: true, reads: [true, true, true, true, true]
+        }), "{asked: the rows Apply revives; one dead student's question: [title, yes, named, effects]; with an unfound death and a Monocub besides, six effects; Apply asks before it writes; what reviveCharacter writes, read in it}");
+    }],
+    ["R9043 - a press refused because a readiness round of another kind is open has its own reason, `roundOpen`, added after the closed list's rows and the patterns that stood before it, and taken by its own pattern first, its words in both languages (bridge-guards.mjs `REASONS`, `REASON_PATTERNS`, `reasonOf`; boundary.mjs `openRoundOnPrimary`; 2.0 line T2b, DAY-06, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-06 (confirmed on Forge, F3 S4 C3): a second GM's press of the Eclipse chevron while another GM's
+         * round of the next time of day was open read the general "... was not carried out. You cannot do that right
+         * now." The primary's refusal is a reason of its own now, so the press can say whose round it is and how to join
+         * (R9044). A new code only at the end of REASONS and a new pattern only at the end of REASON_PATTERNS (LINE-T2 4.2);
+         * the old text "another readiness round is open" kept its row and no run returns it now. Read on the module's
+         * tables and source; nothing is written. Red at 7016da4: no code `roundOpen`.
+         */
+        const G = await import("./bridge-guards.mjs");
+        const sources = new Map(await otherSources());
+        const open = fnSource(stripComments(sources.get("boundary.mjs") ?? ""), "openRoundOnPrimary");
+        const TEXT = "another kind of readiness round is open";
+        const firstTaking = G.REASON_PATTERNS.findIndex(([, re]) => re.test(TEXT));
+        equal(stableJson({
+            code: G.REASONS.includes("roundOpen"), last: G.REASONS.indexOf("roundOpen") > G.REASONS.indexOf("onWatch"),
+            read: G.reasonOf(TEXT), pattern: [firstTaking > G.REASON_PATTERNS.findIndex(([code]) => code === "notInRound"), G.REASON_PATTERNS[firstTaking]?.[0]],
+            run: open.includes(JSON.stringify(TEXT)), oldGone: !open.includes('"another readiness round is open"'),
+            words: game.i18n.localize("DRPG.Bridge.why.roundOpen") !== "DRPG.Bridge.why.roundOpen"
+        }), stableJson({ code: true, last: true, read: "roundOpen", pattern: [true, "roundOpen"], run: true, oldGone: true, words: true }),
+            "{the code in the closed list, after E74's last; the text read as it; the first pattern taking it stands after the round's old ones, and is its own; the run says it; the old text gone from the run; the words}");
+    }],
+    ["R9044 - the GM refused for another kind of round is told whose round it is, which, and how to join or end it, once, and the panel's Next line names that GM (boundary.mjs `roundOpenLine`, `askReadiness`; bridge-asks.mjs `requestReadyOpen`; gm-panel.mjs `nextStep`; 2.0 line T2b, DAY-06, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-06. The words come from the round's record, a world setting every browser holds (`readyRecord`):
+         * the GM who opened it and its kind, said as its window's title says it (`roundTitle`). Joining is the GM panel's
+         * Next line: its button runs the road that opened the round, which joins a round of the same kind
+         * (`openRoundOnPrimary`: `reply.round = open`); the round's window's Cancel ends it ("notNow" -> `close("stop")`) -
+         * both read in the code on 28.11.2026. One message, not two: the waiter says nothing for this request
+         * (`sayRefused: false`), and the press says the line or, for any other reason, the bridge's own sentence. Read on
+         * records of its own and on the sources; nothing is written. Red at 7016da4: no `roundOpenLine`.
+         */
+        const B = await import("./boundary.mjs"), P = await import("./gm-panel.mjs");
+        if (typeof B.roundOpenLine !== "function") { ok(false, "boundary.mjs has no roundOpenLine"); return; }
+        const other = game.users.find(u => u.id !== game.user.id);
+        must(other, "this world has no second user to name - this would measure nothing");
+        const sources = new Map(await otherSources());
+        const src = name => stripComments(sources.get(name) ?? "");
+        const asks = fnSource(src("boundary.mjs"), "askReadiness"), open = fnSource(src("bridge-asks.mjs"), "requestReadyOpen");
+        const step = P.nextStep({ phase: "dailyLife", timeOfDay: "noon" }, { round: { id: "R9044round", kind: "next", by: other.id }, incident: null, eclipse: false });
+        const own = P.nextStep({ phase: "dailyLife", timeOfDay: "noon" }, { round: { id: "R9044round", kind: "next", by: game.user.id }, incident: null, eclipse: false });
+        const title = game.i18n.localize("DRPG.Ready.titleNext");
+        equal(stableJson({
+            other: B.roundOpenLine({ id: "R9044round", kind: "next", by: other.id }),
+            own: B.roundOpenLine({ id: "R9044round", kind: "next", by: game.user.id }),
+            none: B.roundOpenLine({}),
+            said: [/sayRefused: false/.test(open), /sayOpenRefusal\(/.test(open), /sayOpenRefusal\(res\.reason\)/.test(asks),
+                /code === "roundOpen"[^]*roundOpenLine\(\)[^]*sayNotDone\(ACTION_READY_OPEN, code\)/.test(fnSource(src("boundary.mjs"), "sayOpenRefusal"))],
+            next: [step.text, step.action, own.text]
+        }), stableJson({
+            other: game.i18n.format("DRPG.Ready.otherRoundOpen", { gm: other.name, kind: title }),
+            own: game.i18n.format("DRPG.Ready.ownRoundOpen", { kind: title }),
+            none: game.i18n.localize("DRPG.Bridge.why.roundOpen"),
+            said: [true, true, true, true],
+            next: [game.i18n.format("DRPG.Panel.nextReadyBy", { gm: other.name, kind: title }), "advance", game.i18n.localize("DRPG.Panel.nextReady")]
+        }), "{the line for another GM's round, for this GM's own, for no record; the request says nothing itself and its own press and the remote press say the line or the reason; the Next line for another GM's round, its action, and for this GM's own}");
+    }],
+    ["R9045 - a Search that lost the room's last Search Token to another at the same moment says so and gives its action back by the after-roll rule, while a room it already knew was empty keeps the action (action-search.mjs `unclaimedOutcome`, `searchUnclaimed`, `performSearch`; 2.0 line T2b, DAY-05, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-05: two players search a room with one token left; both pass the check before the price (this
+         * browser's count), the second claim is refused "empty", and the loser read "The room had no Search Token left by
+         * then. The action is spent." Now a refusal "empty" after this browser saw a free token before the roll
+         * (`sawFree`) is the lost race: its own words and the action back through `giveBackAfterRoll`, by the after-roll
+         * rule (price.mjs `mayRefundAfterRoll`, `ROLL_REFUNDS.afterRoll`). A room read empty is refused before the price,
+         * so the branch needs another's claim landing first. Without `sawFree` the old answer stands (tier 2 E17-T7
+         * reads it). Read on the pure function and the source; nothing is written. Red at 7016da4: the lost race
+         * read as picked clean, no refund.
+         */
+        const A = await import("./action-search.mjs");
+        const O = (why, left, opts) => A.unclaimedOutcome(why, left, opts);
+        const src = stripComments(new Map(await otherSources()).get("action-search.mjs") ?? "");
+        const perform = fnSource(src, "performSearch"), unclaimed = fnSource(src, "searchUnclaimed");
+        const sawAt = perform.search(/sawFree = SearchTokens\.left\(/);
+        equal(stableJson({
+            race: O("empty", 0, { sawFree: true }), raceLeft: O(null, 0, { sawFree: true }), clean: O("empty", 0), cleanNot: O("empty", 0, { sawFree: false }),
+            sealed: O("sealed", 2, { sawFree: true }), unanswered: O("unanswered", 2, { sawFree: true }),
+            seen: [sawAt > 0, sawAt < perform.search(/rollTrait\(actor/), /searchUnclaimed\(actor, def, roll, \{[^}]*sawFree/.test(perform)],
+            refund: [/unclaimedOutcome\(why, SearchTokens\.left\(room, scene\), \{ sawFree \}\)/.test(unclaimed), /giveBackAfterRoll\(actor, paid, \[roll\]\)/.test(unclaimed)],
+            words: game.i18n.localize("DRPG.SearchTokens.lostRace") !== "DRPG.SearchTokens.lostRace"
+        }), stableJson({
+            race: { text: "DRPG.SearchTokens.lostRace", refund: true, exhausted: true, lostRace: true },
+            raceLeft: { text: "DRPG.SearchTokens.lostRace", refund: true, exhausted: true, lostRace: true },
+            clean: { text: "DRPG.SearchTokens.pickedClean", refund: false, exhausted: true },
+            cleanNot: { text: "DRPG.SearchTokens.pickedClean", refund: false, exhausted: true },
+            sealed: { text: "DRPG.SearchTokens.sealed", refund: true, exhausted: false },
+            unanswered: { text: "DRPG.SearchTokens.timeout", refund: true, exhausted: false },
+            seen: [true, true, true], refund: [true, true], words: true
+        }), "{the lost race; the same read off a count of 0; a room empty with no free token seen, twice; a sealed room; an unanswered spend; the free token seen before the roll and handed on; the outcome read with it and the refund's road; the words}");
+    }],
+    ["R9046 - a GM who is not the primary gives a room's Search Token back through the primary, so a second GM's unsent Search for something specific does not keep it taken (search-tokens.mjs `giveBack`, `giveBackHere`, `searchTokens.gmWrite` op \"giveBack\"; action-search.mjs `searchSpecific`; 2.0 line T2b, DAY-10, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-10: `SearchTokens.giveBack` answered null on any GM but the primary, so the room's token taken for a
+         * second GM's Search whose card was not posted stayed taken. The second GM's spend is not a bridge request with a
+         * ledger entry (it is `searchTokens.gmWrite` op "spend", read on 28.11.2026), so `returnToken` and its
+         * `spendRequestId` do not apply; the give-back travels the same GM-only row as the spend, a new op "giveBack",
+         * written in the primary's queue (`giveBackHere`). Read on the row and the sources; nothing is written. Red at
+         * 2686b68: the row's op list had no "giveBack".
+         */
+        const T = await import("./search-tokens.mjs");
+        const row = T.SEARCH_ACTIONS?.["searchTokens.gmWrite"];
+        must(row, "search-tokens.mjs has no searchTokens.gmWrite row - this reads nothing");
+        const src = stripComments(new Map(await otherSources()).get("search-tokens.mjs") ?? "");
+        const as = stripComments(new Map(await otherSources()).get("action-search.mjs") ?? "");
+        const player = game.users.find(u => !u.isGM);
+        const cut = row.sanitize({ op: "giveBack", roomName: "R9046 room", sceneId: "R9046SceneAAAAAA" });
+        const give = /static async giveBack\(roomName, sceneId\) \{[^]*?\n    \}/.exec(src)?.[0] ?? "";
+        equal(stableJson({
+            op: cut?.op ?? null, guard: player ? String(await row.guards[0](player, {}, {}) ?? "") : null,
+            run: /payload\.op === "giveBack"[^]*?giveBackHere\(payload\.roomName/.test(fnSource(src, "runGmWrite")),
+            asks: /gmWriteOnPrimary\(\{ op: "giveBack"/.test(give) && /giveBackHere\(roomName, sceneId\)/.test(give),
+            anyGm: /if \(!sent\) \{\s*if \(game\.user\.isGM\) await SearchTokens\.giveBack\(/.test(fnSource(as, "searchSpecific"))
+        }), stableJson({ op: "giveBack", guard: "only a GM sets the Search Tokens", run: true, asks: true, anyGm: true }),
+            "{the row keeps the op; its first guard refuses a player (gmOnly); the run gives back in the primary's queue; giveBack asks the primary or writes here; the unsent specific Search gives back on any GM}");
+    }],
+    ["R9047 - Shut the Door's row is grayed before its price where a barricade stands that is not this character's, and open over its own (action-listen.mjs `barricadeShutWhy`, `shutShutWhy`, `noteOwnBarricade`; action-doors.mjs `performShut`; 2.0 line T2b, DAY-09, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-09: in a room another had barricaded the row was live, the action paid and rolled, and the GM
+         * refused after the roll with the general "You cannot do that right now". The room's barricade is a public flag
+         * (movement.mjs `roomBarricaded`, its one reader), which the room's people see anyway; its author is the GMs'
+         * (`barricadeStore`). The author's own Shut there is not refused: it puts the barricade up again at the new roll's
+         * strength (doors-gm.mjs `shutRefusal` lets the author through, `shutDoor` writes the new strength - read on
+         * 28.11.2026). So the row stays open for the author: on a GM's browser by the store's author, on the player's by
+         * this browser's memory of its own successful Shut (`noteOwnBarricade`, written by `performShut`) - a memory a
+         * reload forgets, which grays the author's row until the barricade comes down (the GM's refusal stays the rule).
+         * Read on the pure rule and the sources; nothing is written. Red at 20353d9: no `barricadeShutWhy`.
+         */
+        const A = await import("./action-listen.mjs");
+        if (typeof A.barricadeShutWhy !== "function") { ok(false, "action-listen.mjs has no barricadeShutWhy"); return; }
+        const sources = new Map(await otherSources());
+        const listen = stripComments(sources.get("action-listen.mjs") ?? ""), doors = stripComments(sources.get("action-doors.mjs") ?? "");
+        const why = fnSource(listen, "shutShutWhy"), perform = fnSource(doors, "performShut");
+        const W = game.i18n.localize("DRPG.Infiltrate.shut.whyBarricaded");
+        equal(stableJson({
+            rule: [A.barricadeShutWhy({ barricaded: false, own: false }), A.barricadeShutWhy({ barricaded: true, own: false }), A.barricadeShutWhy({ barricaded: true, own: true })],
+            order: why.search(/barricadeShutWhy\(/) > why.search(/whyDoors/) && why.search(/whyDoors/) > 0,
+            reads: [/roomBarricaded\(/.test(fnSource(listen, "ownBarricadeHere")), /barricadeStore/.test(fnSource(listen, "ownBarricadeHere"))],
+            noted: perform.search(/noteOwnBarricade\(/) > perform.search(/requestDoorShut\(/) && perform.search(/requestDoorShut\(/) > 0,
+            words: W !== "DRPG.Infiltrate.shut.whyBarricaded"
+        }), stableJson({ rule: [null, W, null], order: true, reads: [true, true], noted: true, words: true }),
+            "{rule: [no barricade, another's, this character's own]; read after the doors' count; the reader asks the public flag and, on a GM, the store; performShut notes its own after the GM's answer; the words}");
+    }],
+    ["R9048 - a Shut the Door refused after its roll because a barricade went up meanwhile says so, with a code of its own (doors-gm.mjs `shutRefusal`; bridge-guards.mjs `REASONS`, `REASON_PATTERNS`; 2.0 line T2b, DAY-09, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-09: the after-roll refusal for another's barricade was "that cannot be done now" - the general
+         * `cannotNow`. The code `barricaded` the spec names is the door's ("The door does not give.", a walk in refused),
+         * so the refusal has its own code, `barricadeStands`, at the end of REASONS and of REASON_PATTERNS, its words the
+         * row's (`DRPG.Infiltrate.shut.whyBarricaded`). A body nobody found keeps the general words: that one is the GMs'
+         * secret. Read on the tables and the source; nothing is written. Red at 20353d9: the refusal read as cannotNow.
+         */
+        const G = await import("./bridge-guards.mjs");
+        const D = stripComments(new Map(await otherSources()).get("doors-gm.mjs") ?? "");
+        const refusal = fnSource(D, "shutRefusal");
+        const TEXT = "a barricade already stands in that room";
+        equal(stableJson({
+            code: G.REASONS.includes("barricadeStands"), read: G.reasonOf(TEXT),
+            last: G.REASON_PATTERNS[G.REASON_PATTERNS.findIndex(([, re]) => re.test(TEXT))]?.[0] === "barricadeStands" && G.REASONS.indexOf("barricadeStands") > G.REASONS.indexOf("onWatch"),
+            run: /row && row\.authorId !== actor\.id\) return \{ why: "a barricade already stands in that room" \}/.test(refusal),
+            body: /knownUnfoundBodyIn\([^)]*\)\) return \{ why: "that cannot be done now" \}/.test(refusal),
+            words: game.i18n.localize("DRPG.Bridge.why.barricadeStands") === game.i18n.localize("DRPG.Infiltrate.shut.whyBarricaded")
+        }), stableJson({ code: true, read: "barricadeStands", last: true, run: true, body: true, words: true }),
+            "{the code in the closed list; the text read as it; the first pattern taking it is its own, the code after E74's; the run says it for another's barricade; a body keeps the general words; the told words are the row's}");
+    }],
+    // T1 murder-death-eclipse
+    ["R8935 - the incident's question to every GM stands for its own incident and kind alone, and Stage 6 at two killers and the fallen killers' close ask it rather than this browser (2.0 line T1 MURDER-09; scripts/murder-rules.mjs `incidentQuestionOpen`, `checkVictimSpent`, `killerFell`, `askIncidentQuestion`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in states, and the four functions read in their source; nothing
+           written. Red at 658302a: no `incidentQuestionOpen`; the two questions asked in this browser's memory. */
+        const R = await import("./murder-rules.mjs");
+        must(typeof R.incidentQuestionOpen === "function", "murder-rules.mjs has no incidentQuestionOpen - the question is one browser's");
+        const q = (kind, openedAt = 5, answer = null) => ({ openedAt: 5, question: { kind, openedAt, at: 1, answeredBy: null, answer } });
+        const open = [R.incidentQuestionOpen(q("spent"), "spent"), R.incidentQuestionOpen(q("spent"), "noKiller"), R.incidentQuestionOpen(q("spent", 4), "spent"),
+            R.incidentQuestionOpen(q("noKiller", 5, "cancel"), "noKiller"), R.incidentQuestionOpen({ openedAt: 5, question: null }, "spent")];
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/murder-rules.mjs`).then(lfText));
+        const roads = [/raiseQuestion\(state, "spent"\)/.test(fnSource(src, "checkVictimSpent") ?? ""), /raiseQuestion\(state, "noKiller"\)/.test(fnSource(src, "killerFell") ?? ""),
+            /drpgConfirm|askWhileIncident/.test(fnSource(src, "checkVictimSpent") ?? "") || /drpgConfirm/.test(fnSource(src, "killerFell") ?? ""),
+            /CONST\.USER_ROLES\.GAMEMASTER/.test(fnSource(src, "askIncidentQuestion") ?? "")];
+        equal(JSON.stringify({ open, roads }), JSON.stringify({ open: [true, false, false, true, false], roads: [true, true, false, true] }),
+            "{open: [its incident and kind, another kind, another incident, answered, none]; roads: [the spent check raises it, the fallen killers' raises it, either asks a window itself, the window a full Gamemaster's]}");
+    }],
+    ["R8934 - who of the cast an incident waits on now, and whether nobody playing them is connected: the opening's roller, the side to act in the fight, every killer at Stage 6 (2.0 line T1 MURDER-06; scripts/murder-ui.mjs `expectedParticipants`, `participantAway`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in states, actors and users; nothing written. Red at 658302a: neither
+           function existed - a failed import is this test's red. */
+        const U = await import("./murder-ui.mjs");
+        must(typeof U.expectedParticipants === "function" && typeof U.participantAway === "function", "murder-ui.mjs has no expectedParticipants or participantAway");
+        const base = { active: true, killerId: "K", victimId: "V", thirdId: "T", killerTurnId: "K" };
+        const at = extra => { const r = U.expectedParticipants({ ...base, ...extra }); return [r.ids, r.hint]; };
+        const waits = [at({ stage: "openingRoll" }), at({ stage: "openingRoll", indirect: true }), at({ stage: "openingRoll", endedBy: "noticed" }),
+            at({ stage: "incident", turnSide: "victim" }), at({ stage: "incident", turnSide: "killer" }), at({ stage: "incident", turnSide: "third" }),
+            at({ stage: "incident", selfInflicted: true }), U.expectedParticipants(null).ids];
+        const actor = owners => ({ testUserPermission: u => owners.includes(u.id) });
+        const users = [{ id: "P1", isGM: false, active: false }, { id: "P2", isGM: false, active: true }, { id: "GM", isGM: true, active: true }];
+        const away = [U.participantAway(actor(["P1"]), users), U.participantAway(actor(["P1", "P2"]), users), U.participantAway(actor([]), users)];
+        equal(JSON.stringify({ waits, away }), JSON.stringify({ waits: [[["K"], "openingRoll"], [["V"], "openingRoll"], [[], null], [["V"], "incident"], [["K"], "incident"],
+            [["T"], "incident"], [[], null], []], away: [true, false, false] }),
+            "{waits: [the opening, a trap's, noticed, the victim's turn, the killer's, the third's, by their own hand, none]; away: [its one owner gone, a co-owner here, nobody owns it]}");
+    }],
+    ["R8933 - the tracker offers Throw for the player while the opening waits on a roll, not once a trap's victim noticed it; and the GM who throws stands only for this incident's opening while connected (2.0 line T1 MURDER-04, MURDER-11; scripts/murder-ui.mjs `incidentButtons`, murder-rules.mjs `openingThrowerStands`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in states and users; nothing written. Red at 658302a: no Throw for the
+           player, and no `openingThrowerStands`. */
+        const U = await import("./murder-ui.mjs");
+        const R = await import("./murder-rules.mjs");
+        must(typeof R.openingThrowerStands === "function", "murder-rules.mjs has no openingThrowerStands - nothing says a GM throws for the player");
+        const has = state => (U.incidentButtons(state).secondary ?? []).some(b => b.action === "throwFor");
+        const buttons = [has({ stage: "openingRoll" }), has({ stage: "openingRoll", endedBy: "noticed" }), has({ stage: "incident" }), has({ stage: "resolution" })];
+        const users = new Map([["GM2", { id: "GM2", active: true, isGM: true }], ["GONE", { id: "GONE", active: false, isGM: true }], ["P1", { id: "P1", active: true, isGM: false }]]);
+        const at = (userId, extra = {}) => R.openingThrowerStands({ stage: "openingRoll", openedAt: 5, openingThrower: { userId, at: 1, openedAt: 5 }, ...extra }, { users })?.id ?? null;
+        const stands = [at("GM2"), at("GONE"), at("P1"), at("GM2", { stage: "incident" }), at("GM2", { openedAt: 6 }), at("GM2", { endedBy: "noticed" }),
+            R.openingThrowerStands({ stage: "openingRoll", openedAt: 5, openingThrower: null }, { users })];
+        equal(JSON.stringify({ buttons, stands }), JSON.stringify({ buttons: [true, false, false, false], stands: ["GM2", null, null, null, null, null, null] }),
+            "{buttons: Throw for the player at [the opening, a trap's victim who noticed, the fight, Stage 6]; stands: [a connected GM, one gone, a player, the fight, another incident, noticed, nobody]}");
+    }],
+    ["R8932 - the tracker says what the incident waits on: the GM's pick of the opening's statistic while none is picked, and End the murder at Stage 6; and every killer is told as Stage 6 opens that the GM ends it (2.0 line T1 MURDER-12, MURDER-14; scripts/murder-ui.mjs `trackerWaitLines`, murder-rules.mjs `tellKillersStageSix`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in states; the two murder-rules.mjs roads to Stage 6 and the line read in
+           their source; nothing written. Red at 658302a: no `trackerWaitLines`, and no killer's line at Stage 6. */
+        const U = await import("./murder-ui.mjs");
+        must(typeof U.trackerWaitLines === "function", "murder-ui.mjs exports no trackerWaitLines - the tracker says nothing of what the incident waits on");
+        const pick = game.i18n.localize("DRPG.Murder.openingWaitsOnPick"), six = game.i18n.localize("DRPG.Murder.trackerStageSixWaits");
+        const said = now => U.trackerWaitLines(now).map(l => l === pick ? "pick" : l === six ? "six" : "?");
+        const lines = [said({ stage: "openingRoll", openingTrait: null }), said({ stage: "openingRoll", openingTrait: "body" }),
+            said({ stage: "openingRoll", openingTrait: null, endedBy: "noticed" }), said({ stage: "incident", openingTrait: "body" }), said({ stage: "resolution" }), said(null)];
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/murder-rules.mjs`).then(lfText));
+        const calls = ["finishIncident", "beginResolution"].map(fn => /tellKillersStageSix\(state\)/.test(fnSource(src, fn) ?? ""));
+        const line = /DRPG\.Murder\.stageSixEndsByGm/.test(fnSource(src, "tellKillersStageSix") ?? "") && /killerIds\(state\)/.test(fnSource(src, "tellKillersStageSix") ?? "");
+        const keys = [game.i18n.has("DRPG.Murder.stageSixEndsByGm"), pick !== "DRPG.Murder.openingWaitsOnPick", six !== "DRPG.Murder.trackerStageSixWaits"];
+        equal(JSON.stringify({ lines, calls, line, keys }), JSON.stringify({ lines: [["pick"], [], [], [], ["six"], []], calls: [true, true], line: true, keys: [true, true, true] }),
+            "{lines: [opening, no pick; picked; a trap's victim noticed; the fight; Stage 6; no incident]; calls: finishIncident, beginResolution tell the killers; line: the killers' line is the key, to every killer; keys: the three keys}");
+    }],
+    ["R8930 - every full Gamemaster answers the 'Students found a body' window, an Assistant GM none, and a window closes on another GM's answer younger than itself or on its row gone (2.0 line T1 MURDER-05; scripts/body.mjs `answersBodyPrompt`, `bodyPromptAnsweredElsewhere`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in users and rows; nothing written. Red at 658302a: a second full GM
+           answered false (`user.id === primaryId`), and `bodyPromptAnsweredElsewhere` did not exist. */
+        const B = await import("./body.mjs");
+        must(typeof B.bodyPromptAnsweredElsewhere === "function", "body.mjs exports no bodyPromptAnsweredElsewhere - no window can tell another GM answered");
+        const GM = CONST.USER_ROLES.GAMEMASTER, AGM = CONST.USER_ROLES.ASSISTANT;
+        const user = (id, role, isGM = true) => ({ id, role, isGM });
+        const asks = [B.answersBodyPrompt(user("PRIMARY", GM), { primaryId: "PRIMARY" }), B.answersBodyPrompt(user("SECOND", GM), { primaryId: "PRIMARY" }),
+            B.answersBodyPrompt(user("ASSIST", AGM), { primaryId: "PRIMARY" }), B.answersBodyPrompt(user("PLAYER", 1, false), { primaryId: "PRIMARY" })];
+        const at = { openedAt: 1000, userId: "ME" };
+        const closes = [B.bodyPromptAnsweredElsewhere(null, at), B.bodyPromptAnsweredElsewhere({ room: "r" }, at),
+            B.bodyPromptAnsweredElsewhere({ answeredBy: "OTHER", answeredAt: 1500 }, at), B.bodyPromptAnsweredElsewhere({ answeredBy: "OTHER", answeredAt: 500 }, at),
+            B.bodyPromptAnsweredElsewhere({ answeredBy: "ME", answeredAt: 1500 }, at)];
+        equal(JSON.stringify({ asks, closes }), JSON.stringify({ asks: [true, true, false, false], closes: [true, false, true, false, false] }),
+            "{asks: [the primary, a second full GM, an Assistant GM, a player]; closes: [the row gone, no answer, another's answer after the opening, before it, this GM's own]}");
+    }],
+    ["R8931 - the case's question at a body is asked on the GM who announced it while connected and a full Gamemaster, else on the primary; and a second GM's browser asks after the primary's answer only what that answer names (2.0 line T1 INV-06, MURDER-08; scripts/case-realize.mjs `caseAskerId`, body.mjs `askedHere`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in users and answers; nothing written. Red at 658302a: neither
+           function existed, and the hook asked on the primary whoever announced. */
+        const C = await import("./case-realize.mjs");
+        const B = await import("./body.mjs");
+        must(typeof C.caseAskerId === "function" && typeof B.askedHere === "function", "caseAskerId or askedHere is missing - nothing here says who asks");
+        const GM = CONST.USER_ROLES.GAMEMASTER, AGM = CONST.USER_ROLES.ASSISTANT;
+        const users = new Map([["SECOND", { id: "SECOND", active: true, isGM: true, role: GM }], ["GONE", { id: "GONE", active: false, isGM: true, role: GM }],
+            ["ASSIST", { id: "ASSIST", active: true, isGM: true, role: AGM }], ["PLAYER", { id: "PLAYER", active: true, isGM: false, role: 1 }]]);
+        const who = announcer => C.caseAskerId({ announcer, primaryId: "PRIMARY", users });
+        const asker = [who(null), who("SECOND"), who("GONE"), who("ASSIST"), who("PLAYER"), who("NOBODY")];
+        const here = [B.askedHere({ promotion: { room: "Hall", chapter: 2 } }), B.askedHere(true), B.askedHere({ moved: 1, promotion: Promise.resolve(0) }),
+            B.askedHere({ promotion: { room: "", chapter: 2 } }), B.askedHere(null)];
+        equal(JSON.stringify({ asker, here }), JSON.stringify({ asker: ["PRIMARY", "SECOND", "PRIMARY", "PRIMARY", "PRIMARY", "PRIMARY"],
+            here: [{ room: "Hall", chapter: 2 }, null, null, null, null] }),
+            "{asker: [no announcer, a connected second GM, one gone, an Assistant GM, a player, an unknown id]; here: [the primary's question, true, the local road's own result, no room, nothing]}");
+    }],
+    ["R8929 - a Spectator's message passes only as its own messenger thread to the GMs; a thread card with a player in its whisper, another's thread and plain chat do not (2.0 line T1 EXP-PL-10; scripts/spectator-ui.mjs `spectatorMessageAllowed`, `refuseOwnMessage`, `hiddenSpectatorMessage`, `dropSpectatorMessage`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over stand-in messages and users, and the three parts read in their source; nothing
+           written. Red at 658302a: no rule, every message of a Spectator's but the safeword's card refused. */
+        const U = await import("./spectator-ui.mjs");
+        must(typeof U.spectatorMessageAllowed === "function", "spectator-ui.mjs has no spectatorMessageAllowed - a Spectator cannot write to the GMs");
+        const users = new Map([["SPEC", { id: "SPEC", isGM: false }], ["GM1", { id: "GM1", isGM: true }], ["GM2", { id: "GM2", isGM: true }], ["P2", { id: "P2", isGM: false }]]);
+        const author = users.get("SPEC");
+        const msg = (whisper, flags) => ({ whisper, flags: { [MODULE_ID]: flags } });
+        const ok = m => U.spectatorMessageAllowed(m, author, { users });
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/spectator-ui.mjs`).then(lfText));
+        const asks = ["refuseOwnMessage", "hiddenSpectatorMessage", "dropSpectatorMessage"].map(fn => /spectatorMessageAllowed\(/.test(fnSource(src, fn) ?? ""));
+        equal(JSON.stringify({ rows: [ok(msg(["SPEC", "GM1", "GM2"], { thread: "SPEC", kind: "dm" })), ok(msg(["GM1"], { thread: "SPEC", kind: "dm" })),
+            ok(msg(["SPEC", "GM1", "P2"], { thread: "SPEC", kind: "dm" })), ok(msg(["P2", "GM1"], { thread: "P2", kind: "dm" })),
+            ok(msg([], { thread: "SPEC", kind: "dm" })), ok(msg(["GM1"], { thread: "SPEC", kind: "action" })), ok(msg(["GM1"], {})), ok(msg([], {}))], asks }),
+        JSON.stringify({ rows: [true, true, false, false, false, false, false, false], asks: [true, true, true] }),
+            "{rows: [its thread to the GMs, to one GM, with a player in the whisper, another's thread, no whisper, a ruling card, a whisper to a GM with no thread, plain chat]; asks: the three parts ask the rule}");
+    }],
+    ["R8927 - the name over a masked token is drawn on a GM's canvas alone: a Spectator's - a dead student's, a Spectator's account's, a Monocub's - keeps the \"?\" (2.0 line T1 MURDER-03; scripts/mask-gm.mjs `drawMaskName`)", async () => {
+        /* 2.0 line T1, 27.11.2026. A stand-in token, its nameplate a plain object; nothing written. Red at 658302a:
+           `drawMaskName` was not exported, and a Spectator's browser drew "? (name)". */
+        const K = await import("./mask-gm.mjs");
+        must(typeof K.drawMaskName === "function", "mask-gm.mjs exports no drawMaskName - nothing here can say whose canvas names a masked killer");
+        const token = gm => {
+            const t = { document: { flags: { [MODULE_ID]: { masked: true } }, actor: { name: "R8927 Killer" } }, nameplate: { text: "?", visible: false } };
+            K.drawMaskName(t, { gm });
+            return [t.nameplate.text, t.nameplate.visible];
+        };
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/mask-gm.mjs`).then(lfText));
+        equal(JSON.stringify({ gm: token(true), other: token(false), spectatorRead: /spectatorViewer|isSpectatorViewer/.test(fnSource(src, "drawMaskName") ?? "") }),
+            JSON.stringify({ gm: ["? (R8927 Killer)", true], other: ["?", false], spectatorRead: false }),
+            "{gm: a GM's canvas, the nameplate's text and whether shown; other: any other canvas, a Spectator's among them; spectatorRead: drawMaskName asks whether this browser is a Spectator's}");
+    }],
+    ["R8928 - a dead member of the running incident's cast leaves the room it died in at its death, the body not found and no GM's Silence now (2.0 line T1 MURDER-03; scripts/voice.mjs `deathVoiceGone`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure over handed facts; nothing written. Red at 658302a: false, the voice kept with the cast. */
+        const { deathVoiceGone } = await import("./voice.mjs");
+        const actor = { id: "R8928VICTIM00000" };
+        const state = { active: true, stage: "incident", victimId: actor.id };
+        const read = [await deathVoiceGone(actor, { state, hydrated: true, cast: new Set([actor.id]), announced: async () => false }),
+            await deathVoiceGone(actor, { state, hydrated: true, cast: new Set([actor.id]), announced: async () => true }),
+            await deathVoiceGone(actor, { state: null, hydrated: true, cast: new Set(), announced: async () => false })];
+        equal(JSON.stringify(read), JSON.stringify([true, true, true]), "[in the cast, the body not found; in the cast, found; no incident] - whether the voice has left the room");
+    }],
+    ["R8926 - an incident's opening roll and its crisis rolls pay no resources, every other roll pays as before (2.0 line T1 EXP-PL-03, D2-09, D2-11; scripts/despair-award.mjs `rollPaysResources`, `incidentRollExempt`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure, over plain incidents; nothing written. Red at 658302a: no rule. Which roll paid
+           nothing is the GMs' memory since D2-33, not a message's flag: R8936. */
+        const A = await import("./despair-award.mjs");
+        must(typeof A.rollPaysResources === "function", "despair-award.mjs has no rollPaysResources - every incident roll pays");
+        const st = (stage, extra = {}) => ({ active: true, stage, killerId: "K", victimId: "V", thirdId: "T", indirect: false, ...extra });
+        const pays = (key, state, actorId) => A.rollPaysResources({ key, state, actorId });
+        equal(JSON.stringify({
+            opening: [pays("murderOpening", st("openingRoll"), "K"), pays("murderOpening", st("openingRoll", { indirect: true }), "V"), pays("murderOpening", st("openingRoll"), "V"),
+                pays("murderOpening", null, "K"), pays("murderOpening", st("incident"), "K")],
+            crisis: [pays("crisis", st("incident"), "V"), pays("crisis", st("incident"), "K"), pays("crisis", st("incident"), "T"), pays("crisis", st("incident"), "B"),
+                pays("crisis", null, "V"), pays("crisis", st("resolution"), "V")],
+            others: [pays("search", st("incident"), "B"), pays("search", st("incident"), "V"), pays(null, st("incident"), "V")]
+        }), JSON.stringify({ opening: [false, false, true, true, true], crisis: [false, false, false, true, true, true], others: [true, true, true] }),
+        "{opening: [the killer at the opening, a trap's victim, a direct murder's victim, no incident, the fight]; crisis: [victim, killer, third, a bystander, no incident, Stage 6]; others: [a bystander's Search, the victim's Search, no key]}");
+    }],
+    ["R8936 - whether a roll paid nothing is the GMs' to know, never its message's (2.0 line T1 D2-33; scripts/private-rolls.mjs `neutralRollOf`, `keepSubject`, `rollPaidNothing`; despair-award.mjs `incidentRollExempt`)", async () => {
+        /*
+         * 2.0 line T1, 28.11.2026 (D2-33, the owner's answer to the line's P13: "TAK, ukryć"). Until then a roll that paid no
+         * Hope and no Despair carried the GM's `incidentFree` flag and Daggerheart's `options.skips.resources` on its message,
+         * which every browser holds: a bystander's console read that it was an incident's opening or crisis roll (measured on
+         * p1 in 72-canary, 28.11.2026). Read here: the roll a message keeps (`neutralRollOf`) - the resource step's skip gone,
+         * the other skips as they were - and the GMs' memory of which roll paid nothing, kept with the roll's subject
+         * (`keepSubject`, `rollPaidNothing`) and read by the Despair award and the Reroll (`incidentRollExempt`): a message's
+         * own flag counts for nothing. Synthetic message ids, kept in this browser's memory only; nothing written to the
+         * world. Red at 940e93b: the skip kept, and no `rollPaidNothing`.
+         */
+        const P = await import("./private-rolls.mjs");
+        const A = await import("./despair-award.mjs");
+        must(typeof P.rollPaidNothing === "function", "private-rolls.mjs has no rollPaidNothing - the award reads a message's flag");
+        const roll = JSON.stringify({ class: "DualityRoll", options: { skips: { resources: true, triggers: true }, actionType: "action" } });
+        const kept = JSON.parse(P.neutralRollOf(roll))?.options?.skips ?? null;
+        const ids = ["R8936MESSAGE0001", "R8936MESSAGE0002", "R8936MESSAGE0003"];
+        P.keepSubject(ids[0], "R8936ACTOR000001", game.user.id, { free: true });
+        P.keepSubject(ids[1], "R8936ACTOR000001", game.user.id);
+        const flagged = { id: ids[2], author: { isGM: true }, getFlag: (scope, key) => (scope === MODULE_ID && key === "incidentFree" ? true : undefined) };
+        const read = {
+            skips: kept,
+            paidNothing: [P.rollPaidNothing({ id: ids[0] }), P.rollPaidNothing({ id: ids[1] }), P.rollPaidNothing(flagged)],
+            exempt: await Promise.all([A.incidentRollExempt({ id: ids[0] }), A.incidentRollExempt({ id: ids[1] }), A.incidentRollExempt(flagged)])
+        };
+        equal(JSON.stringify(read), JSON.stringify({ skips: { triggers: true }, paidNothing: [true, false, false], exempt: [true, false, false] }),
+            "{skips: what a message keeps of a free roll's skips; paidNothing and exempt: [kept as free, kept as paying, a GM's message flagged incidentFree with nothing kept]}");
+    }],
+    ["R8925 - the Eclipse's crossing lines say that going back counts as a crossing, in every form of both languages (2.0 line T1 EXP-PL-06; lang `DRPG.Eclipse.yourMoves`, `DRPG.Eclipse.moved`; eclipse.mjs `judgeEclipseCrossing`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Read off the language files; nothing written. Red at 658302a: no form says it. */
+        const en = await fetch(`/modules/${MODULE_ID}/lang/en.json`).then(r => r.json());
+        const pl = await fetch(`/modules/${MODULE_ID}/lang/pl.json`).then(r => r.json());
+        const said = { en: /going back to a room counts as a crossing/i, pl: /powrót do pokoju też jest przejściem/i };
+        const forms = (d, lang) => ["yourMoves", "moved"].map(k => Object.entries(d?.DRPG?.Eclipse?.[k] ?? {}).map(([form, t]) => [form, said[lang].test(String(t))]));
+        equal(JSON.stringify({ en: forms(en, "en"), pl: forms(pl, "pl") }),
+            JSON.stringify({ en: [[["one", true], ["other", true]], [["one", true], ["other", true]]],
+                pl: [[["one", true], ["few", true], ["many", true], ["other", true]], [["one", true], ["few", true], ["many", true], ["other", true]]] }),
+            "{per language: [yourMoves, moved] x each plural form - whether it says that going back counts}");
+    }],
+    ["R8924 - Direct Murder's note window says that closing it sends the declaration, and offers Send without a note; no other note window does (2.0 line T1 DAY-08; scripts/action-menus.mjs `promptForNote`, action-murder.mjs `performDirectMurder`)", async () => {
+        /* 2.0 line T1, 27.11.2026. The window's options caught as the kit hands them to Foundry's DialogV2 (`wait`), answered
+           at once with no button; nothing written. Red at 658302a: no `closeSends`, no line, one button. */
+        const { promptForNote } = await import("./action-menus.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const actor = livingStudents()[0];
+        must(actor, "no living student to draw the window for - this would measure nothing");
+        const D = foundry.applications.api.DialogV2;
+        const own = Object.getOwnPropertyDescriptor(D, "wait");
+        const seen = [];
+        D.wait = async config => { seen.push(config); return null; };
+        const line = game.i18n.localize("DRPG.Action.murderNoteCloseSends");
+        const read = [];
+        try {
+            for (const [closeSends, traits] of [[true, null], [false, null], [true, ["body", "hand"]], [false, ["body", "hand"]]]) {
+                const from = seen.length;
+                const answer = await promptForNote(actor, { title: "R8924", prompt: "R8924", placeholder: "", traits, closeSends });
+                const cfg = seen[from] ?? null;
+                const content = cfg?.content;
+                const html = (typeof content === "string" ? content : String(content?.outerHTML ?? "")) + JSON.stringify(cfg?.buttons?.map(b => b.label) ?? []);
+                read.push([Boolean(cfg), html.includes(line), (cfg?.buttons ?? []).some(b => b.action === "noNote"), JSON.stringify(answer)]);
+            }
+        } finally {
+            if (own) Object.defineProperty(D, "wait", own); else delete D.wait;
+        }
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/action-murder.mjs`).then(lfText));
+        equal(JSON.stringify({ read, murder: /closeSends: true/.test(fnSource(src, "performDirectMurder") ?? "") }),
+            JSON.stringify({ read: [[true, true, true, '""'], [true, false, false, '""'], [true, true, true, '{"note":"","proposed":null}'], [true, false, false, '{"note":"","proposed":null}']], murder: true }),
+            "{read: per [closeSends, a list of statistics] - [a window drawn, the closing line in it, the Send without a note button, the answer to a closed window]; murder: Direct Murder's declaration asks for it}");
+    }],
+    ["R8923 - a refused declaration's words say the action comes back, in either language, and nothing it says before contradicts that (2.0 line T1 EXP-PL-07; lang `DRPG.Action.murderRefused`, `murderRefusedGm`, `murderAskNote`, `murderParked`, `murderSpendsAnyway`, `murderSecondDeclaration`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Read off the language files; nothing written. Red at f2523df: "The attempt is refused. The
+           action stays spent." / "Akcja przepada." */
+        const en = await fetch(`/modules/${MODULE_ID}/lang/en.json`).then(r => r.json());
+        const pl = await fetch(`/modules/${MODULE_ID}/lang/pl.json`).then(r => r.json());
+        const keys = ["murderRefused", "murderRefusedGm", "murderAskNote", "murderParked", "murderSecondDeclaration"];
+        const spent = { en: /stays spent/i, pl: /przepada/i };
+        const back = { en: /comes back|goes back|gets the action back|get the action back|gives it back/i, pl: /wraca|odzyskasz|odzyskuje|zwraca/i };
+        const read = Object.fromEntries(Object.entries({ en, pl }).map(([lang, d]) => [lang, keys.map(k => {
+            const t = String(d?.DRPG?.Action?.[k] ?? "");
+            return [Boolean(t), spent[lang].test(t), back[lang].test(t)];
+        })]));
+        const spends = [en, pl].map((d, i) => back[i ? "pl" : "en"].test(String(d?.DRPG?.Action?.murderSpendsAnyway ?? "")));
+        equal(JSON.stringify({ read, spends }), JSON.stringify({ read: { en: keys.map(() => [true, false, true]), pl: keys.map(() => [true, false, true]) }, spends: [true, true] }),
+            "{per language and key: [the text stands, it says the action stays spent, it says the action comes back]; spends: the confirmation says a refusal gives it back}");
+    }],
+    ["R8922 - an incident's close ends its killer's mask only where the victim died, or quietly when the season's reset abandons it (2.0 line T1 MURDER-02, D2-06; scripts/mask-gm.mjs `maskEndsAtClose`, `endMasksAtClose`)", async () => {
+        /* 2.0 line T1, 27.11.2026. Pure, and the close's road read in its source; nothing written. Red at 94af3e9: no
+           `maskEndsAtClose`, and the close ended every mask whoever died. */
+        const K = await import("./mask-gm.mjs");
+        must(typeof K.endMasksAtClose === "function", "mask-gm.mjs has no endMasksAtClose - this would measure nothing");
+        const rule = typeof K.maskEndsAtClose === "function" ? K.maskEndsAtClose : () => "none";
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/mask-gm.mjs`).then(lfText));
+        const close = fnSource(src, "endMasksAtClose") ?? "";
+        equal(JSON.stringify({ rule: [rule({ victimAlive: true }), rule({ victimAlive: false }), rule({ victimAlive: true, quiet: true }), rule({ victimAlive: false, quiet: true })],
+            road: [/maskEndsAtClose\(\{ victimAlive: [^}]*isDeadForGm\(victim\)/.test(close), /row\.victimId/.test(close)] }),
+        JSON.stringify({ rule: [false, true, true, true], road: [true, true] }),
+        "{rule: [the victim lived, died, lived with the reset abandoning, died with it]; road: the close asks the rule of the row's victim as the GMs hold their death}");
+    }],
+    ["R8921 - a failed opening's line to its victim names nobody, in either language (2.0 line T1 D2-08, D2-10; lang `DRPG.Murder.victimAttemptFailed`): no placeholder and no name in the English or the Polish text, and the failure branch of murder-rules.mjs `resolveKillerOpening` sends it to the victim", async () => {
+        /* 2.0 line T1, 27.11.2026. Read off the language files and the source; nothing written. Red at 07c93d1: no key. */
+        const en = await fetch(`/modules/${MODULE_ID}/lang/en.json`).then(r => r.json());
+        const pl = await fetch(`/modules/${MODULE_ID}/lang/pl.json`).then(r => r.json());
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/murder-rules.mjs`).then(lfText));
+        const open = fnSource(src, "resolveKillerOpening") ?? "";
+        const tell = fnSource(src, "tellVictimTheAttemptFailed") ?? "";
+        const texts = [en?.DRPG?.Murder?.victimAttemptFailed, pl?.DRPG?.Murder?.victimAttemptFailed];
+        equal(JSON.stringify({ texts: texts.map(t => typeof t === "string" && t.length > 0), placeholders: texts.map(t => /\{[^}]*\}/.test(String(t ?? ""))),
+            road: [/if \(!state\.selfInflicted\) await tellVictimTheAttemptFailed\(state\)/.test(open), /DRPG\.Murder\.victimAttemptFailed/.test(tell), /state\??\.victimId/.test(tell)] }),
+        JSON.stringify({ texts: [true, true], placeholders: [false, false], road: [true, true, true] }),
+        "{texts: the English and the Polish line stand; placeholders: either names a placeholder; road: the failure branch tells the victim but for a death by one's own hand, the line is the key's, to the victim}");
+    }],
+    // T3 investigation-trial-chapter
+    ["R9120 - a refusal relayed from the primary is said with its reason's key when the key is of the closed list and the language file holds it, its values escaped; any other key is not said (2.0 line T3 TRIAL-02; scripts/bridge-guards.mjs `relayRefusal`, `tellRelayedRefusal`)", async () => {
+        /* 2.0 line T3 TRIAL-02, 27.11.2026. A second full GM's press carried out on the primary was refused with a toast on
+           the primary's screen and "nothing was carried out" on the asker's. The relays answer the reason's key now, and the
+           asker says it - only a key of the closed list (DRPG.Chapter., Vote., Season., GmStore., Voice.resetRefused., Body.,
+           and DRPG.Eclipse.bodyLocked) that `game.i18n.has`, each value of `data` escaped. Red at 0b69122: neither function
+           exists (the import's must). Pure: the notices caught; nothing written. */
+        const G = await import("./bridge-guards.mjs");
+        must(typeof G.tellRelayedRefusal === "function" && typeof G.relayRefusal === "function",
+            "bridge-guards.mjs has no tellRelayedRefusal or relayRefusal: a relayed refusal's reason reaches nobody who pressed");
+        const said = [];
+        const tell = value => [G.tellRelayedRefusal(value, text => said.push(String(text))), said.length];
+        const collector = G.relayRefusal();
+        collector.say("DRPG.Chapter.notStopped");
+        collector.say("DRPG.Vote.verdictAlreadyApplied");
+        const rows = [
+            tell({ relayedRefusal: { key: "DRPG.Chapter.notStopped", data: {} } }),
+            tell({ relayedRefusal: { key: "DRPG.Chapter.bodyAnnouncedAlready", data: { name: "<b>R9120</b>" } } }),
+            tell({ relayedRefusal: { key: "DRPG.Eclipse.bodyLocked" } }),
+            tell({ relayedRefusal: { key: "DRPG.Bridge.why.refused", data: {} } }),
+            tell({ relayedRefusal: { key: "DRPG.Chapter.r9120NoSuchKey", data: {} } }),
+            tell({ relayedRefusal: { key: "DRPG.Eclipse.bodyLockedR9120" } }),
+            tell(true), tell(null), tell(["DRPG.Chapter.notStopped"])
+        ];
+        equal(stableJson({ rows, first: said[0] === game.i18n.localize("DRPG.Chapter.notStopped"),
+            escaped: said[1]?.includes("&lt;b&gt;R9120&lt;/b&gt;") === true && !said[1]?.includes("<b>"),
+            kept: collector.taken() }),
+        stableJson({ rows: [[true, 1], [true, 2], [true, 3], [false, 3], [false, 3], [false, 3], [false, 3], [false, 3], [false, 3]],
+            first: true, escaped: true, kept: { key: "DRPG.Chapter.notStopped", data: {} } }),
+            "{rows: [said, notices so far] for a listed key, one with a value holding markup, the Eclipse's one key, a Bridge key, a listed prefix the file does not hold, a key past the one key, true, null, an array; first: the text is the key's; escaped: the value's markup escaped; kept: the collector keeps the first reason said}");
+    }],
+    ["R9121 - an end of the chapter whose record names steps not run, or that its primary marked halted, reads as stopped on every GM, its `by` the connected primary too; one with neither reads as running there (2.0 line T3 TRIAL-01; scripts/chapter.mjs `chapterEndStopped`)", async () => {
+        /* 2.0 line T3 TRIAL-01, 27.11.2026 (Forge S1b TRIAL-01: `stage: "applying"` after GM1's F5). A second GM read an end
+           whose `by` is the connected primary as running whenever no step had failed - one the phase's move stopped
+           (`notRun`) and one the primary's reload cut - so its window drew the form and the primary refused the press.
+           Pure on stand-in users (the arguments after the record, as R8732 reads `finishRoute`); nothing written. Red at
+           0b69122: null for the first two (the stand-ins not read: the record's `by` is no user of this world). */
+        const C = await import("./chapter.mjs");
+        must(typeof C.chapterEndStopped === "function", "chapter.mjs has no chapterEndStopped - this would measure nothing");
+        const users = new Map([["PRIMARY", { id: "PRIMARY", active: true, isGM: true }], ["GONE", { id: "GONE", active: false, isGM: true }]]);
+        const at = (record, me = "SECOND") => C.chapterEndStopped({ stage: "applying", by: "PRIMARY", done: [], failed: [], notRun: [], ...record },
+            { users, me, primary: "PRIMARY", running: false }) !== null;
+        equal(stableJson([at({ notRun: ["clock"] }), at({ halted: { at: 1, why: "reload" } }), at({}), at({ failed: ["sweep"] }), at({ by: "GONE" }),
+            at({}, "PRIMARY"), C.chapterEndStopped({ stage: "done", by: "PRIMARY" }, { users, me: "SECOND", primary: "PRIMARY", running: false }) !== null]),
+        stableJson([true, true, false, true, true, true, false]),
+            "[stopped on a second GM: steps not run; halted; neither (running on the primary); a step failed; `by` gone; on the primary itself; a record done]");
+    }],
+    ["R9122 - a stopped verdict another GM gave is this full GM's to finish: the trial console's step is Finish the verdict, and Finish elsewhere is an Assistant GM's alone (2.0 line T3 TRIAL-05; scripts/trial-floor.mjs `TRIAL_NEXT_STEPS`)", async () => {
+        /* 2.0 line T3 TRIAL-05, 27.11.2026. With a verdict stopped on another GM the console's line said "Only {name} can
+           finish it" beside a Finish button that worked (through the primary since E128; taken there since TRIAL-03). The
+           view's `mayFinish` (a full GM) chooses now. Pure on views; nothing written. Red at 0b69122: "finishElsewhere" for
+           both. */
+        const F = await import("./trial-floor.mjs");
+        const view = extra => ({ afterwards: true, running: false, floor: null, progress: { verdictApplied: true, voteClosed: true },
+            stopped: "the Level Ups", runner: "R9122OTHER", ...extra });
+        equal(stableJson([F.trialNextStep(view({ mayFinish: true })), F.trialNextStep(view({ mayFinish: false })), F.trialNextStep(view({})),
+            F.trialNextStep(view({ mayFinish: true, stopped: null })), F.trialNextStep(view({ mayFinish: false, stopped: null }))]),
+        stableJson(["finishVerdict", "finishElsewhere", "finishElsewhere", "verdictElsewhere", "verdictElsewhere"]),
+            "[stopped on another GM: a full GM, an Assistant GM, a view without the field; running on another GM: a full GM, an Assistant GM]");
+    }],
+    ["R9123 - the season reset a second full GM sends the primary is a GM's row whose groups are held to the reset's registry as it stands, and whose cast is one of the window's three choices (2.0 line T3 TRIAL-04; scripts/bridge-table.mjs `season.reset`)", async () => {
+        /* 2.0 line T3 TRIAL-04, 27.11.2026 (Forge S2 H1). A second full GM's Reset the season sends its plan to the primary
+           (`season.reset`); the row is a GM's (`gmOnly`), answers once the reset has run (a reply, a wait longer than a
+           ruling's), and passes on only the groups of season-exceptions.mjs `RESET_GROUPS` as the registry stands when the
+           packet arrives - a group spelt wrong, or a key of nothing, is dropped - and a cast of the window's three choices.
+           Pure: the row's sanitizer and fields read; nothing sent. Red at 79a4164: no row `season.reset`. */
+        const { BRIDGE_ACTIONS } = await import("./bridge-table.mjs");
+        const { RESET_GROUPS } = await import("./season-exceptions.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const row = BRIDGE_ACTIONS["season.reset"];
+        must(row, "BRIDGE_ACTIONS has no season.reset: a second GM's reset is refused before its window");
+        const keys = RESET_GROUPS.map(group => group.key);
+        must(keys.includes("clock") && keys.includes("remnants"), "the reset's registry has no clock or remnants group - this would measure nothing");
+        const clean = payload => row.sanitize(payload);
+        equal(stableJson({
+            guards: row.guards.map(guard => guard.factory ?? guard.name),
+            fields: Object.keys(row.sanitize.fields).sort(),
+            groups: clean({ groups: ["clock", "R9123 no such group", "remnants", "clock", 7] }).groups,
+            notList: clean({ groups: "clock" }).groups,
+            cast: [clean({ cast: { to: "point", scene: "SCENE", region: "REGION", extra: 1 } }).cast, clean({ cast: { to: "elsewhere" } }).cast, clean({}).cast],
+            answer: row.answer, longer: row.timeoutMs > TIMING.rulingMs
+        }), stableJson({ guards: ["gmOnly"], fields: ["cast", "groups", "remember"], groups: ["clock", "remnants"], notList: [],
+            cast: [{ to: "point", scene: "SCENE", region: "REGION" }, { to: "stay" }, { to: "stay" }], answer: "reply", longer: true }),
+            "{guards; fields; groups: registry keys kept once, anything else dropped; notList: a groups field that is no list; cast: a room, a choice the window has not, none; answer; longer: the wait past a ruling's}");
+    }],
+    ["R9124 - a find's words are asked on every full GM's browser but the one whose window it is, once per ask, and not once the row has its words (2.0 line T3 INV-01; scripts/observe.mjs `describeAskedHere`)", async () => {
+        /* 2.0 line T3 INV-01, 27.11.2026 (Forge S1b INV-01, S2 D1). The describe window opened only on the browser that
+           scored the Observe; the other GMs had a whisper with no window, and a GM who joined later had nothing. The ask is
+           a row now (`describing.askId`), and this rule says which browser opens its window. Pure on stand-in rows; nothing
+           written. Red at 79a4164: no `describeAskedHere` (the import's must). */
+        const O = await import("./observe.mjs");
+        must(typeof O.describeAskedHere === "function", "observe.mjs has no describeAskedHere: only the browser that scored a find asks for its words");
+        const FULL = CONST.USER_ROLES.GAMEMASTER, ASSISTANT = CONST.USER_ROLES.ASSISTANT;
+        const row = extra => ({ describing: { askId: "ASK", gm: "COUNTING" }, ...extra });
+        const at = (r, { me = "SECOND", role = FULL, asked = new Set() } = {}) => O.describeAskedHere(r, { me, role, asked });
+        equal(stableJson([at(row()), at(row(), { me: "COUNTING" }), at(row(), { role: ASSISTANT }),
+            at(row({ describeAnswer: { askId: "ASK" } })), at(row({ described: { askId: "ASK" } })), at(row(), { asked: new Set(["ASK"]) }),
+            at(row({ result: { success: true } })), at({ describing: { gm: "COUNTING" } }), at(null), at(row({ describeAnswer: { askId: "OTHER" } }))]),
+        stableJson([true, false, false, false, false, false, false, false, false, true]),
+            "[a second full GM; the GM whose window it is; an Assistant GM; the row answered; the ask done; asked here already; the row resolved; no ask; no row; an older ask's words]");
+    }],
+    ["R9125 - a whisper's Write it here for a find is drawn only while its row's ask is open: not once the row has words, is done or is gone (2.0 line T3 INV-02; scripts/observe.mjs `describeButtonLive`)", async () => {
+        /* 2.0 line T3 INV-02, 27.11.2026 (Forge S1b INV-02, S2 D2). The second GM's button stayed live after the counting
+           GM had answered, and drew again after a reload; its press ended in "the game did not allow it". Pure on stand-in
+           rows; nothing written. Red at 79a4164: no `describeButtonLive`. */
+        const O = await import("./observe.mjs");
+        must(typeof O.describeButtonLive === "function", "observe.mjs has no describeButtonLive: a find's button stays live after its words are in");
+        const open = { describing: { askId: "ASK", gm: "G" } };
+        equal(stableJson([O.describeButtonLive("ASK", { k: open }), O.describeButtonLive("ASK", { k: { ...open, describeAnswer: { askId: "ASK" } } }),
+            O.describeButtonLive("ASK", { k: { ...open, described: { askId: "ASK" } } }), O.describeButtonLive("ASK", {}),
+            O.describeButtonLive("ASK", { k: { ...open, result: { success: true } } }), O.describeButtonLive("OTHER", { k: open }), O.describeButtonLive(null, { k: open })]),
+        stableJson([true, false, false, false, false, false, false]),
+            "[the ask open; words on the row; the ask done; no row; the row resolved; another ask's button; no ask id]");
+    }],
+    ["R9126 - the primary's hydration finishes only the finds whose window's GM is not connected: a row naming no GM, a GM gone or this browser itself; a connected other GM's window stands (2.0 line T3 INV-04; scripts/observe.mjs `describingLeftHere`)", async () => {
+        /* 2.0 line T3 INV-04, 27.11.2026. `recoverDescribing` at a hydration was called with no GM and finished every row
+           marked `describing`, a connected second GM's window among them - one that GM had opened while it was the primary
+           over the first one's F5: the find went out under its prefilled name and that GM's words met `alreadyHeld`. Pure on
+           stand-in users; nothing written. Red at 1fdb5d3: no `describingLeftHere`. */
+        const O = await import("./observe.mjs");
+        must(typeof O.describingLeftHere === "function", "observe.mjs has no describingLeftHere: a hydration finishes a connected GM's window");
+        const users = new Map([["ON", { id: "ON", active: true }], ["OFF", { id: "OFF", active: false }]]);
+        const at = gm => O.describingLeftHere({ describing: gm === undefined ? { at: 1 } : { at: 1, gm } }, { me: "ME", users });
+        equal(stableJson([at(undefined), at(null), at("OFF"), at("NOBODY"), at("ME"), at("ON")]), stableJson([true, true, true, true, true, false]),
+            "[a row from before 1.2.123 (no gm), gm null, its GM not connected, its GM no user, this browser's own, a connected other GM's]");
+    }],
+    ["R9127 - the card for a find finished without its words names no single cause: a reload or a GM leaving, in English and in Polish (2.0 line T3 INV-09; lang `DRPG.Observe.describeRecovered`)", async () => {
+        /* 2.0 line T3 INV-09, 27.11.2026. `recoverDescribing` posts `DRPG.Observe.describeRecovered` at a hydration and at a
+           GM's disconnection (`onGmLeft`), and the text said a reload closed the window either way. Read off both files,
+           fetched as the client loads them; nothing written. Red at 581aeb9: both texts name the reload alone. */
+        const U = foundry.utils;
+        const read = async lang => U.getProperty(U.expandObject(await (await fetch(`modules/${MODULE_ID}/lang/${lang}.json`)).json()), "DRPG.Observe.describeRecovered");
+        const [en, pl] = [await read("en"), await read("pl")];
+        must(typeof en === "string" && typeof pl === "string", "DRPG.Observe.describeRecovered is missing from a language file");
+        const shape = text => ({ fields: ["{actor}", "{room}"].every(f => text.includes(f)) });
+        equal(stableJson({
+            en: { ...shape(en), oneCause: /a reload closed/i.test(en), reload: /reload/i.test(en), leaving: /GM (leaving|left|leaves)/i.test(en) },
+            pl: { ...shape(pl), oneCause: /zamknęło odświeżenie strony/i.test(pl), reload: /odświeżeni/i.test(pl), leaving: /wyjści[ea] GM-a/i.test(pl) }
+        }), stableJson({
+            en: { fields: true, oneCause: false, reload: true, leaving: true },
+            pl: { fields: true, oneCause: false, reload: true, leaving: true }
+        }), "{fields: {actor} and {room} kept; oneCause: the reload named as the cause; reload, leaving: both causes named}");
+    }],
+    ["R9128 - the console can charge the Key fee: game.drpg.chargeKeyFee asks it of the primary as the trial's opening does (2.0 line T3 INV-07; scripts/api.mjs, key-remnants.mjs `askToChargeForUnfoundKeys`)", async () => {
+        /* 2.0 line T3 INV-07, 27.11.2026. A Key fee whose ask went unanswered left nothing to charge it with but a card;
+           the console now has `chargeKeyFee`, which asks the same road (the trial's `keysCharged` stamp keeps a second
+           charge off). Read off the API, the entry's own text; nothing called. Red at 6966f52: no such entry. */
+        const fn = game.drpg?.chargeKeyFee;
+        must(typeof fn === "function", "game.drpg has no chargeKeyFee");
+        // the entry's own text (api.mjs wraps only an entry that takes an actor, and this takes nothing)
+        ok(/askToChargeForUnfoundKeys\(\)/.test(String(fn)), `chargeKeyFee does not ask askToChargeForUnfoundKeys: ${String(fn)}`);
+    }],
+    ["R9129 - the report of a resolve nobody answered is a quiet player's request that waits on nobody, is asked again of a new primary, and is held to the sender's own character and roll (2.0 line T3 INV-12; bridge-table.mjs `resolve.lost`)", async () => {
+        /* 2.0 line T3 INV-12, 27.11.2026. Read off the table; nothing judged. Red at bdf0825: no such row. */
+        const { BRIDGE_ACTIONS } = await import("./gm-bridge.mjs");
+        const G = await import("./bridge-guards.mjs");
+        const row = BRIDGE_ACTIONS["resolve.lost"];
+        must(Boolean(row), "the bridge has no resolve.lost");
+        const clean = row.sanitize({ actorId: "ACTORIDSUITE0001", kind: "search", rollId: "ROLLIDSUITE00001", total: 99 }, null);
+        equal(stableJson({ answer: row.answer, quiet: Boolean(row.quiet), resend: Boolean(row.resend), known: (row.guards ?? [])[0] === G.knownSender,
+            owns: (row.guards ?? []).some(g => g?.factory === "owns" && g.covers?.includes("actorId")),
+            rolled: row.rolled?.field ?? null, kinds: [].concat(row.rolled?.kind ?? []), fields: Object.keys(clean ?? {}).sort(), kind: clean?.kind ?? null }),
+        stableJson({ answer: "none", quiet: true, resend: true, known: true, owns: true, rolled: "rollId", kinds: ["observe", "analyze"],
+            fields: ["actorId", "kind", "rollId"], kind: null }),
+            "{answer, quiet, resend; known: knownSender first; owns: a guard on the character; rolled: the roll's field; kinds; fields: what the sanitizer keeps of a packet that says total 99; kind: a kind outside the two}");
+    }],
+    ["R9130 - a card's Carry out the sentence again does something only while its chapter's sentence waits: the card's chapter the trial's, no stamp, somebody sentenced alive (2.0 line T3 TRIAL-07; trial-progress.mjs `sentenceAgainLive`)", async () => {
+        /* 2.0 line T3 TRIAL-07, 27.11.2026. Pure; nothing read or written. Red at 7286c53: no `sentenceAgainLive`. */
+        const T = await import("./trial-progress.mjs");
+        must(typeof T.sentenceAgainLive === "function", "trial-progress.mjs has no sentenceAgainLive: a sentence the primary did not carry out leaves nothing to press");
+        const live = (over = {}) => T.sentenceAgainLive({ cardChapter: 3, chapter: 3, executedAt: null, pending: ["A"], ...over });
+        equal(stableJson([live(), live({ executedAt: 1795800000000 }), live({ pending: [] }), live({ chapter: 4 }), live({ cardChapter: null }), live({ cardChapter: "x" })]),
+            stableJson([true, false, false, false, false, false]),
+            "[waiting; stamped carried out; nobody left to sentence; another chapter's trial; a card with no chapter; a chapter that is no number]");
+    }],
+    ["R9131 - a vote with no ballot on this browser does not suggest starting it over: Close and count works, and the line says so alone (2.0 line T3 TRIAL-16; lang `DRPG.Vote.openNoBallots`)", async () => {
+        /* 2.0 line T3 TRIAL-16, 27.11.2026. The vote's window on a GM whose browser holds no ballot said Close and count
+           works and then offered Start the vote over, which throws every ballot cast away. Read off both files as the
+           client loads them; nothing written. Red at 910b39b: both texts offer the restart. */
+        const U = foundry.utils;
+        const read = async lang => U.getProperty(U.expandObject(await (await fetch(`modules/${MODULE_ID}/lang/${lang}.json`)).json()), "DRPG.Vote.openNoBallots");
+        const [en, pl] = [await read("en"), await read("pl")];
+        must(typeof en === "string" && typeof pl === "string", "DRPG.Vote.openNoBallots is missing from a language file");
+        equal(stableJson({ en: [/\bover\b/i.test(en), /Close and count/.test(en), en.includes("{n}")], pl: [/od nowa/i.test(pl), /Zamknij i policz/.test(pl), pl.includes("{n}")] }),
+            stableJson({ en: [false, true, true], pl: [false, true, true] }),
+            "{each language: [offers the restart, names Close and count, keeps {n}]}");
+    }],
+    ["R9132 - the ballot says a vote once cast cannot be changed (2.0 line T3 EXP-PL-16; vote.mjs `ballotFormHtml`, lang `DRPG.Vote.ballotFinal`)", async () => {
+        /* 2.0 line T3 EXP-PL-16, 27.11.2026. A second ballot is refused as cast already (`ballotRefusal`), and the ballot
+           did not say so. The ballot's form built for two candidates, one pick; nothing drawn or written. Red at 910b39b:
+           no `ballotFormHtml`. */
+        const V = await import("./vote.mjs");
+        must(typeof V.ballotFormHtml === "function", "vote.mjs builds the ballot inside castBallot alone: there is nothing to read");
+        const html = V.ballotFormHtml({ picks: 1, candidates: [{ id: "A0000000000000AA", name: "SUITE ballot A" }, { id: "B0000000000000BB", name: "SUITE ballot B" }] });
+        const final = game.i18n.localize("DRPG.Vote.ballotFinal");
+        equal(stableJson([final !== "DRPG.Vote.ballotFinal", html.includes(final), html.includes("SUITE ballot A"), (html.match(/type="radio"/g) ?? []).length]),
+            stableJson([true, true, true, 2]), "[the sentence exists, the ballot holds it, the ballot names a candidate, its choices]");
+    }],
+    ["R9133 - a floor step refused on a browser that is no longer the primary says the primary just changed, not that no trial runs (2.0 line T3 PRIM-10; trial-floor.mjs `stepRefusal`)", async () => {
+        /* 2.0 line T3 PRIM-10, 27.11.2026. The floor's four steps on the primary refused "Only during a Class Trial" on a
+           browser that was not the primary, in a trial that ran, when the primary had just changed. Pure on its two
+           readings, and the four functions read off the source; nothing written. Red at f893908: no `stepRefusal`. */
+        const F = await import("./trial-floor.mjs");
+        must(typeof F.stepRefusal === "function", "trial-floor.mjs has no stepRefusal");
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/trial-floor.mjs`).then(r => (r.ok ? lfText(r) : ""));
+        const reads = ["zoneStepInStep", "roundStepInStep", "closingStepInStep", "finishObjectionOnPrimary"]
+            .map(name => /stepRefusal\(/.test(fnSource(src, name)) && !/"DRPG\.Floor\.bar\.notTrial"/.test(fnSource(src, name)));
+        equal(stableJson([F.stepRefusal({ primary: true, running: true }), F.stepRefusal({ primary: false, running: true }),
+            F.stepRefusal({ primary: true, running: false }), F.stepRefusal({ primary: false, running: false }), reads]),
+        stableJson([null, "DRPG.Floor.bar.notPrimary", "DRPG.Floor.bar.notTrial", "DRPG.Floor.bar.notPrimary", [true, true, true, true]]),
+            "[the primary in a trial, another GM in a trial, the primary outside one, another GM outside one; each of the four steps asks stepRefusal and names no key of its own]");
+    }],
+    ["R9135 - an Objection the primary aimed at someone other than the press's preview says whom it went to, and only then (2.0 line T3 TRIAL-10; trial.mjs `objectionAimedElsewhere`)", async () => {
+        /* 2.0 line T3 TRIAL-10, 27.11.2026. Pure on four readings; nothing read or written. Red at f291658: no
+           `objectionAimedElsewhere`. */
+        const T = await import("./trial.mjs");
+        must(typeof T.objectionAimedElsewhere === "function", "trial.mjs has no objectionAimedElsewhere");
+        equal(stableJson([T.objectionAimedElsewhere({ preview: "Aiko", target: "Aiko" }), T.objectionAimedElsewhere({ preview: "Aiko", target: "Botan" }),
+            T.objectionAimedElsewhere({ preview: null, target: "Botan" }), T.objectionAimedElsewhere({ preview: "Aiko", target: null })]),
+        stableJson([null, "DRPG.Trial.objectionAimedElsewhere", null, null]),
+            "[the same name, another name, no preview, no target answered]");
+        ok(game.i18n.localize("DRPG.Trial.objectionAimedElsewhere").includes("{target}"), "the line names no {target}");
+    }],
+    ["R9136 - a node of the Class Trial console's schema says it opens the node on the Map and claims no fields to expand; on the Map a node keeps both (2.0 line T3 CTL-03..CTL-30; case-map.mjs `nodeButton`'s `opensMap`)", async () => {
+        /* 2.0 line T3 CTL-03..CTL-30, 27.11.2026. The console's node opens the Investigation's Map on that node since
+           1.2.122 (case-trial.mjs `liveSchema`'s `onPick`), and it drew `aria-expanded="false"` and no tooltip, as if a
+           press did nothing. A graph as R3651 builds it, drawn as the console draws it and as the Map does (an editor
+           each); nothing written. Red at 8692c24: no tooltip and `aria-expanded` on the console's node. */
+        const M = await import("./case-map.mjs");
+        const S = await import("./case-schema.mjs");
+        const { layoutCase } = await import("./case-layout.mjs");
+        const graph = S.graphOf({ chapter: 3, rows: { "d-a": { kind: "deduction", label: "R9136 who", inputs: ["S.T1"] } },
+            traces: [{ key: "S.T1", type: "prep", name: "R9136 knife", tiedToCrime: true }], slots: [] });
+        const layout = layoutCase(graph, { sort: "kind" });
+        const read = html => {
+            const d = document.createElement("div");
+            d.innerHTML = html;
+            const b = d.querySelector('button[data-drpg-node="d-a"]');
+            return b ? [b.getAttribute("data-tooltip") ?? null, b.hasAttribute("aria-expanded")] : null;
+        };
+        const inConsole = read(M.caseGraphHtml({ graph, layout, opensMap: true }));
+        const map = read(M.caseGraphHtml({ graph, layout, editors: new Map(), opensMap: true }));
+        const L = k => game.i18n.localize(k);
+        equal(stableJson({ console: inConsole ? [String(inConsole[0] ?? "").includes(L("DRPG.Tips.Case.nodeOpensMapTooltip")), inConsole[1]] : null,
+            map: map ? [String(map[0] ?? "").includes(L("DRPG.Tips.Case.nodeOnTheMapTooltip")), map[1]] : null }),
+        stableJson({ console: [true, false], map: [true, true] }),
+            "{console: [its tooltip says it opens the node on the Map, it claims aria-expanded]; map: [its tooltip, aria-expanded]}");
+    }],
+    ["R9137 - the body's card and the clock's explanation say what the Investigation is for and that the GM ends it by starting the Class Trial, and its start is told on a card (2.0 line T3 EXP-PL-11; lang `DRPG.Chapter.bodyCalledNext`, `DRPG.Explain.phase.investigation`, `DRPG.Explain.investigationStarted`; clock.mjs `reconcilePhase`, body.mjs `runDiscovery`)", async () => {
+        /* 2.0 line T3 EXP-PL-11, 27.11.2026. Read off both language files and the two functions' source; nothing written.
+           Red at d63b1d4: no `bodyCalledNext`, no card, and the explanation did not say how the Investigation ends. */
+        const U = foundry.utils;
+        const keys = ["DRPG.Chapter.bodyCalledNext", "DRPG.Explain.phase.investigation", "DRPG.Explain.investigationStarted"];
+        const says = {};
+        for (const lang of ["en", "pl"]) {
+            const all = U.expandObject(await (await fetch(`modules/${MODULE_ID}/lang/${lang}.json`)).json());
+            says[lang] = keys.map(key => { const text = U.getProperty(all, key); return typeof text === "string" && /Class Trial/.test(text) && /GM/.test(text); });
+        }
+        const src = async file => stripComments(await fetch(`/modules/${MODULE_ID}/scripts/${file}`).then(r => (r.ok ? lfText(r) : "")));
+        const clock = fnSource(await src("clock.mjs"), "reconcilePhase"), body = fnSource(await src("body.mjs"), "runDiscovery");
+        equal(stableJson({ ...says, card: /DRPG\.Explain\.investigationStarted/.test(clock) && /to === "investigation"/.test(clock),
+            bodyCard: /DRPG\.Chapter\.bodyCalledNext/.test(body) }),
+        stableJson({ en: [true, true, true], pl: [true, true, true], card: true, bodyCard: true }),
+            "{each language: [the body card's next line, the explanation, the start's card each name the GM and the Class Trial]; card: reconcilePhase posts the start's card into the Investigation; bodyCard: the body's card says the next line}");
+    }],
+    ["R9138 - a holder is told the parts of a GM's edit their copy takes, and the reading only when the copy reads it (2.0 line T3 EXP-PL-08; truth-bullets.mjs `copyChangedParts`)", async () => {
+        /* 2.0 line T3 EXP-PL-08, 27.11.2026. Pure on stand-in copies; nothing read or written. Red at 45682b1: no
+           `copyChangedParts`. */
+        const T = await import("./truth-bullets.mjs");
+        must(typeof T.copyChangedParts === "function", "truth-bullets.mjs has no copyChangedParts");
+        const copy = { name: "Knife", img: "a.png", playerText: "On the floor.", analyzedText: "", reads: false };
+        const read = { ...copy, analyzedText: "Old", reads: true };
+        equal(stableJson([T.copyChangedParts({ name: "Bloody knife" }, copy), T.copyChangedParts({ name: "Knife" }, copy),
+            T.copyChangedParts({ playerText: "Under the bed.", img: "b.png" }, copy), T.copyChangedParts({ analyzedText: "New" }, copy),
+            T.copyChangedParts({ analyzedText: "New" }, read), T.copyChangedParts({ analyzedText: "Old" }, read)]),
+        stableJson([["name"], [], ["words", "image"], [], ["reading"], []]),
+            "[a new name; the name it has; new words and picture; a reading to an unanalysed copy; to an analysed one; the reading it has]");
+    }],
+    ["R9139 - the verdict window's three ticks for a wrong verdict leave out what is unticked, and nothing when all stand (2.0 line T3 EXP-GM-12; verdict-skips.mjs `wrongSkipsOf`, `skipField`)", async () => {
+        /* 2.0 line T3 EXP-GM-12, 27.11.2026. The window's fieldset drawn into a form of the test's own and read back;
+           nothing written. Red at 7bd6a6d: no verdict-skips.mjs. */
+        let S = null;
+        try { S = await import("./verdict-skips.mjs"); } catch { S = null; }
+        must(S && typeof S.wrongSkipsOf === "function", "there is no verdict-skips.mjs: a wrong verdict's steps cannot be left out");
+        const form = document.createElement("form");
+        form.innerHTML = S.wrongStepsHtml();
+        const all = S.wrongSkipsOf(form);
+        for (const box of form.querySelectorAll('input[name="wrongStep"]')) if (box.value !== "offers") box.checked = false;
+        equal(stableJson([form.querySelectorAll('input[name="wrongStep"]').length, all, S.wrongSkipsOf(form), S.skipField(false, ["rule", "despair", "rule", "card"]),
+            S.skipField(true, ["rule"]), S.skipField(false, [])]),
+        stableJson([3, [], ["rule", "despair"], { skip: ["rule", "despair"] }, {}, {}]),
+            "[the ticks drawn; all left ticked; offers alone ticked; a wrong verdict's field (twice and a step not of the three dropped); a right verdict's; none left out]");
+    }],
+    ["R9140 - the new chapter's card says what starts over and what stays from the end's choices alone, the sweep's line only when it was ticked (2.0 line T3 EXP-PL-13; chapter.mjs `newChapterLines`)", async () => {
+        /* 2.0 line T3 EXP-PL-13, 27.11.2026. Pure on three sets of choices; nothing read or written. Red at cc1e9c8: no
+           `newChapterLines`. */
+        const C = await import("./chapter.mjs");
+        must(typeof C.newChapterLines === "function", "chapter.mjs has no newChapterLines");
+        const N = "DRPG.Chapter.newChapter.";
+        equal(stableJson([C.newChapterLines({ nextChapter: true, nextMorning: true, sweep: true, faint: true, keys: true }),
+            C.newChapterLines({ nextChapter: true, nextMorning: true }), C.newChapterLines({ nextChapter: true })]),
+        stableJson([{ fresh: [`${N}morning`, `${N}sweep`, `${N}faint`, `${N}keys`], kept: [`${N}items`, `${N}keptFaint`] },
+            { fresh: [`${N}morning`], kept: [`${N}items`, `${N}bullets`] }, { fresh: [`${N}nothing`], kept: [`${N}items`, `${N}bullets`] }]),
+            "[every clean-up ticked with the morning; the morning alone; nothing but the move]");
+        ok(C.CHAPTER_END_STEPS.at(-1)?.key === "players", "the players' card is not the chapter's end's last step");
+    }],
+    ["R9141 - the requests waiting on a GM are the thread cards the console's Waiting draws: a player's, not settled, with a ruling button, and Start the Class Trial lists each by its player (2.0 line T3 EXP-GM-03; messenger-gm.mjs `waitingCards`, `waitingEntry`)", async () => {
+        /* 2.0 line T3 EXP-GM-03, 27.11.2026. Stand-in messages of a player's thread; nothing read off the chat, nothing
+           written. Red at d7d982b: no `waitingCards`. Since the assembly with line T2c (28.11.2026) the reading is T2c's
+           agreed one (`waitingCards()` of `{ messageId, actorId, userId, kind, text }`, LINE-T2.md 4.2), read here one card
+           at a time through `waitingEntry`, the function `waitingCards` runs on each message; T3's own reading, with
+           its `{ messageId, player, who, text }`, went. trial-floor-ui.mjs `waitingFirst` names each card by `userId`. */
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "a player's thread");
+        const M = await import("./messenger-gm.mjs");
+        const { MESSENGER_FLAGS } = await import("./messenger.mjs");
+        must(typeof M.waitingCards === "function" && typeof M.waitingEntry === "function", "messenger-gm.mjs has no waitingCards or waitingEntry");
+        const player = game.users.find(u => !u.isGM);
+        const gm = game.users.find(u => u.isGM);
+        const card = (id, { settled = false, button = true, author = gm } = {}) => ({ id, author, timestamp: 1,
+            flags: { [MODULE_ID]: { [MESSENGER_FLAGS.thread]: player.id, ...(settled ? { [MESSENGER_FLAGS.settled]: true } : {}) } },
+            content: `<p>SUITE R9141 ${id} asks to climb</p>${button ? `<div class="drpg-call-actions"><button data-drpg-call="decline">No</button></div>` : ""}` });
+        const read = [card("live"), card("settled", { settled: true }), card("plain", { button: false })].map(m => M.waitingEntry(m)).filter(Boolean);
+        equal(stableJson(read.map(r => [r.messageId, r.userId === player.id, r.text.startsWith("SUITE R9141 live asks to climb")])), stableJson([["live", true, true]]),
+            "[the waiting cards: id, the thread's player, the request's first words] of a live card, a settled one and one with no button");
+        const floor = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/trial-floor-ui.mjs`).then(lfText));
+        const first = fnSource(floor, "waitingFirst") ?? "";
+        ok(/waitingCards\(\)\.map\(card => \(\{ who: game\.users\.get\(card\.userId\)\?\.name/.test(first) && /\[\.\.\.cards, \.\.\.waitingObserves\(\)\]/.test(first),
+            "trial-floor-ui.mjs waitingFirst lists every card of waitingCards() by its player, with the finds still described");
+    }],
+    ["R9142 - the ballots out that sit with a disconnected player are those issued, not returned, whose player is not connected now (2.0 line T3 TRIAL-06; vote-gone.mjs `goneBallots`)", async () => {
+        /* 2.0 line T3 TRIAL-06, 27.11.2026. Pure on stand-in users; nothing read or written. Red at 3385c89: no
+           vote-gone.mjs. */
+        let V = null;
+        try { V = await import("./vote-gone.mjs"); } catch { V = null; }
+        must(V && typeof V.goneBallots === "function", "there is no vote-gone.mjs with goneBallots");
+        const users = new Map([["AWAY", { id: "AWAY", active: false }], ["HERE", { id: "HERE", active: true }], ["CAST", { id: "CAST", active: false }]]);
+        equal(stableJson(V.goneBallots({ issued: ["AWAY", "HERE", "CAST", "NOBODY", "AWAY"], cast: ["CAST"], users })), stableJson(["AWAY"]),
+            "[issued, not returned, not connected: counted; connected: not; returned: not; no such user: not; twice: once]");
+    }],
+    ["R9143 - a change of phase into or out of the Class Trial is finished on this browser only when its writer is gone or is this browser after a reload, the phase still stands, and a step is left; a started budget is never handed out again (2.0 line T3 TRIAL-08; clock.mjs `phaseRowFinishesHere`, `phaseStepsLeft`)", async () => {
+        /* 2.0 line T3 TRIAL-08, 28.11.2026. Pure on stand-in rows and users; nothing read or written. Red at 5243413: clock.mjs
+           exports neither function. */
+        const C = await import("./clock.mjs");
+        must(typeof C.phaseRowFinishesHere === "function" && typeof C.phaseStepsLeft === "function", "clock.mjs exports no phaseRowFinishesHere / phaseStepsLeft");
+        const into = { from: "investigation", to: "classTrial", by: "AWAY", done: ["budget", "reset"], failed: [], started: ["budget", "reset"] };
+        const active = id => id === "HERE" || id === "ME";
+        const at = (row, phase = "classTrial", me = "ME") => C.phaseRowFinishesHere(row, { phase, me, active });
+        equal(stableJson({
+            gone: at(into), otherHere: at({ ...into, by: "HERE" }), meAfterReload: at({ ...into, by: "ME" }), phaseMoved: at(into, "dailyLife"),
+            allDone: at({ ...into, done: C.PHASE_STEPS.entry }), none: at(null)
+        }), stableJson({ gone: true, otherHere: false, meAfterReload: true, phaseMoved: false, allDone: false, none: false }),
+            "{writer gone: yes; another GM here wrote it: no; this browser wrote it before its reload: yes; the phase moved on: no; nothing left: no; no row: no}");
+        equal(stableJson({
+            entry: C.phaseStepsLeft(into),
+            budgetCut: C.phaseStepsLeft({ ...into, done: [], started: ["budget"] }),
+            exit: C.phaseStepsLeft({ from: "classTrial", to: "dailyLife", done: ["floor"], failed: ["vote"], started: ["floor", "vote"] })
+        }), stableJson({
+            entry: C.PHASE_STEPS.entry.filter(k => !["budget", "reset"].includes(k)),
+            budgetCut: C.PHASE_STEPS.entry.filter(k => k !== "budget"),
+            exit: C.PHASE_STEPS.exit.filter(k => !["floor", "vote"].includes(k))
+        }), "{entry: what is not done; a budget started and not done: not again; exit: neither the done nor the failed}");
+    }],
+    ["R9144 - Give a Truth Bullet offers Picked students: a tick per living student, the one the window opened for ticked alone, and the picked are given through giveToMany (2.0 line T3 EXP-GM-11; gm-items.mjs `pickedRecipientRows`, `giveTruthBulletDialog`)", async () => {
+        /* 2.0 line T3 EXP-GM-11, 28.11.2026. The rows from their builder on stand-in students, and the window's road read in
+           its source; nothing opened or written. Red at 383c779: no pickedRecipientRows. */
+        const G = await import("./gm-items.mjs");
+        must(typeof G.pickedRecipientRows === "function" && typeof G.giveToMany === "function", "gm-items.mjs has no pickedRecipientRows / giveToMany");
+        const root = document.createElement("div");
+        root.innerHTML = G.pickedRecipientRows([{ id: "A0000000000000AA", name: "SUITE pick <A>" }, { id: "B0000000000000BB", name: "SUITE pick B" }], "B0000000000000BB");
+        const boxes = [...root.querySelectorAll('input[type="checkbox"][name="pick"]')];
+        const dialog = fnSource(stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-items.mjs`).then(r => lfText(r))), "giveTruthBulletDialog");
+        equal(stableJson({ boxes: boxes.map(b => [b.value, b.checked]), names: root.textContent.replace(/\s+/g, " ").trim(),
+            road: /RECIPIENT_PICKED[^]*giveToMany\(/.test(dialog) }),
+            stableJson({ boxes: [["A0000000000000AA", false], ["B0000000000000BB", true]], names: "SUITE pick <A> SUITE pick B", road: true }),
+            "{a tick per student, the opened-for one ticked; the names as text; the window gives the picked through giveToMany}");
+    }],
+    ["R9145 - a Truth Bullet's sentence about other copies comes from its copy's origin alone: a key per origin, names only where the holder knows them, none for a copy made before 1.2.130 (2.0 line T3 EXP-PL-17; truth-bullets.mjs `copyOriginLines`)", async () => {
+        /* 2.0 line T3 EXP-PL-17, 28.11.2026. Pure on stand-in flags; nothing read or written. Red at 383c779: no copyOriginLines. */
+        const TB = await import("./truth-bullets.mjs");
+        must(typeof TB.copyOriginLines === "function", "truth-bullets.mjs has no copyOriginLines");
+        const lines = flag => (TB.copyOriginLines(flag) ?? null);
+        equal(stableJson({
+            found: lines({ kind: "found" }), shared: lines({ kind: "shared", name: "Aiko" }), given: lines({ kind: "given" }),
+            many: lines({ kind: "givenMany", name: "Aiko" }), autopsy: lines({ kind: "autopsy", name: "Aiko" }),
+            gave: lines({ kind: "found", gaveTo: ["Botan", "Chie"] }), none: lines(null), unknown: lines({ kind: "elsewhere" })
+        }), stableJson({
+            found: [{ key: "DRPG.TruthBullet.copyOrigin.found", data: {} }],
+            shared: [{ key: "DRPG.TruthBullet.copyOrigin.shared", data: { name: "Aiko" } }],
+            given: [{ key: "DRPG.TruthBullet.copyOrigin.given", data: {} }],
+            many: [{ key: "DRPG.TruthBullet.copyOrigin.givenMany", data: {} }],
+            autopsy: [{ key: "DRPG.TruthBullet.copyOrigin.autopsy", data: {} }],
+            gave: [{ key: "DRPG.TruthBullet.copyOrigin.found", data: {} }, { key: "DRPG.TruthBullet.copyOrigin.gave", data: { names: ["Botan", "Chie"] } }],
+            none: null, unknown: null
+        }), "{each origin its key; givenMany and autopsy name nobody; a copy handed on names its receivers; no flag or an unknown one: no sentence}");
+        must(["found", "shared", "given", "givenMany", "autopsy", "gave", "label"].every(k => game.i18n.has(`DRPG.TruthBullet.copyOrigin.${k}`)),
+            "a copyOrigin key has no words");
+    }],
+    ["R9146 - the Investigation window's list of Remnants erased at a clean-up: none, no section; a row per trace, its words as text (2.0 line T3 EXP-GM-10; investigation.mjs `erasedRemnantsHtml`)", async () => {
+        /* 2.0 line T3 EXP-GM-10, 28.11.2026. Pure on stand-in rows; nothing read or written. Red at 42c490f: no erasedRemnantsHtml. */
+        const I = await import("./investigation.mjs");
+        must(typeof I.erasedRemnantsHtml === "function", "investigation.mjs has no erasedRemnantsHtml");
+        const root = document.createElement("div");
+        const rows = { T1: { name: "SUITE <erased> one", room: "Library", chapter: 1, day: 2, timeOfDay: "night", byName: "Chie", at: 2 },
+            T2: { name: "SUITE erased two", room: null, chapter: 1, day: 1, timeOfDay: "morning", byName: "", at: 1 } };
+        root.innerHTML = I.erasedRemnantsHtml(rows);
+        const items = [...root.querySelectorAll("[data-drpg-erased] li")];
+        equal(stableJson({ empty: I.erasedRemnantsHtml({}), items: items.length, first: items[0]?.textContent.includes("SUITE <erased> one") ?? false,
+            order: items.map(li => li.dataset.drpgErasedId), raw: root.innerHTML.includes("<erased>") }),
+            stableJson({ empty: "", items: 2, first: true, order: ["T1", "T2"], raw: false }),
+            "{no row: no section; two rows: two items, the newest first; the name as text, never markup}");
+    }],
+    ["R9147 - a chapter's end the primary's reload cut is marked halted when the role reaches this GM, not only when its stores open (2.0 line T3 TRIAL-01 with line T2's PRIM-03; chapter.mjs `haltedOnPrimaryChange`, `registerHaltedEnd`)", async () => {
+        /* 2.0 line T3 TRIAL-01, 28.11.2026, after the assembly (2e64a3e). Since PRIM-03 the primary is a GM whose world has
+           loaded, so a GM's stores can open before the role comes back to it; the mark must follow the role. Pure on its
+           readings, and the hook read off the source. Red at 2e64a3e: no haltedOnPrimaryChange. */
+        const C = await import("./chapter.mjs");
+        must(typeof C.haltedOnPrimaryChange === "function", "chapter.mjs has no haltedOnPrimaryChange");
+        const me = "ME00000000000000";
+        const reg = fnSource(stripComments(await fetch(`/modules/${MODULE_ID}/scripts/chapter.mjs`).then(r => lfText(r))), "registerHaltedEnd");
+        equal(stableJson({ toMe: C.haltedOnPrimaryChange({ from: "OTHER00000000000", to: me }, me), first: C.haltedOnPrimaryChange({ from: null, to: me }, me),
+            away: C.haltedOnPrimaryChange({ from: me, to: "OTHER00000000000" }, me), none: C.haltedOnPrimaryChange(null, me),
+            hooked: /Hooks\.on\(\s*"drpgPrimaryChanged"/.test(reg) }),
+            stableJson({ toMe: true, first: true, away: false, none: false, hooked: true }),
+            "{the role reaches this GM: mark; its first reading as the primary: mark; the role leaves it: no; no change: no; registerHaltedEnd hears drpgPrimaryChanged}");
+    }],
+    ["R9148 - a GM who takes over the primary role during a Class Trial tells the table that who has spoken is heard from now on, once a change (2.0 line T3 TRIAL-10 with line T2's PRIM-03; trial.mjs `speakersFreshOnChange`)", async () => {
+        /* 2.0 line T3 TRIAL-10, 28.11.2026, after the assembly (2e64a3e): line T2's drpgPrimaryChanged. Pure on its readings.
+           Red at 2e64a3e: no speakersFreshOnChange. */
+        const T = await import("./trial.mjs");
+        must(typeof T.speakersFreshOnChange === "function", "trial.mjs has no speakersFreshOnChange");
+        const me = "ME00000000000000", other = "OTHER00000000000";
+        const at = (change, phase = "classTrial") => T.speakersFreshOnChange(change, { me, phase });
+        equal(stableJson({ takeover: at({ from: other, to: me }), load: at({ from: null, to: me }), away: at({ from: me, to: other }),
+            outside: at({ from: other, to: me }, "investigation"), none: at(null) }),
+            stableJson({ takeover: true, load: false, away: false, outside: false, none: false }),
+            "{the role taken over in a trial: tell; this browser's own first reading: no; the role gone elsewhere: no; outside a trial: no; no change: no}");
+    }],
+    // T5 motives-trialprice (2.0 line T5, E135, 27.11.2026): D2-22, INV-08, TRIAL-09 and the motives (D2-23, D2-24).
+    ["R9320 - D2-22: in a Class Trial an Objection, an Analyze and a Palm pay an action, then Sanity, then Hope - the last Sanity mark (a Breakdown) before any Hope, Hope only with the Sanity track full, nothing left refused; outside the trial Analyze and Palm are one step", async () => {
+        /*
+         * 2.0 line T5, D2-22 (the owner, 27.11.2026): "Objection, Palm i Analyze w Class Trial placa w kolejnosci: akcja,
+         * potem Sanity, na koncu Hope (bylo: akcja, Hope, Sanity). Tamper bez zmian." Read off price.mjs `quotePrice` on
+         * stand-ins (no document: tier 1 writes nothing), with the clock answered as the Class Trial and then as Daily
+         * Life (game.settings.get stood in for the clock alone, put back in a finally, R1155's way). Sanity is a reverse
+         * track: 5/6 marked is the last mark, a Breakdown, still payable (`lastSanity`); 6/6 is full, and only then Hope.
+         * Red at 4ac0149 (1.2.129): the student with no action, Hope and room for Sanity was quoted `hope`.
+         */
+        const P = await import("./price.mjs"), U = await import("./utils.mjs");
+        const stand = (actions, hope, marks) => ({
+            id: `R9320-${actions}-${hope}-${marks}`, name: "R9320", type: "character", items: [], getFlag: () => undefined,
+            system: { resources: { actions: { value: actions, max: 3 }, hope: { value: hope, max: 6 }, stress: { value: marks, max: 6 }, hitPoints: { value: 0, max: 6 } } }
+        });
+        const settings = game.settings, ownGet = Object.hasOwn(settings, "get"), realGet = settings.get;
+        let phase = "classTrial";
+        const read = {};
+        try {
+            settings.get = function (ns, key, ...rest) {
+                if (ns === MODULE_ID && key === SETTINGS.clock) return { ...(realGet.call(this, ns, key, ...rest) ?? {}), phase };
+                return realGet.call(this, ns, key, ...rest);
+            };
+            for (const key of ["objection", "analyze", "palm"]) {
+                phase = "classTrial";
+                const row = [stand(2, 3, 0), stand(0, 3, 2), stand(0, 3, 5), stand(0, 3, 6), stand(0, 0, 6)].map(actor => {
+                    const q = P.quotePrice(actor, key);
+                    return [q.pay, q.lastSanity, q.blockedKind];
+                });
+                const full = P.quotePrice(stand(0, 3, 6), key);
+                row.push(P.priceLine(stand(0, 3, 6), full).startsWith(U.plural("DRPG.Price.will.hopeAfterSanity", { n: 1 })));
+                phase = "dailyLife";
+                const outside = P.quotePrice(stand(0, 3, 0), key);
+                row.push([outside.pay, outside.blockedKind]);
+                read[key] = row;
+            }
+            phase = "classTrial";
+            read.tamper = [stand(0, 3, 2), stand(0, 3, 6)].map(actor => P.quotePrice(actor, "tamper").pay);
+        } finally {
+            if (ownGet) settings.get = realGet; else delete settings.get;
+        }
+        const inTrial = [["action", false, null], ["stress", false, null], ["stress", true, null], ["hope", false, null], [null, false, "nothingLeft"], true];
+        equal(stableJson(read), stableJson({
+            objection: [...inTrial, ["stress", null]],
+            analyze: [...inTrial, [null, "nothingLeft"]],
+            palm: [...inTrial, [null, "nothingLeft"]],
+            tamper: ["stress", null]
+        }), "{each key: [quote in the trial at (actions, Hope, marked of 6) = (2,3,0), (0,3,2), (0,3,5), (0,3,6), (0,0,6) as "
+            + "[pay, lastSanity, blockedKind]; the full track's priceLine opens with will.hopeAfterSanity; out of the trial at (0,3,0) "
+            + "[pay, blockedKind] - the Objection has no gate]; tamper in the trial at (0,3,2) and (0,3,6)}");
+    }],
+
+    ["R9321 - D2-22: the Sanity step of the three trial chains names no Hope, the Hope step names the Sanity, and running out names action, Sanity, Hope in that order, in English and in Polish", async () => {
+        /*
+         * 2.0 line T5, D2-22. price.mjs `priceLine` said "No actions and no Hope left, so this costs 1 Sanity"
+         * (`will.stressAfterHope`) whenever the chain held a Hope step, which after D2-22 is a step the Sanity step comes
+         * BEFORE. Each language is read with its file's DRPG block put in place and the page's language stood in
+         * (settings.mjs `setPageLanguage`), both put back in a finally (R1155's way). Plain quotes, nothing written.
+         * Red at 4ac0149: the Sanity line named Hope, and the refusals said "no Hope, and no Sanity".
+         */
+        const S = await import("./settings.mjs"), P = await import("./price.mjs");
+        must(typeof S.setPageLanguage === "function", "settings.mjs has no setPageLanguage - the page's language cannot be stood in");
+        const files = {};
+        for (const code of ["en", "pl"]) {
+            const res = await fetch(`/modules/${MODULE_ID}/lang/${code}.json`, { cache: "no-cache" });
+            must(res.ok, `${code}.json: HTTP ${res.status}`);
+            files[code] = await res.json();
+        }
+        const own = game.i18n.translations, was = S.setPageLanguage("en");
+        const read = {};
+        try {
+            for (const code of ["en", "pl"]) {
+                game.i18n.translations = { ...own, DRPG: files[code].DRPG };
+                S.setPageLanguage(code);
+                const r = read[code] = {};
+                const sanity = word => new RegExp(word).test.bind(new RegExp(word));
+                const hope = sanity("Hope"), mark = sanity("Sanity");
+                r.stress = ["objection", "analyze", "palm"].map(key => {
+                    const line = P.priceLine(null, { key, pay: "stress", amount: 1, lastSanity: false, skipped: [] });
+                    return [hope(line), mark(line)];
+                });
+                r.hope = ["objection", "analyze", "palm"].map(key => mark(P.priceLine(null, { key, pay: "hope", amount: 1, held: 2 })));
+                r.order = ["objection", "analyze", "palm"].map(key => {
+                    const text = game.i18n.localize(`DRPG.Price.nothingLeft.${key}`);
+                    return text.indexOf("Sanity") > -1 && text.indexOf("Hope") > text.indexOf("Sanity");
+                });
+                r.gone = game.i18n.has("DRPG.Price.will.stressAfterHope.other");
+            }
+        } finally {
+            game.i18n.translations = own;
+            S.setPageLanguage(was);
+        }
+        const each = { stress: [[false, true], [false, true], [false, true]], hope: [true, true, true], order: [true, true, true], gone: false };
+        equal(stableJson(read), stableJson({ en: each, pl: each }),
+            "{en, pl: stress - the Sanity step's line of objection, analyze, palm as [names Hope, names Sanity]; hope - the Hope step's line names the Sanity; "
+            + "order - nothingLeft.<key> names Sanity before Hope; gone - will.stressAfterHope still in the file}");
+    }],
+
+    ["R9322 - D2-22: a refund of a receipt that paid with Sanity lifts the mark and touches no Hope (price.mjs `refundPrice`, unchanged by the new order)", async () => {
+        /*
+         * 2.0 line T5, D2-22 (4): the order is the payer's; a refund gives back exactly what the receipt says paid, so a
+         * Sanity step comes back as a mark lifted. On a stand-in whose `update` records what it was asked (no document:
+         * tier 1 writes nothing; sheet-audit.mjs `noteOwnDropped` passes over anything that is not an Actor), `quiet` so no
+         * whisper is posted. Green at 4ac0149 too: the refund road is not what D2-22 changes, and this holds it so.
+         */
+        const P = await import("./price.mjs");
+        const asked = [];
+        const stand = {
+            id: "R9322", name: "R9322", type: "character", items: [], getFlag: () => undefined,
+            system: { resources: { actions: { value: 0, max: 3 }, hope: { value: 2, max: 6 }, stress: { value: 4, max: 6 } } },
+            update: async changes => { asked.push(changes); return stand; }
+        };
+        const landed = await P.refundPrice(stand, { key: "objection", pay: "stress", amount: 1, grant: false }, { quiet: true });
+        equal(stableJson({ landed, asked }), stableJson({ landed: true, asked: [{ "system.resources.stress.value": 3 }] }),
+            "{landed: refundPrice's answer; asked: each update's changes}");
+    }],
+    ["R9327 - INV-08: an Analyze's price comes back for every answer that is a refusal before anything was scored - the GMs' codes (cannotNow, refused, answerKeyMissing, keysNotOpen) and the guards' (notYours, rollUnknown), a GM's own client's refusal or empty answer, no GM to ask - and not for failed, noAnswer or a resolution", async () => {
+        /*
+         * 2.0 line T5, INV-08 (F1-investigation; TRIAGE-3 paket 3, accepted by D2-07: "Zwrot ceny takze przy odmowach
+         * cannotNow i 'nothing was carried out' sprzed liczenia"). action-analyze.mjs `refusedBeforeScoring`, the one
+         * decision `analyseBullet` asks, over the bridge's answers as bridge-guards.mjs `createWaiter` settles them:
+         * `{ ok: false, refused: true, reason }` refused by the GM's client, `{ ok: false, reason }` decided on this side,
+         * `{ ok: true, value }` answered - on a GM's own client the resolver's own value, a refusal `{ refused }` or null
+         * where it found no bullet (analyze.mjs `resolveAnalyze`'s two nulls stand before any read of the bullet). Pure.
+         * Red at 4ac0149 (1.2.129): action-analyze.mjs has no `refusedBeforeScoring` - the honest red of a part not yet
+         * there; the decision was two codes in a set, inline. Corrected 27.11.2026 (CI red on f7232e0: 61-gmstore-case M4,
+         * 40-flow): a player's scored Analyze answers `{ ok: true, value: null }` over the wire (bridge-runs-acts.mjs
+         * `handleAnalyzeResolve` gives no reply on a resolution), and this test's success was a value no wire answers, so
+         * it passed a rule that refunded every scored Analyze. Each case is read on both roads now (`local`): a GM's own null is
+         * no bullet (given back), the wire's null a scored Analyze (kept). Red on f7232e0's rule: the wire's null read true.
+         */
+        const A = await import("./action-analyze.mjs");
+        must(typeof A.refusedBeforeScoring === "function", "action-analyze.mjs has no refusedBeforeScoring - INV-08's decision is not one function");
+        const refused = reason => ({ ok: false, refused: true, reason });
+        const cases = [
+            refused("cannotNow"), refused("refused"), refused("answerKeyMissing"), refused("keysNotOpen"), refused("notYours"), refused("rollUnknown"),
+            refused("spectator"), { ok: true, value: { refused: "that bullet cannot be analysed now" } }, { ok: true, value: null }, { ok: false, reason: "noGm" },
+            refused("failed"), { ok: false, reason: "failed" }, { ok: false, reason: "noAnswer" }, { ok: true, value: { success: true, locked: false } },
+            { ok: true, value: { success: false, locked: true } }, null, { ok: true, value: undefined }
+        ];
+        // Each case on both roads: a GM's own client (`local`) and a player's, over the wire.
+        equal(stableJson(cases.map(res => [A.refusedBeforeScoring(res, { local: true }), A.refusedBeforeScoring(res)])),
+            stableJson([[true, true], [true, true], [true, true], [true, true], [true, true], [true, true], [true, true], [true, true], [true, false], [true, true],
+                [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [true, false]]),
+            "[refused: cannotNow, refused, answerKeyMissing, keysNotOpen, notYours, rollUnknown, spectator; a GM's own refusal; null - a GM's own no bullet, a player's "
+            + "scored Analyze; noGm; refused failed; failed; noAnswer; a resolution; a failure that locked the bullet; no answer at all; a done with no value] x [local, over the wire]");
+    }],
+
+    ["R9328 - INV-08: every refusal of analyze.mjs `resolveAnalyze`, and its answer of nothing, stands before its first write - so a refused Analyze has scored nothing and its price may come back", async () => {
+        /*
+         * 2.0 line T5, INV-08. `refusedBeforeScoring` gives an Analyze's price back on any refusal on the ground that
+         * every one comes before anything is written: the bridge's guards before the run, and in the resolver each
+         * `return { refused` and each `return null` ahead of its first `setSecret(` and `.update(`. This holds that ground
+         * so the refund cannot start paying for a reading that was made. Read off the source, comments and strings
+         * blanked. Green at 4ac0149 as well: it measures the assumption, which held on 1.2.129.
+         */
+        const src = stripComments((await moduleSources()).get("analyze.mjs") ?? "");
+        const body = fnSource(src, "resolveAnalyze") ?? "";
+        must(body.length > 200, "analyze.mjs `resolveAnalyze` was not found - this would measure nothing");
+        const at = re => { const all = []; let m; const g = new RegExp(re.source, "g"); while ((m = g.exec(body))) all.push(m.index); return all; };
+        const refusals = at(/return \{ refused/), nulls = at(/return null\b/);
+        const firstWrite = Math.min(...[...at(/setSecret\(/), ...at(/\.update\(/)]);
+        equal(stableJson({ refusals: refusals.length, nulls: nulls.length, before: [...refusals, ...nulls].every(i => i < firstWrite), writes: Number.isFinite(firstWrite) }),
+            stableJson({ refusals: 4, nulls: 2, before: true, writes: true }),
+            "{refusals: the resolver's `return { refused` count; nulls: its `return null`; before: all of them ahead of the first setSecret( or .update(; writes: a write was found}");
+    }],
+    ["R9329 - TRIAL-09: a lapse gives the price back only for a pending Objection that began before the primary GM last began to listen (trial.mjs `lapseRefundDue`) - not a withdrawal, not an Overrule, not the minute after its Truth Bullet, not a rebuttal, not one raised while it listened", async () => {
+        /*
+         * 2.0 line T5, TRIAL-09 (F1-trial; TRIAGE-3 paket 3, D2-07: "Zwrot ceny, gdy Objection wygasa przez brak GM-a (noGm,
+         * noAnswer)"). The primary GM's browser cannot see a player's `trial.evidence` that never reached it; what it can
+         * see is when it itself began to listen - its `ready`, its socket coming back, the moment it became the primary -
+         * and an Objection whose pick began before that was picked while nobody heard it (`listeningSince`, a claim of
+         * no packet). Pure over floors handed in. Red at 4ac0149 (1.2.129): trial.mjs has no `lapseRefundDue`, the honest
+         * red of a part not yet there.
+         */
+        const T = await import("./trial.mjs");
+        must(typeof T.lapseRefundDue === "function", "trial.mjs has no lapseRefundDue - TRIAL-09's rule is not one function");
+        const since = 10000;
+        const floor = patch => ({ mode: "objection", pending: true, messageId: "R9329card0000000", holderId: "R9329objector000", startedAt: 9000, ...patch });
+        const cases = [
+            floor({}), floor({ startedAt: 11000 }), floor({ pending: false }), floor({ mode: "rebuttal" }), floor({ mode: "debate", pending: undefined }),
+            floor({ messageId: null }), floor({ startedAt: 0 }), null
+        ];
+        equal(stableJson(cases.map(f => T.lapseRefundDue(f, { listeningSince: since }))), stableJson([true, false, false, false, false, false, false, false]),
+            "[a pending Objection begun before the GM listened; begun after it; its minute after the bullet; a rebuttal; the debate a withdrawal or an Overrule "
+            + "leaves; no card; no start; no floor]");
+    }],
+
+    ["R9330 - TRIAL-09: the lapse gives back before the card's withdrawal drops the receipt, and the withdrawal and the Overrule still give nothing back (trial-floor.mjs `advanceFrom`, `withdrawObjection`, `overruleInStep`)", async () => {
+        /*
+         * 2.0 line T5, TRIAL-09 (2). `withdrawObjectionCard` takes the receipt out of the record (`dropReceipt`), so the
+         * refund reads it first: in `advanceFrom` the call of `refundLapsedObjection` stands before `commitFloor`, whose
+         * `withdrawReplaced` withdraws the card. The roads D4 keeps the price on are left as they were - no `refundPrice`
+         * and no refund of a lapse in `withdrawObjection`, its step (`withdrawObjectionInStep`), or `overruleInStep` (R1028 holds the Overrule's too).
+         * Read off the source, comments blanked. Red at 4ac0149 (1.2.129): `advanceFrom` asked no refund.
+         */
+        const src = stripComments((await moduleSources()).get("trial-floor.mjs") ?? "");
+        const advance = fnSource(src, "advanceFrom") ?? "";
+        must(advance.length > 100, "trial-floor.mjs `advanceFrom` was not found - this would measure nothing");
+        // The last `commitFloor(`: the Closing's draw, above the lapse's branch, commits a floor of its own first.
+        const refundAt = advance.indexOf("refundLapsedObjection("), commitAt = advance.lastIndexOf("commitFloor(");
+        const quiet = ["withdrawObjection", "withdrawObjectionInStep", "overruleInStep"].map(name => {
+            const body = fnSource(src, name) ?? "";
+            return [body.length > 0, /refundPrice\(|refundLapsedObjection\(/.test(body)];
+        });
+        equal(stableJson({ refund: refundAt > -1, before: refundAt > -1 && refundAt < commitAt, gated: /lapseRefundDue\(/.test(advance), quiet }),
+            stableJson({ refund: true, before: true, gated: true, quiet: [[true, false], [true, false], [true, false]] }),
+            "{refund: advanceFrom asks refundLapsedObjection; before: ahead of its last commitFloor; gated: by lapseRefundDue; quiet: [withdrawObjection, withdrawObjectionInStep, overruleInStep] x [found, gives anything back]}");
+    }],
+
+    ["R9331 - TRIAL-09: a lapsed Objection's price comes back once - the receipt marked refunded gives nothing a second time, nor one with nothing paid or none at all (trial.mjs `lapseRefundOf`)", async () => {
+        /*
+         * 2.0 line T5, TRIAL-09 (1). The refund marks the receipt `refunded: true` in the record in the same step that reads
+         * it, so a second GM's tick or a GM's Now on the same floor finds nothing to give. Pure over a record handed in.
+         * Red at 4ac0149 (1.2.129): no `lapseRefundOf`, the honest red of a part not yet there.
+         */
+        const T = await import("./trial.mjs");
+        must(typeof T.lapseRefundOf === "function", "trial.mjs has no lapseRefundOf - the one-refund rule is not one function");
+        const paid = { key: "objection", pay: "stress", amount: 1, grant: false };
+        const record = { objections: {
+            a: { objectorId: "x", paid }, b: { objectorId: "x", paid, refunded: true }, c: { objectorId: "x", paid: null },
+            d: { objectorId: "x", paid: { key: "objection", pay: null, amount: 0 } }
+        } };
+        equal(stableJson(["a", "b", "c", "d", "e"].map(id => T.lapseRefundOf(record, id)?.paid?.pay ?? null).concat([T.lapseRefundOf(null, "a")])),
+            stableJson(["stress", null, null, null, null, null]),
+            "[a receipt paid with Sanity; the same marked refunded; nothing paid; a receipt with no step; no receipt; no record]");
+    }],
+
+    ["R9333 - motives M1: a student's motives live in the GMs' store and its owner's copy alone - both client settings, neither in world data - and the Monokuma Motive's public record is the one world setting, synced as a rule", async () => {
+        /*
+         * 2.0 line T5, D2-23 (#2: "Cele prywatne: widza je tylko GM-owie i wlasciciel postaci"; trust-model.md D2). Read
+         * off Foundry's registrations: `gmMotives` (the store `motives`) and `mineMotives` (the copy) are client settings,
+         * so Foundry sends them to no other browser, and gm-stores.mjs names them so; `monokumaMotive` is the world
+         * setting every browser reads, its words absent while it is hidden (R190 holds that rule's fixtures), synced as
+         * a rule (sync.mjs). Red at 7954f47 (1.2.129): none of the three is registered.
+         */
+        // The store's and the copy's keys read off the engine's rows (`spec.key`): R171 holds their names to the engine.
+        const reg = key => game.settings.settings.get(`${MODULE_ID}.${key}`) ?? null;
+        const S = await import("./gm-stores.mjs");
+        const sync = await import("./sync.mjs");
+        const storeKey = S.motiveStore?.spec?.key ?? null, copyKey = S.motiveCopy?.spec?.key ?? null;
+        must(storeKey && copyKey && SETTINGS.monokumaMotive, "gm-stores.mjs has no motives' store or copy - M1 is not there");
+        equal(stableJson([reg(storeKey)?.scope, reg(copyKey)?.scope, reg(SETTINGS.monokumaMotive)?.scope, storeKey !== copyKey,
+            sync.isSyncedSetting(SETTINGS.monokumaMotive), sync.isSyncedSetting(storeKey), sync.isSyncedSetting(copyKey)]),
+            stableJson(["client", "client", "world", true, true, false, false]),
+            "[the store's key's scope, the copy's, monokumaMotive's, two keys, monokumaMotive synced, the store's key synced, the copy's]");
+    }],
+
+    ["R9334 - motives M1: the rows one player is sent are their own characters' alone, each cleaned to its motives, state, report and reason - never another student's row, not the Monokuma Motive's hidden words, not who wrote it", async () => {
+        /*
+         * 2.0 line T5, D2-23 #2 (the private copy). motives.mjs `copyRowsFor` over a store's rows as the GMs hold them:
+         * A owned by the player, B not - B's Relationship Motive names A, which must not reach A's player - and the
+         * store's two Monokuma rows (`monokuma`, with a hidden one's words; `monokumaLog`). Pure. Red at 7954f47
+         * (1.2.129): motives.mjs is not there.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.copyRowsFor === "function", "motives.mjs has no copyRowsFor - the owner's copy is not one function");
+        const rows = {
+            R9334ACTORAAAAAA: { actorId: "R9334ACTORAAAAAA", chapter: 2, epoch: 7, personal: { text: "A's own", status: "reported", report: "did it", reason: "", at: 5, by: "R9334GMUSER00001" },
+                relationship: { text: "A with B", status: "open", withActorId: "R9334ACTORBBBBBB", by: "R9334GMUSER00001" } },
+            R9334ACTORBBBBBB: { actorId: "R9334ACTORBBBBBB", chapter: 2, epoch: 7, relationship: { text: "B about A - secret", status: "open", withActorId: "R9334ACTORAAAAAA" } },
+            monokuma: { id: "R9334MOTIVE00001", text: "hidden words", penalty: "hidden penalty" },
+            monokumaLog: { entries: [{ id: "x", outcome: "done" }] }
+        };
+        const sent = M.copyRowsFor(rows, ["R9334ACTORAAAAAA", "monokuma", "monokumaLog"]);
+        equal(stableJson(sent), stableJson({ R9334ACTORAAAAAA: { chapter: 2, epoch: 7,
+            personal: { text: "A's own", status: "reported", report: "did it", reason: "", at: 5 },
+            relationship: { text: "A with B", status: "open", report: "", reason: "", at: 0, withActorId: "R9334ACTORBBBBBB" } } }),
+            "what A's player is sent of the four rows");
+        ok(!JSON.stringify(sent).includes("secret") && !JSON.stringify(sent).includes("hidden"), "a word of another row or of the hidden Monokuma Motive reached the copy");
+        equal(stableJson(M.copyRowsFor(rows, [])), "{}", "a player with no character is sent a row");
+    }],
+
+    ["R9335 - motives M1, M2: a hidden Monokuma Motive's public record holds no words or penalty and reads as unknown; and a student's row of another chapter or of the season a reset ended is nobody's now", async () => {
+        /*
+         * 2.0 line T5, D2-23 (#2 and #4: per chapter) and D2-24 #2 (a hidden one: "Monokuma Motive: nieznany"). rules.mjs
+         * `setMotive` read for the record it writes when hidden (text and penalty empty, the words kept for the GMs first,
+         * motives.mjs `keepHiddenMonokumaWords`), events.mjs `motiveCard` on such a record, and motives.mjs `currentRow`
+         * against the clock handed in and this season's epoch (settings.mjs `seasonEpoch`). Red at 7954f47 (1.2.129): no
+         * hidden Monokuma Motive and no motives.mjs.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.currentRow === "function", "motives.mjs has no currentRow");
+        const rules = stripComments((await moduleSources()).get("rules.mjs") ?? "");
+        const set = fnSource(rules, "setMotive");
+        const E = await import("./events.mjs");
+        const hiddenCard = E.motiveCard({ hide: false, key: null }, { id: "R9335MOTIVE00001", hidden: true, text: "", penalty: "" });
+        equal(stableJson([/text: hidden \? "" : trimmed,/.test(set), /penalty: hidden \? "" : penalty,/.test(set),
+            set.indexOf("keepHiddenMonokumaWords(") >= 0 && set.indexOf("keepHiddenMonokumaWords(") < set.indexOf("SETTINGS.monokumaMotive, record"),
+            hiddenCard?.sub === game.i18n.localize("DRPG.Motive.unknown")]), stableJson([true, true, true, true]),
+            "[a hidden one's text written empty, its penalty empty, its words kept for the GMs before the record is written, its card unknown]");
+        const { seasonEpoch } = await import("./settings.mjs");
+        const epoch = seasonEpoch();
+        const row = patch => ({ chapter: 3, epoch, personal: { text: "x" }, ...patch });
+        const clock = { chapter: 3 };
+        equal(stableJson([row({}), row({ chapter: 2 }), row({ epoch: epoch + 1 }), null, "text"].map(r => Boolean(M.currentRow(r, clock)))),
+            stableJson([true, false, false, false, false]),
+            "[this chapter and season, the chapter before, another season's epoch, no row, not an object]");
+    }],
+
+    ["R9336 - motives M2: the Monokuma Motive's deadline is optional - an empty or zero field is none, a number is clamped to MOTIVE's bounds - and only one with a deadline counts down", async () => {
+        /*
+         * 2.0 line T5, D2-23 #5 (the owner: termin opcjonalny). rules.mjs `deadlineOf` on what the window hands it, and
+         * `tickMotive` / `untickMotive` read for their guard on `deadline` (a record with none answers null and writes
+         * nothing). Red at 7954f47 (1.2.129): no `deadlineOf`; every motive had a deadline.
+         */
+        const R = await import("./rules.mjs");
+        must(typeof R.deadlineOf === "function", "rules.mjs has no deadlineOf - the deadline is not optional");
+        const { MOTIVE } = await import("./config.mjs");
+        equal(stableJson(["", 0, -2, "3", 99, 2.7, null, "abc"].map(v => R.deadlineOf(v))),
+            stableJson([null, null, null, 3, MOTIVE.maxTimesOfDay, 2, null, null]),
+            "[empty, 0, -2, \"3\", 99, 2.7, null, \"abc\"]");
+        const src = stripComments((await moduleSources()).get("rules.mjs") ?? "");
+        ok(["tickMotive", "untickMotive"].every(fn => /if \(!stored\?\.deadline\) return null;/.test(fnSource(src, fn))),
+            "tickMotive or untickMotive counts a Monokuma Motive with no deadline");
+    }],
+
+    ["R9337 - motives M3: the Despair Call's window answers the Monokuma Motive it read - words, hidden, deadline or none, penalty - and, with one in force, the GM's yes or no to whether it was passed, with no answer taken for one", async () => {
+        /*
+         * 2.0 line T5, D2-24 (the line's M3: "bez domyslnego Tak"). call-pickers.mjs `readMotiveForm` on forms built in
+         * the page (no window drawn). Red at 7954f47 (1.2.129): no `readMotiveForm`.
+         */
+        const P = await import("./call-pickers.mjs");
+        must(typeof P.readMotiveForm === "function", "call-pickers.mjs has no readMotiveForm");
+        const form = ({ text = "", hidden = false, withDeadline = false, timesOfDay = "4", consequence = "", passed = null } = {}) => {
+            const f = document.createElement("form");
+            f.innerHTML = `<textarea name="text"></textarea><input type="checkbox" name="hidden"><input type="checkbox" name="withDeadline">
+                <input name="timesOfDay"><textarea name="consequence"></textarea>
+                <input type="radio" name="passed" value="yes"><input type="radio" name="passed" value="no">`;
+            f.querySelector("[name=text]").value = text;
+            f.querySelector("[name=hidden]").checked = hidden;
+            f.querySelector("[name=withDeadline]").checked = withDeadline;
+            f.querySelector("[name=timesOfDay]").value = timesOfDay;
+            f.querySelector("[name=consequence]").value = consequence;
+            if (passed) f.querySelector(`[name=passed][value=${passed}]`).checked = true;
+            return f;
+        };
+        const read = [
+            P.readMotiveForm(form({ text: " Discover every room " })),
+            P.readMotiveForm(form({ text: "Finish the greenhouse", hidden: true, withDeadline: true, timesOfDay: "4", consequence: "No breakfast" })),
+            P.readMotiveForm(form({ text: "" })),
+            P.readMotiveForm(form({ text: "Next", passed: null }), { current: true }),
+            P.readMotiveForm(form({ text: "Next", passed: "yes" }), { current: true }),
+            P.readMotiveForm(form({ text: "Next", passed: "no" }), { current: true })
+        ];
+        equal(stableJson(read), stableJson([
+            { motive: { text: "Discover every room", hidden: false, timesOfDay: null, penalty: "" }, passed: null },
+            { motive: { text: "Finish the greenhouse", hidden: true, timesOfDay: 4, penalty: "No breakfast" }, passed: null },
+            null, null,
+            { motive: { text: "Next", hidden: false, timesOfDay: null, penalty: "" }, passed: true },
+            { motive: { text: "Next", hidden: false, timesOfDay: null, penalty: "" }, passed: false }
+        ]), "[words only, all four, no words, one in force and no answer, the same answered yes, answered no]");
+    }],
+
+    ["R9338 - motives M2: the Despair Call is the Monokuma Motive - 6 Despair, its name and effect say what the class is to do together, in both languages - and the old reason to kill is gone from its words", async () => {
+        /*
+         * 2.0 line T5, D2-23 ("Monokuma Motive (6 Despair, Despair Call)"). config.mjs `DESPAIR_CALLS.motive` and its
+         * Polish prose (lang/pl.json DRPG.Config.DESPAIR_CALLS.motive). Red at 7954f47 (1.2.129): its label is "Motive".
+         */
+        const row = DESPAIR_CALLS.motive;
+        const pl = game.i18n.translations?.DRPG?.Config?.DESPAIR_CALLS?.motive ?? null;
+        equal(stableJson([row?.cost, row?.label, /together/i.test(row?.effect ?? ""), /kill|murder/i.test(row?.effect ?? "")]),
+            stableJson([6, "Monokuma Motive", true, false]), "[cost, label, the effect names the class together, the effect names a killing]");
+        ok(game.i18n.lang !== "pl" || (pl && pl.label === "Monokuma Motive"), "the Polish label is not Monokuma Motive");
+    }],
+
+    ["R9339 - motives M4: a GM's write of a student's motive is refused for what is not one - the switch off, no student, no kind, a non-student, words over the cap, a Relationship Motive naming nobody, itself or a dead student - and every reason is one of the bridge's", async () => {
+        /*
+         * 2.0 line T5, D2-23 #4, #7 and D2-24 #1. motives.mjs `setRefusal` on stand-ins (alive: no death flag, no GM's
+         * death); each reason held to bridge-guards.mjs `reasonOf` (a closed list, R164). Red at 7954f47 (1.2.129).
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.setRefusal === "function", "motives.mjs has no setRefusal");
+        const G = await import("./bridge-guards.mjs");
+        const stand = id => ({ id, name: id, type: "character", getFlag: () => undefined, flags: {} });
+        const A = stand("R9339ACTORAAAAAA"), B = stand("R9339ACTORBBBBBB"), N = { ...stand("R9339NPC00000000"), type: "npc" };
+        const students = [A, B];
+        const cases = [
+            { actor: A, kind: "personal", text: "Protect the library" },
+            { actor: A, kind: "personal", text: "" },
+            { actor: null, kind: "personal", text: "x" },
+            { actor: A, kind: "secret", text: "x" },
+            { actor: N, kind: "personal", text: "x" },
+            { actor: A, kind: "personal", text: "x".repeat(40000) },
+            { actor: A, kind: "relationship", text: "Befriend", withActor: null },
+            { actor: A, kind: "relationship", text: "Befriend", withActor: A },
+            { actor: A, kind: "relationship", text: "Befriend", withActor: stand("R9339OUTSIDER0000") },
+            { actor: A, kind: "relationship", text: "Befriend", withActor: B }
+        ].map(c => M.setRefusal({ ...c, students }));
+        equal(stableJson(cases.map(r => (r === null ? null : G.reasonOf(r)))),
+            stableJson([null, null, "missing", "badRequest", "cannotNow", "badRequest", "badRequest", "cannotNow", "badRequest", null]),
+            "[a motive, an empty one, no actor, no kind, an NPC, over the cap, naming nobody, itself, a non-student, a student]");
+    }],
+
+    ["R9340 - motives M5: a passed motive gives 3 Hope up to the maximum, and never past it - what does not fit is lost, nothing of it is Overflow", async () => {
+        /*
+         * 2.0 line T5, D2-24 #3 ("3 Hope do maksimum"). motives.mjs `rewardAmount` (pure) and config.mjs `MOTIVES.hope`.
+         * Red at 7954f47 (1.2.129).
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.rewardAmount === "function", "motives.mjs has no rewardAmount");
+        const { MOTIVES } = await import("./config.mjs");
+        equal(stableJson([MOTIVES?.hope, M.rewardAmount(0, 6), M.rewardAmount(4, 6), M.rewardAmount(6, 6), M.rewardAmount(7, 6), M.rewardAmount(2, 0), M.rewardAmount(1, 6, 1)]),
+            stableJson([3, 3, 2, 0, 0, 3, 1]), "[MOTIVES.hope, 0/6, 4/6, 6/6, 7/6, 2 with no maximum read (the starting 6), 1/6 for 1]");
+    }],
+
+    ["R9341 - motives M6: a player's report is refused for a motive not given, already passed or already reported, and taken for one open or refused before", async () => {
+        /*
+         * 2.0 line T5, D2-23 (Przebieg zaliczenia 1) and the line's question 8.8 (a refused report may come again).
+         * motives.mjs `reportRefusal`. Red at 7954f47 (1.2.129).
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.reportRefusal === "function", "motives.mjs has no reportRefusal");
+        const A = { id: "R9341ACTORAAAAAA", type: "character", getFlag: () => undefined, flags: {} };
+        const motive = status => (status ? { text: "x", status } : null);
+        equal(stableJson([null, "open", "rejected", "reported", "done"].map(s => M.reportRefusal({ actor: A, kind: "personal", text: "did it", motive: motive(s), students: [A] }))),
+            stableJson(["no such motive this chapter", null, null, "that motive is already reported", "that motive is already passed"]),
+            "[not given, open, refused before, reported, passed]");
+    }],
+
+    ["R9342 - motives M6: a GM's ruling passes a motive once - with or without a report - and refuses only a reported one; a second pass is refused", async () => {
+        /*
+         * 2.0 line T5, D2-23 (Przebieg zaliczenia 2: "GM moze tez zaliczyc cel sam"). motives.mjs `ruleRefusal`. Red at
+         * 7954f47 (1.2.129).
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.ruleRefusal === "function", "motives.mjs has no ruleRefusal");
+        const A = { id: "R9342ACTORAAAAAA", type: "character", getFlag: () => undefined, flags: {} };
+        const rule = (status, pass) => M.ruleRefusal({ actor: A, kind: "relationship", pass, motive: status ? { text: "x", status } : null, students: [A] });
+        equal(stableJson([rule("open", true), rule("reported", true), rule("rejected", true), rule("done", true), rule("open", false), rule("reported", false), rule(null, true)]),
+            stableJson([null, null, null, "that motive is already passed", "that motive has no report to reject", null, "no such motive this chapter"]),
+            "[pass open, pass reported, pass refused-before, pass passed, refuse open, refuse reported, pass not given]");
+    }],
+
+    ["R9343 - motives M7: the Students window's Motives column is the last, drawn only while the table plays with motives, and its cell names states, never a motive's words", async () => {
+        /*
+         * 2.0 line T5, D2-23 (Interfejs: "Panel GM-a, Students"; the coordinator's order: the column last). Read off
+         * gm-students.mjs `motivesColumnOf` and motives-ui.mjs `motiveCell` (a cell is two states and a button). Red at
+         * 7954f47 (1.2.129): no column.
+         */
+        const all = await moduleSources();
+        const students = stripComments(all.get("gm-students.mjs") ?? ""), ui = stripComments(all.get("motives-ui.mjs") ?? "");
+        const column = fnSource(students, "motivesColumnOf"), cell = fnSource(ui, "motiveCell");
+        equal(stableJson([/columns: \[\.\.\.columns, motiveColumn\(\)\]/.test(column), /if \(!motivesEnabled\(\)\) return \{ columns, rows \};/.test(column),
+            /motivesColumnOf\(columns, rows, students\)/.test(fnSource(students, "aliveTableHtml")), Boolean(cell) && !/\.text\b/.test(cell)]),
+            stableJson([true, true, true, true]),
+            "[the column appended after every other, none while motives are off, the table asks for it, the cell reads no words]");
+    }],
+
+    ["R9344 - motives M5: the sound of a passed motive is its own event, heard by its player alone, and plays Hope Call used's file until one is set", async () => {
+        /*
+         * 2.0 line T5, D2-23 #8 ("nowy, prywatny dzwiek"). config.mjs `SFX_EVENTS.motivePassed` (its fallback an event
+         * that exists, its category one of `SFX_CATEGORIES`), and motives.mjs `ruleMotiveOnPrimary` playing it through
+         * sfx-play.mjs `playSfxForUsers` to the owners alone. Red at 7954f47 (1.2.129).
+         */
+        const row = SFX_EVENTS.motivePassed;
+        const src = stripComments((await moduleSources()).get("motives.mjs") ?? "");
+        equal(stableJson([Boolean(row), row?.fallsBackTo, Boolean(SFX_EVENTS[row?.fallsBackTo]), Boolean(SFX_CATEGORIES[row?.category] ?? (Array.isArray(SFX_CATEGORIES) && SFX_CATEGORIES.includes(row?.category))),
+            /playSfxForUsers\(ownersOf\(actor\), "motivePassed"\)/.test(fnSource(src, "ruleMotiveOnPrimary"))]),
+            stableJson([true, "hopeCall", true, true, true]), "[the event, its fallback, the fallback an event, its category, played to the owners alone]");
+    }],
+
+    ["R9345 - motives M9: who did every motive of the chapter, by the record - both private motives passed and every Monokuma Motive of the chapter passed; one not given, not passed or still running is not done", async () => {
+        /*
+         * 2.0 line T5, D2-24 #6 and the line's questions 8.3, 8.4. motives.mjs `levelUpReading` (pure). Red at 7954f47.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.levelUpReading === "function", "motives.mjs has no levelUpReading");
+        const both = { personal: { status: "done" }, relationship: { status: "done" } };
+        const done = [{ outcome: "done" }], failed = [{ outcome: "failed" }];
+        equal(stableJson([
+            M.levelUpReading(both, done, false).ticked, M.levelUpReading(both, [], false).ticked, M.levelUpReading(both, failed, false).ticked,
+            M.levelUpReading(both, done, true).ticked, M.levelUpReading({ personal: { status: "done" } }, [], false).ticked,
+            M.levelUpReading({ personal: { status: "done" }, relationship: { status: "reported" } }, [], false).parts,
+            M.levelUpReading(both, [...done, ...failed], false).monokuma
+        ]), stableJson([true, true, false, false, false, [["personal", "done"], ["relationship", "reported"]], [1, 2]]),
+        "[both passed and the chapter's one passed, both and none run, one failed, one still running, the Relationship one not given, a part reported, 1 of 2]");
+    }],
+
+    ["R9346 - motives M9: the verdict asks for the motives' Level Ups once, after the class's, needing only the sentence, with its label in both languages; the Final Trial asks nothing", async () => {
+        /*
+         * 2.0 line T5, D2-24 #6 (SPEC 5: the verdict's own Level Ups unchanged). Read off verdict.mjs `VERDICT_STEPS`,
+         * `VERDICT_NEEDS` and `VERDICT_STEP` (not exported: the source) and lang. Red at 7954f47 (1.2.129).
+         */
+        const src = stripComments((await moduleSources()).get("verdict.mjs") ?? "");
+        const steps = bodyOf(src, "const VERDICT_STEPS = {", { until: "};" });
+        const lists = [...steps.matchAll(/\[([^\]]*)\]/g)].map(m => m[1].match(/"[a-zA-Z]+"/g)?.map(s => s.slice(1, -1)) ?? []);
+        const withMotives = lists.filter(l => l.includes("motives"));
+        equal(stableJson([withMotives.length, withMotives.every(l => l.filter(s => s === "motives").length === 1 && l.indexOf("motives") > l.indexOf("levelUps")),
+            /motives: "sentence"/.test(bodyOf(src, "const VERDICT_NEEDS = {", { until: "};" })), /motives: verdictMotives/.test(bodyOf(src, "const VERDICT_STEP = {", { until: "};" })),
+            /"motives"/.test(bodyOf(src, "const FINAL_VERDICT_STEPS =", { until: ");" })),
+            Boolean(game.i18n.translations?.DRPG?.Vote?.verdictSteps?.motives)]),
+            stableJson([2, true, true, true, false, true]),
+            "[lists that hold it, once each and after the class's Level Ups, needs the sentence, its runner, in the Final Trial's, its label]");
+    }],
+
+    ["R9347 - motives M8: the sheet's Personal tab shows the Monokuma Motive to every student, and the private motives to their own player alone - not to another player, a Monokuma, a Spectator, an NPC or the dead; with the switch off, nothing", async () => {
+        /*
+         * 2.0 line T5, D2-23 #2 and #7. motives-ui.mjs `personalTabReading` (pure over the mode handed in). Red at 7954f47.
+         */
+        const U = await import("./motives-ui.mjs").catch(() => null);
+        must(U && typeof U.personalTabReading === "function", "motives-ui.mjs has no personalTabReading");
+        const record = { id: "R9347MOTIVE00001", text: "Together" }, rows = { personal: { text: "mine" }, relationship: null };
+        const read = mode => { const r = U.personalTabReading({ record, mode, holds: true, rows }); return [Boolean(r.monokuma), r.own, r.personal?.text ?? null]; };
+        equal(stableJson([read({ owner: true }), read({ owner: false }), read({ owner: true, monokuma: true }), read({ owner: true, spectator: true }),
+            read({ owner: true, npc: true }), read({ owner: true, dead: true })]),
+            stableJson([[true, true, "mine"], [true, false, null], [false, false, null], [false, false, null], [false, false, null], [false, false, null]]),
+            "[its owner, another player, a Monokuma, a Spectator, an NPC, the dead] x [the Monokuma Motive, own, the Personal Motive]");
+    }],
+
+    ["R9348 - motives M8: the Biography tab is named Personal in both languages, and its id stays biography", async () => {
+        /*
+         * 2.0 line T5, D2-23 (Interfejs: "zakladka Personal (dawne Biography)"). lang DRPG.Motives.tab and motives-ui.mjs
+         * relabelling the `[data-tab="biography"]` entry. Red at 7954f47 (1.2.129).
+         */
+        const ui = stripComments((await moduleSources()).get("motives-ui.mjs") ?? "");
+        equal(stableJson([game.i18n.translations?.DRPG?.Motives?.tab ?? null, /\[data-tab="biography"\]/.test(ui)]), stableJson(["Personal", true]),
+            "[the tab's label in this language, the tab found by its id]");
+    }],
+
+    ["R9349 - motives M11: the season reset's group is \"motives\" - the Monokuma Motive and every student's motives - and no group \"motive\" is left", async () => {
+        /*
+         * 2.0 line T5, D2-23 (M11). season-exceptions.mjs `RESET_GROUPS`, season-wipe.mjs `RESET_STEPS`, the store's
+         * `resetGroup` and the season registry (season-reset.mjs) through motives.mjs `registerSeasonState`. Red at
+         * 7954f47 (1.2.129): the group is "motive".
+         */
+        const E = await import("./season-exceptions.mjs"), W = await import("./season-wipe.mjs"), S = await import("./gm-stores.mjs");
+        const ids = list => (list ?? []).map(g => (typeof g === "string" ? g : g.id ?? g.group ?? g.key));
+        const src = stripComments((await moduleSources()).get("motives.mjs") ?? "");
+        equal(stableJson([ids(E.RESET_GROUPS).includes("motives"), ids(E.RESET_GROUPS).includes("motive"), ids(W.RESET_STEPS).includes("motives"), ids(W.RESET_STEPS).includes("motive"),
+            S.motiveStore?.spec?.resetGroup ?? null, /registerSeasonState\(\{ group: "motives"/.test(src)]),
+            stableJson([true, false, true, false, "motives", true]),
+            "[RESET_GROUPS has motives, has motive, RESET_STEPS has motives, has motive, the store's group, the registry's]");
+    }],
+
+    ["R9350 - motives M2: the Event panel's card of a Monokuma Motive shows its countdown only when it has a deadline, its penalty when it is public, and nothing of a hidden one's words", async () => {
+        /*
+         * 2.0 line T5, D2-23 #5. events.mjs `motiveCard` on records handed in. Red at 7954f47 (1.2.129): every card had
+         * a countdown.
+         */
+        const E = await import("./events.mjs");
+        const view = { hide: false, key: null };
+        const card = r => { const c = E.motiveCard(view, { id: "R9350MOTIVE00001", text: "Together", penalty: "No breakfast", ...r }); return [c?.sub ?? null, c?.meta ?? null, c?.note ? "note" : null]; };
+        const unknown = game.i18n.localize("DRPG.Motive.unknown");
+        equal(stableJson([card({ deadline: false }), card({ deadline: true, remaining: 2 })[1] !== null, card({ hidden: true, text: "", penalty: "" })]),
+            stableJson([["Together", null, "note"], true, [unknown, null, null]]),
+            "[no deadline, a deadline's countdown, hidden]");
+    }],
+
+    ["R9351 - motives M12: the old Motive is gone at 1.2.130 - one in force this chapter and season is told to the GMs with its words, a stale one is cleared silently", async () => {
+        /*
+         * 2.0 line T5, D2-23 (M12; the line's question 8.10). migrate.mjs `oldMotiveFate` (pure) and its clause
+         * `oldMotiveGone` (since "1.2.130", the primary alone). Red at 7954f47 (1.2.129).
+         */
+        const G = await import("./migrate.mjs");
+        must(typeof G.oldMotiveFate === "function", "migrate.mjs has no oldMotiveFate");
+        const { seasonEpoch } = await import("./settings.mjs");
+        const epoch = seasonEpoch();
+        const fate = (s, chapter = 2) => { const f = G.oldMotiveFate(s, { chapter, epoch }); return [f.tell, f.text, f.remaining]; };
+        equal(stableJson([fate({ text: " Kill by dawn ", chapter: 2, epoch, timesOfDay: 3, remaining: 1, consequence: "x" }), fate({ text: "old", chapter: 1, epoch }), fate({}), fate(null)]),
+            stableJson([[true, "Kill by dawn", 1], [false, "old", 0], [false, "", 0], [false, "", 0]]),
+            "[one in force, last chapter's, empty, none]");
+        const src = stripComments((await moduleSources()).get("migrate.mjs") ?? "");
+        ok(/key: "oldMotiveGone",\s*since: "1\.2\.130"/.test(src),
+            "migrate.mjs has no clause oldMotiveGone since 1.2.130");
+    }],
+    ["R9352 - motives: a client setting's write of the motives that leaves what this browser holds as it was tells no window or sheet; a write of the Monokuma Motive's world setting always does", async () => {
+        /*
+         * 2.0 line T5 (the coordinator's follow-up of 28.11.2026; scenario 76 G). motives.mjs `registerMotives`: every GM
+         * store is written once on the primary when another GM connects, and until this fix the motives' write told
+         * `drpgMotivesChanged`, whose redraw of the open sheets landed among the newcomer's first writes. Foundry's hook
+         * for a client setting's write is called here on this GM with the players' copy's key (a GM holds the store, so
+         * nothing it holds changed; the engine only drops the copy's cache, gm-store.mjs `onClientSettingChanged`), and
+         * Foundry's hook for a world setting's write (`updateSetting`) with the Monokuma Motive's key, the control that the
+         * listeners stand; nothing is written. Read: `drpgMotivesChanged` told after each. Red at 8028f21: told for the
+         * copy's key.
+         */
+        must(game.user?.isGM, "this browser is no GM - it holds the store, not the copy, only on a GM");
+        const { motiveCopy } = await import("./gm-stores.mjs");
+        let told = 0;
+        const hook = Hooks.on("drpgMotivesChanged", () => { told++; });
+        const read = [];
+        try {
+            Hooks.callAll("clientSettingChanged", `${MODULE_ID}.${motiveCopy.spec.key}`, null, {});
+            read.push(told);
+            Hooks.callAll("updateSetting", { key: `${MODULE_ID}.${SETTINGS.monokumaMotive}` }, {}, {}, game.user.id);
+            read.push(told);
+        } finally {
+            Hooks.off("drpgMotivesChanged", hook);
+        }
+        equal(stableJson(read), stableJson([0, 1]), "[told after the copy's key, after the Monokuma Motive's key too]");
+    }],
+    // T2c gm-tools-messenger (split from T2)
+    ["R9060 - the GM panel lists who is connected: gm-panel.mjs `connectedListHtml` draws one line a player account (never a GM's), sorted by name, with `data-drpg-connected` \"yes\" or \"no\", the account's name, the student it plays (`DRPG.Panel.plays`; its assigned character, else `DRPG.Panel.noCharacter`) and `DRPG.Panel.connected` or `DRPG.Panel.notConnected`; nothing with no player account; `buildPanelContent` draws it under the primary's line in the standing block, which wakes on `userConnected` (2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-01 (F3 S2 J1 red on both GMs): the module hides Foundry's players list from everybody and no
+           window of its own said who was connected. Drawn from stand-in users (two players, one connected and holding an
+           assigned character, one not and holding none, and a GM), then with none but the GM; the standing block's order
+           and its wake read in the source (tier 1 opens no window). Red at 0d3d4f2: no `connectedListHtml`. */
+        const P = await import("./gm-panel.mjs");
+        const list = typeof P.connectedListHtml === "function" ? P.connectedListHtml : () => "";
+        const users = [
+            { id: "R9060GmGmGmGmGm1", name: "R9060 GM", isGM: true, active: true },
+            { id: "R9060Zed00000001", name: "R9060 Zed", isGM: false, active: false, character: null },
+            { id: "R9060Ann00000001", name: "R9060 <i>Ann</i>", isGM: false, active: true, character: { name: "R9060 Aoi" } }
+        ];
+        const drawn = html => {
+            const root = document.createElement("div");
+            root.innerHTML = html;
+            return [...root.querySelectorAll(".drpg-gmp-connected li")].map(li => [li.dataset.drpgConnected ?? null, li.dataset.drpgUser ?? null,
+                li.textContent.replace(/\s+/g, " ").trim(), Boolean(li.querySelector("i"))]);
+        };
+        const L = key => game.i18n.localize(key);
+        const plays = actor => game.i18n.format("DRPG.Panel.plays", { actor });
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-panel.mjs`).then(lfText));
+        const content = fnSource(src, "buildPanelContent");
+        const fresh = bodyOf(fnSource(src, "keepPanelFresh"), 'region: ".drpg-gmp-standing"', { until: "\n    });" });
+        equal(stableJson({ two: drawn(list({ users })), none: list({ users: [users[0]] }),
+            under: /\$\{primaryLineHtml\(\)\}\s*\$\{connectedListHtml\(\)\}/.test(content), wakes: /"userConnected"/.test(fresh) }),
+        stableJson({ two: [
+            ["yes", "R9060Ann00000001", `R9060 <i>Ann</i> ${plays("R9060 Aoi")} ${L("DRPG.Panel.connected")}`, false],
+            ["no", "R9060Zed00000001", `R9060 Zed ${plays(L("DRPG.Panel.noCharacter"))} ${L("DRPG.Panel.notConnected")}`, false]
+        ], none: "", under: true, wakes: true }),
+        "{two: the lines drawn for two players and a GM [connected, user, words, a tag of a name drawn]; none: a GM alone; under: the list stands under the primary's line; wakes: the standing block redraws on userConnected}");
+        ok(["DRPG.Panel.connected", "DRPG.Panel.notConnected", "DRPG.Panel.connectedHeading", "DRPG.Panel.noCharacter"].every(k => L(k) !== k), "the list's keys have words");
+    }],
+    ["R9061 - the Students window says whether each student's player is connected: gm-students.mjs `aliveTableHtml` draws, after its existing columns, Room, Waiting and Connection, and a student's Connection cell names each player who owns it (`ownerIdsOf`, co-owners too), in name order, with `DRPG.Panel.connected` or `DRPG.Panel.notConnected` and `data-drpg-connected` \"yes\" or \"no\" on each, \"-\" for a student no player owns; a Monokuma's or an NPC's row has the three cells empty; the window reads `ownerIdsOf` and wakes on `userConnected` (2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-01, E-GM-97: the window had no connection column. Its table drawn for one living student of
+           the world four times, from stand-in readers (a connected owner, one not connected, none, two co-owners); the NPC's row's empty
+           cells, the window's readers and its wake read in the source. Red at 0d3d4f2: no export, no
+           column. */
+        needs(world.atLeast("livingStudents", 1));
+        const S = await import("./gm-students.mjs");
+        const table = typeof S.aliveTableHtml === "function" ? S.aliveTableHtml : null;
+        const [student] = studentActors().filter(a => !a.getFlag(MODULE_ID, FLAGS.deceased));
+        const base = { stateOf: () => "alive", donors: "", isCrimeSilenced: () => false, resourceValue: () => 0, resourceMax: () => 0, levelUp: () => false, offers: () => 0 };
+        const on = { id: "R9061Owner000001", name: "R9061 Owner", active: true }, off = { ...on, active: false };
+        const co = { id: "R9061CoOwner0001", name: "R9061 Another", active: false };
+        const read = owners => {
+            if (!table) return null;
+            const root = document.createElement("div");
+            root.innerHTML = table({ ...base, roster: () => [student], others: () => [], ownersOf: () => owners });
+            const heads = [...root.querySelectorAll("thead th")].map(th => th.textContent.trim());
+            const row = root.querySelector(`tr[data-actor="${student.id}"]`);
+            const cell = row?.children[heads.indexOf(game.i18n.localize("DRPG.Panel.connectionColumn"))];
+            const marks = [...(cell?.querySelectorAll("[data-drpg-connected]") ?? [])].map(el => [el.dataset.drpgUser, el.dataset.drpgConnected, el.textContent.trim()]);
+            // The three right after Do, where the assembly of the 2.0 lines puts them: T4's Microphone and T5's Motives follow (LINE-T2.md 4.2).
+            const at = heads.indexOf(game.i18n.localize("DRPG.Panel.doColumn"));
+            return { last3: at < 0 ? null : [heads[at + 1], heads[at + 2], heads[at + 3]], marks, text: marks.length ? null : cell?.textContent.trim() ?? null };
+        };
+        const L = key => game.i18n.localize(key);
+        const fmt = (user, state) => game.i18n.format("DRPG.Panel.ownerConnection", { player: user.name, state: L(state) });
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-students.mjs`).then(lfText));
+        const open = fnSource(src, "openWhoIsAliveDialog");
+        const heads = [L("DRPG.Panel.roomColumn"), L("DRPG.Panel.waitingColumn"), L("DRPG.Panel.connectionColumn")];
+        equal(stableJson({ on: read([on]), off: read([off]), none: read([]), co: read([on, co]),
+            npc: /const otherRow = a => \(\{[^\n]*\.\.\.WHERE_AND_WHO_EMPTY \}\);/.test(fnSource(src, "aliveTableHtml")) && /room: "", waiting: "", connection: ""/.test(src),
+            reads: /ownersOf: a => ownerIdsOf\(a\)\.map\(id => game\.users\.get\(id\)\)/.test(open), wakes: /"userConnected"/.test(bodyOf(open, "keepLive(dialog", { until: "after: wireAll" })) }),
+        stableJson({ on: { last3: heads, marks: [[on.id, "yes", fmt(on, "DRPG.Panel.connected")]], text: null },
+            off: { last3: heads, marks: [[on.id, "no", fmt(off, "DRPG.Panel.notConnected")]], text: null },
+            none: { last3: heads, marks: [], text: "-" },
+            co: { last3: heads, marks: [[co.id, "no", fmt(co, "DRPG.Panel.notConnected")], [on.id, "yes", fmt(on, "DRPG.Panel.connected")]], text: null },
+            npc: true, reads: true, wakes: true }),
+        "{on, off, none, co: a student whose player is connected, is not, who has none, and with two co-owners} x {the three heads after Do, the cell's marks [user, connected, words], the words of a cell with none}; npc: a Monokuma's or an NPC's row has the three cells empty; reads: the window hands ownerOf; wakes: its live region hears userConnected");
+    }],
+    ["R9062 - the Students window says where a student is and what waits for them, by the Timeline's own reading: messenger-gm.mjs `waitingEntry` takes a player's thread card not settled whose drawn words hold a ruling button, with the character it asks about, its thread's player, its heading and the player's words, and nothing for a settled card or one with no button; `waitingCards` is that reading over the log, the Timeline's `waitingCard` asks it, and the Students window counts its cards by `actorId`; `aliveTableHtml` draws Room from `gmPlaceOf` (\"-\" with none) and Waiting as the count with a plural tooltip (2.0 line T2c, EXP-GM-17, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-17, E-GM-02. Four stand-in cards in a player's thread, written by this GM (a Dynamic action's
+           card naming the student in its buttons, the same card settled, a card without buttons, and a card naming the
+           student only by its opening name), read through `waitingEntry`; the table drawn for one student with stand-in
+           readers (a room and 2 waiting, then none and 0); the three readers' places in the source. Red at 0d3d4f2: no
+           `waitingEntry`, no columns. */
+        must(game.user.isGM, "a waiting card's buttons are a GM's to read");
+        needs(world.atLeast("playerAccounts", 1));
+        needs(world.atLeast("livingStudents", 1));
+        const G = await import("./messenger-gm.mjs");
+        const S = await import("./gm-students.mjs");
+        const { plural } = await import("./utils.mjs");
+        const [player] = game.users.filter(u => !u.isGM);
+        const [student] = studentActors().filter(a => !a.getFlag(MODULE_ID, FLAGS.deceased));
+        const card = (id, content, flags = {}) => ({ id, author: game.user, timestamp: Date.now(), content, whisper: [player.id],
+            flags: { [MODULE_ID]: { thread: player.id, kind: "action", gmAsk: true, ...flags } }, getFlag(scope, key) { return this.flags?.[scope]?.[key]; } });
+        const BUTTONS = `<div class="drpg-call-actions"><button class="drpg-call-action" data-drpg-call="setDifficulty" data-by="${student.id}">Set</button></div>`;
+        const ASK = `<h3>R9062 Dynamic</h3><p><strong>${student.name}</strong> · R9062 Room</p><blockquote>R9062 open the vent</blockquote><p class="drpg-call-awaiting"><em>x</em></p>`;
+        const entry = typeof G.waitingEntry === "function" ? G.waitingEntry : () => "missing";
+        const strip = e => (e && typeof e === "object" ? { ...e, userId: e.userId === player.id, actorId: e.actorId === student.id ? "student" : e.actorId } : e);
+        const byName = player && student.testUserPermission(player, "OWNER")
+            ? strip(entry(card("R9062ByName00001", `<h3>R9062 Ask</h3><p><strong>${student.name}</strong></p><div class="drpg-call-actions"><button data-drpg-call="decline">x</button></div>`)))
+            : "not owned";
+        const cards = [strip(entry(card("R9062Waiting0001", ASK + BUTTONS))), strip(entry(card("R9062Settled0001", ASK + BUTTONS, { settled: true }))),
+            strip(entry(card("R9062NoButton001", ASK)))];
+        const cells = (place, n) => {
+            if (typeof S.aliveTableHtml !== "function") return null;
+            const root = document.createElement("div");
+            root.innerHTML = S.aliveTableHtml({ roster: () => [student], others: () => [], stateOf: () => "alive", donors: "", isCrimeSilenced: () => false,
+                resourceValue: () => 0, resourceMax: () => 0, levelUp: () => false, offers: () => 0, placeOf: () => place, waitingFor: () => n, ownerOf: () => null });
+            const row = root.querySelector(`tr[data-actor="${student.id}"]`);
+            const room = row?.querySelector("[data-drpg-room]"), wait = row?.querySelector("[data-drpg-waiting]");
+            return [room?.textContent ?? null, wait?.textContent ?? null, wait?.dataset.tooltip ?? null];
+        };
+        const gmSrc = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/messenger-gm.mjs`).then(lfText));
+        const stSrc = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-students.mjs`).then(lfText));
+        const open = fnSource(stSrc, "openWhoIsAliveDialog");
+        equal(stableJson({ cards, byName: byName === "not owned" ? "student" : byName?.actorId,
+            drawn: [cells({ room: "R9062 Kitchen" }, 2), cells(null, 0)],
+            sources: [/if \(!waitingEntry\(message\)\) return null;/.test(bodyOf(gmSrc, "waitingCard(message, player) {", { until: "\n        }\n" })), /entry = waitingEntry\(message\)/.test(fnSource(gmSrc, "waitingCards")),
+                /for \(const card of waitingCards\(\)\) if \(card\.actorId\)/.test(open), /placeOf: a => gmPlaceOf\(a\)/.test(open)] }),
+        stableJson({ cards: [{ messageId: "R9062Waiting0001", actorId: "student", userId: true, kind: "R9062 Dynamic", text: "R9062 open the vent" }, null, null],
+            byName: "student",
+            drawn: [["R9062 Kitchen", "2", plural("DRPG.Panel.waitingCount", { n: 2 })], ["-", "0", plural("DRPG.Panel.waitingCount", { n: 0 })]],
+            sources: [true, true, true, true] }),
+        "{cards: [a card waiting, the same settled, one with no button]; byName: the character a card names only by its opening name; drawn: [a room and 2 waiting, none and 0] x [Room, Waiting, its tooltip]; sources: [the Timeline asks waitingEntry, waitingCards reads it, the window counts by actorId, the Room is gmPlaceOf]}");
+    }],
+    ["R9063 - a GM gives an action above the maximum from Students: gm-students.mjs `aboveMaximumHtml` draws, after a living student's actions, the banked free actions as \"+N\" with `DRPG.Actions.burstBanked` and an icon button `[data-drpg-grant-action]` named `DRPG.Panel.grantAction`, the banked count alone for a student who is not alive; `grantAboveMaximum` gives 1 through actions.mjs `grantFreeActions` with the reason \"gmRuling\" and says so (`DRPG.Panel.grantedAction`); the Actions cell draws it and the window wires the button to it (2.0 line T2c, EXP-GM-06, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-06: `setActions` holds the budget to its maximum and `grantFreeActions` had no button. The cell
+           drawn for a stand-in actor holding 2 banked free actions, alive and not; the press run with a stand-in grant (the
+           real one writes, and tier 1 writes nothing); the cell's and the wire's places in the source. Red at 0d3d4f2: no
+           `aboveMaximumHtml`. */
+        const S = await import("./gm-students.mjs");
+        const { plural } = await import("./utils.mjs");
+        const html = typeof S.aboveMaximumHtml === "function" ? S.aboveMaximumHtml : null;
+        const actor = { id: "R9063Student0001", name: "R9063 Aoi", getFlag: (scope, key) => (scope === MODULE_ID && key === FLAGS.freeActionGrants ? 2 : undefined) };
+        const drawn = alive => {
+            if (!html) return null;
+            const root = document.createElement("div");
+            root.innerHTML = html(actor, alive);
+            const button = root.querySelector("button[data-drpg-grant-action]");
+            const extra = root.querySelector("[data-drpg-burst]");
+            return { extra: extra ? [extra.textContent.trim(), extra.dataset.tooltip] : null,
+                button: button ? [button.dataset.drpgGrantAction, button.getAttribute("aria-label")] : null };
+        };
+        const asked = [];
+        const pressed = typeof S.grantAboveMaximum === "function"
+            ? await S.grantAboveMaximum(actor, { grantFreeActions: async (...args) => { asked.push([args[0].id, args[1], args[2]]); return true; } })
+            : null;
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-students.mjs`).then(lfText));
+        const label = game.i18n.localize("DRPG.Panel.grantAction");
+        equal(stableJson({ alive: drawn(true), dead: drawn(false), pressed, asked,
+            cell: /\$\{aboveMaximumHtml\(a, state === "alive"\)\}/.test(fnSource(src, "aliveTableHtml")),
+            wired: /"data-drpg-grant-action", actor => grantAboveMaximum\(actor, roads\)/.test(fnSource(src, "wireAliveTable")) }),
+        stableJson({ alive: { extra: ["+2", plural("DRPG.Actions.burstBanked", { n: 2 })], button: [actor.id, label] },
+            dead: { extra: ["+2", plural("DRPG.Actions.burstBanked", { n: 2 })], button: null }, pressed: true, asked: [[actor.id, 1, { reason: "gmRuling" }]], cell: true, wired: true }),
+        "{alive, dead: the cell's extra for a living student and one who is not [its words, its tooltip] and its button [the actor, its name]; pressed: the press's answer; asked: what it handed the grant; cell: the Actions cell draws it; wired: the window wires the button to it}");
+        ok(label !== "DRPG.Panel.grantAction" && game.i18n.localize("DRPG.Panel.grantedAction") !== "DRPG.Panel.grantedAction", "the button's keys have words");
+    }],
+    ["R9064 - an action a GM rolls for a player's student says so, and only a GM's card is read so: action-pipeline.mjs `rolledByGmHere` names the GM for a GM's browser rolling a character a player owns, and nobody for a character no player owns or on a player's browser; `rollTrait` sets it on the outcome as `rolledByGm`; action-report.mjs `rollCardFlags` and `report` carry it in the card's flags (`rolledByGmFlag`), nothing without it; private-rolls.mjs `rolledByGmOf` reads it only on a card a GM wrote whose flag names a GM, and `rolledByGmLine` draws `DRPG.Rolls.rolledByGm` from it; the chat log and the notice draw the line (2.0 line T2c, EXP-GM-07, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-07, E-GM-22: a GM's roll for a student left no sign, and a player's own roll is drawn on the
+           primary GM since E28, so the roll's author does not tell the two apart. Read on stand-ins: a GM and a player as
+           the browser's user, a student a player owns and a Monokuma no player owns (users from this world); four stand-in
+           cards (a GM's with a GM's id, a player's carrying the same flag, a GM's naming a player, a GM's with none).
+           Red at 0d3d4f2: no `rolledByGmHere`. */
+        needs(world.atLeast("playersWithCharacter", 1));
+        const AP = await import("./action-pipeline.mjs");
+        const AR = await import("./action-report.mjs");
+        const PR = await import("./private-rolls.mjs");
+        const player = game.users.find(u => !u.isGM && studentActors().some(a => a.testUserPermission(u, "OWNER")));
+        const owned = studentActors().find(a => a.testUserPermission(player, "OWNER"));
+        const gm = game.user;
+        const here = typeof AP.rolledByGmHere === "function" ? AP.rolledByGmHere : () => "missing";
+        const unowned = { id: "R9064Nobody00001", name: "R9064 nobody", testUserPermission: () => false };
+        const card = (author, flag) => ({ id: `R9064${author.isGM ? "Gm" : "Pl"}${flag ? "F" : "N"}00000`.slice(0, 16), author,
+            flags: { [MODULE_ID]: flag ? { rolledByGm: flag } : {} }, getFlag(scope, key) { return this.flags?.[scope]?.[key]; } });
+        const of = typeof PR.rolledByGmOf === "function" ? m => PR.rolledByGmOf(m)?.id ?? null : () => "missing";
+        const flags = roll => (typeof AR.rollCardFlags === "function" ? AR.rollCardFlags({ label: "R9064" }, roll).flags[MODULE_ID].rolledByGm ?? null : "missing");
+        const line = typeof PR.rolledByGmLine === "function" ? PR.rolledByGmLine(card(gm, gm.id)) : "";
+        const lineRoot = document.createElement("div");
+        lineRoot.innerHTML = line;
+        const pipe = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/action-pipeline.mjs`).then(lfText));
+        const report = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/action-report.mjs`).then(lfText));
+        const rolls = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/private-rolls.mjs`).then(lfText));
+        const popup = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/popup.mjs`).then(lfText));
+        equal(stableJson({
+            here: [here(owned, { user: gm }) === gm.id, here(unowned, { user: gm }), here(owned, { user: player })],
+            flags: [flags({ total: 9, rolledByGm: gm.id }) === gm.id, flags({ total: 9 })],
+            read: [of(card(gm, gm.id)) === gm.id, of(card(player, gm.id)), of(card(gm, player.id)), of(card(gm, null))],
+            line: lineRoot.querySelector("p.drpg-rolled-by-gm")?.textContent ?? null,
+            sources: [/const gmHand = outcome \? rolledByGmHere\(actor\) : null;\s*if \(gmHand\) outcome\.rolledByGm = gmHand;/.test(fnSource(pipe, "rollTrait")),
+                /\.\.\.rolledByGmFlag\(roll\)/.test(fnSource(report, "report")),
+                /Hooks\.on\("renderChatMessageHTML", signRolledByGm\)/.test(fnSource(rolls, "registerPrivateRolls")),
+                /withoutRulingButtons\(await wordsOf\(message\)\) \+ rolledByGmLine\(message\)/.test(fnSource(popup, "onCreateChatMessage"))]
+        }), stableJson({
+            here: [true, null, null], flags: [true, null], read: [true, null, null, null],
+            line: game.i18n.format("DRPG.Rolls.rolledByGm", { name: gm.name }), sources: [true, true, true, true]
+        }), "{here: [a GM rolling a player's student, a character no player owns, a player's browser]; flags: [a roll a GM ran, one it did not]; read: [a GM's card naming a GM, a player's card naming a GM, a GM's card naming a player, a GM's card naming nobody]; line: the line drawn; sources: [rollTrait marks the outcome, report carries the flag, the chat log's hook, the notice's line]}");
+    }],
+    ["R9066 - a player's action roll is an entry of the GMs' Timeline: messenger-gm.mjs `rollEntry` reads an action-result card (`popupCentre` \"actionResult\" or \"failedShadow\") carrying `rollTotal`, about a student a player owns, as the student, the player, the action, the total, its way and the GM who ran it, and nothing for a thread card, a card with no total, another card or a character no player owns; action-report.mjs `rollCardFlags` and `report` carry the total (`rollTotalFlag`); the Timeline builds the entries into its stream, follows new cards and draws no notice for them (2.0 line T2c, EXP-GM-16, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-16, E-GM-94: a player's result reached a GM as a whisper in the chat log alone (popup.mjs keeps a
+           whisper from a GM's corner). Stand-in cards about a student of this world a player owns; the stream's entry
+           drawn by the Timeline's class from one of them (`streamRoll`, read off the class's prototype with no window);
+           the stream's build and its listener in the source. Red at 0d3d4f2: no `rollEntry`. */
+        needs(world.atLeast("playersWithCharacter", 1));
+        const G = await import("./messenger-gm.mjs");
+        const AR = await import("./action-report.mjs");
+        const { DrpgGmMessengerApp } = await import("./messenger-app.mjs");
+        const player = game.users.find(u => !u.isGM && studentActors().some(a => a.testUserPermission(u, "OWNER")));
+        const owned = studentActors().find(a => a.testUserPermission(player, "OWNER"));
+        const card = (id, flags, actorId = owned.id) => ({ id, author: game.user, timestamp: 1700000000000, speaker: { actor: actorId },
+            flags: { [MODULE_ID]: flags }, getFlag(scope, key) { return this.flags?.[scope]?.[key]; } });
+        const RESULT = { popupCentre: "actionResult", popupTitle: "R9066 Search", popupTone: "hope", rollTotal: 14 };
+        const entry = typeof G.rollEntry === "function" ? G.rollEntry : () => "missing";
+        const by = () => game.user;
+        const strip = e => (e && typeof e === "object" ? { ...e, actorId: e.actorId === owned.id, userId: e.userId === player.id, by: e.by === game.user.id } : e);
+        const cases = [strip(entry(card("R9066Result00001", RESULT), { by })), strip(entry(card("R9066Shadow00001", { ...RESULT, popupCentre: "failedShadow", popupTone: "fear" }))),
+            entry(card("R9066Thread00001", { ...RESULT, thread: player.id })), entry(card("R9066NoTotal0001", { ...RESULT, rollTotal: undefined })),
+            entry(card("R9066Other000001", { ...RESULT, popupCentre: "bodyFound" })), entry(card("R9066Nobody00001", RESULT, "R9066NoSuchActor"))];
+        let drawn = null;
+        const real = typeof G.rollEntry === "function" ? G.rollEntry(card("R9066Drawn000001", RESULT), { by }) : null;
+        if (real && typeof DrpgGmMessengerApp?.prototype?.streamRoll === "function") {
+            const li = DrpgGmMessengerApp.prototype.streamRoll.call({}, real);
+            drawn = { cls: li.className, player: li.dataset.player === player.id, action: li.dataset.action, total: li.querySelector("[data-drpg-total]")?.textContent ?? null,
+                title: li.querySelector("strong")?.textContent ?? null, by: li.querySelector("[data-drpg-rolled-by]")?.textContent ?? null };
+        }
+        const flagged = typeof AR.rollCardFlags === "function" ? [AR.rollCardFlags({ label: "x" }, { total: 11 }).flags[MODULE_ID].rollTotal ?? null,
+            AR.rollCardFlags({ label: "x" }, {}).flags[MODULE_ID].rollTotal ?? null] : null;
+        const gmSrc = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/messenger-gm.mjs`).then(lfText));
+        const report = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/action-report.mjs`).then(lfText));
+        equal(stableJson({ cases, drawn, flagged,
+            sources: [/const roll = rollEntry\(message, \{ by: rolledByGmOf \}\);\s*if \(roll\) items\.push/.test(bodyOf(gmSrc, "buildConsole() {", { until: "\n        }\n" })),
+                /Hooks\.on\("createChatMessage"/.test(bodyOf(gmSrc, "listenToRolls() {", { until: "\n        }\n" })),
+                /\.\.\.rollTotalFlag\(roll\)/.test(fnSource(report, "report")),
+                !/gmPopup|showPopup/.test(bodyOf(gmSrc, "listenToRolls() {", { until: "\n        }\n" }))] }),
+        stableJson({ cases: [{ messageId: "R9066Result00001", actorId: true, userId: true, character: owned.name, action: "R9066 Search", total: 14, tone: "hope", at: 1700000000000, by: true },
+            { messageId: "R9066Shadow00001", actorId: true, userId: true, character: owned.name, action: "R9066 Search", total: 14, tone: "fear", at: 1700000000000, by: false },
+            null, null, null, null],
+            drawn: { cls: "drpg-console-item drpg-console-roll", player: true, action: "true",
+                total: game.i18n.format("DRPG.Messenger.gm.rollResultWay", { total: 14, result: game.i18n.localize("DRPG.Action.duality.hope") }),
+                title: game.i18n.format("DRPG.Messenger.gm.rollTitle", { actor: owned.name, action: "R9066 Search" }),
+                by: game.i18n.format("DRPG.Rolls.rolledByGm", { name: game.user.name }) },
+            flagged: [11, null], sources: [true, true, true, true] }),
+        "{cases: [a result card a GM ran, a failed shadow's, a thread card, one with no total, a body's card, about no character a player owns]; drawn: the stream's entry [its class, player, action mark, total line, title, GM's mark]; flagged: rollCardFlags' rollTotal [with a total, without]; sources: [the stream builds the entries, the window follows new cards, report carries the total, the listener raises no notice]}");
+    }],
+    ["R9065 - what one GM did is told to the other GMs, and not drawn where it was sent from: popup.mjs `tellOtherGms` whispers a card to every other GM - none to this GM - with `gmPopup`, a title and `toldGms`, its words the key's with this GM as `{gm}`, escaped, and sends nothing with no other GM or on a player's browser; `onCreateChatMessage` draws no notice of such a card on its author's browser; the three roads call it: a Truth Bullet given (gm-items.mjs `giveBulletNow`), a state changed by Apply (gm-students.mjs `applyAliveStates`), a pool corrected by hand (despair.mjs `correctPool`, which the bar's pips and steppers take) (2.0 line T2c, EXP-GM-14, 28.11.2026)", async () => {
+        /* F1-blind-gm EXP-GM-14, E-GM-99: a second GM learnt nothing of the first's changes, because a whisper to the GMs
+           raises no notice. The card is caught before it is posted (its poster, `whisperToGms`, handed in as a stand-in,
+           and the GM list with it); the roads read in the source. Red at
+           0d3d4f2: no `tellOtherGms`. */
+        must(game.user.isGM, "the card is a GM's to send");
+        const P = await import("./popup.mjs");
+        const tell = typeof P.tellOtherGms === "function" ? P.tellOtherGms : null;
+        const U = await import("./utils.mjs");
+        const posted = [];
+        const sent = async gms => {
+            if (!tell) return "missing";
+            const before = posted.length;
+            await tell("DRPG.Messenger.gm.told.bullet", { item: "R9065 <b>knife</b>", actor: "R9065 Aoi" },
+                { gms, post: async (content, extra) => { posted.push({ whisper: [...(extra?.whisper ?? [])], content: String(content), flags: extra?.flags?.[MODULE_ID] ?? null }); return null; } });
+            return posted.length - before;
+        };
+        const OTHER = "R9065OtherGm0001";
+        const counts = [await sent([game.user.id, OTHER]), await sent([game.user.id])];
+        const first = posted[0] ?? null;
+        const words = game.i18n.format("DRPG.Messenger.gm.told.bullet", { gm: game.user.name, item: "R9065 <b>knife</b>", actor: "R9065 Aoi" });
+        const popup = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/popup.mjs`).then(lfText));
+        const items = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-items.mjs`).then(lfText));
+        const students = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-students.mjs`).then(lfText));
+        const despair = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/despair.mjs`).then(lfText));
+        const tellSrc = fnSource(popup, "tellOtherGms");
+        equal(stableJson({ counts, whisper: first?.whisper ?? null, escaped: Boolean(first?.content.includes(U.esc(words))) && !first?.content.includes("<b>knife"),
+            flags: first?.flags ? [first.flags.gmPopup, first.flags.popupTitle === game.i18n.localize("DRPG.Messenger.gm.told.title"), first.flags[P.TOLD_GMS]] : null,
+            gmOnly: /if \(!game\.user\?\.isGM\) return null;/.test(tellSrc),
+            notHere: /if \(cardFlag\(message, TOLD_GMS\) && \(message\.author \?\? message\.user\)\?\.id === game\.user\.id\) return;/.test(fnSource(popup, "onCreateChatMessage")),
+            roads: [/tellOtherGms\("DRPG\.Messenger\.gm\.told\.bullet"/.test(fnSource(items, "giveBulletNow")), /tellOtherGms\("DRPG\.Messenger\.gm\.told\.states"/.test(fnSource(students, "applyAliveStates")),
+                /tellOtherGms\("DRPG\.Messenger\.gm\.told\.pool"/.test(fnSource(despair, "correctPool")),
+                (bodyOf(despair, "export function despairRowOf(", { until: "\nfunction stepper(" }).match(/correctPool\(user\.id/g) ?? []).length] }),
+        stableJson({ counts: [1, 0], whisper: [OTHER], escaped: true, flags: [true, true, true], gmOnly: true, notHere: true, roads: [true, true, true, 3] }),
+        "{counts: cards sent [with another GM, with this GM alone]; whisper: who the card was for; escaped: the words, escaped; flags: [gmPopup, its title, toldGms]; gmOnly: a GM's browser alone sends it; notHere: no notice on its author's browser; roads: [the Truth Bullet's give, Apply's states, the hand's pool, the bar's three presses through correctPool]}");
+    }],
+    ["R9067 - a player's own notes stay in this browser: messenger-app.mjs `privateNotesShown` draws My notes on a player's own window alone, never on a GM's or another player's; settings.mjs registers `privateNotes` with the scope \"client\", out of the settings window; `privateNoteKey` keeps one row a world and user; `privateNote`, `setPrivateNote` and the tab's builder read and write that setting and send nothing - no socket packet, no chat card, no note of the GMs - and a text over the Note's cap is not saved (2.0 line T2c, EXP-PL-09, 28.11.2026)", async () => {
+        /* F1-blind-player EXP-PL-09, E-PL-53: the Note is the GMs' to read and a player has no journals. The gate read for a
+           player's own thread, a GM's view of it and another player's; the setting's registration off Foundry's own
+           registry; the key; the three functions' sources held to no road off this browser; the cap with a stand-in setting
+           write (tier 1 writes nothing). Red at 0d3d4f2: no `privateNotesShown`. */
+        const A = await import("./messenger-app.mjs");
+        const { MAX_PLAYER_BYTES } = await import("./secret.mjs");
+        const shown = typeof A.privateNotesShown === "function" ? A.privateNotesShown : () => "missing";
+        const me = { id: "R9067Player00001", isGM: false }, gm = { id: "R9067Gm000000001", isGM: true };
+        const reg = game.settings.settings.get(`${MODULE_ID}.${SETTINGS.privateNotes ?? "privateNotes"}`) ?? null;
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/messenger-app.mjs`).then(lfText));
+        // Each cut to its own closing brace: the kit's top-level cut runs on through the class that follows them.
+        const roads = ["export function privateNote(", "export async function setPrivateNote("].map(m => bodyOf(src, m, { until: "\n}\n" })).join("\n")
+            + bodyOf(src, "_buildPrivateNote() {", { until: "\n    }\n" });
+        const offBrowser = /socket\.emit|ChatMessage|postSecret|whisperTo|saveNote|bridgeRequest|requestNote|gmStore/.test(roads);
+        let wrote = 0;
+        const realSet = game.settings.set;
+        let tooLong = null;
+        try {
+            game.settings.set = async () => { wrote++; return null; };
+            tooLong = typeof A.setPrivateNote === "function" ? await A.setPrivateNote("x".repeat(MAX_PLAYER_BYTES + 1)) : "missing";
+        } finally {
+            game.settings.set = realSet;
+        }
+        equal(stableJson({ shown: [shown(me.id, { user: me }), shown(me.id, { user: gm }), shown("R9067Other000001", { user: me })],
+            setting: reg ? [reg.scope, reg.config ?? false] : null,
+            key: typeof A.privateNoteKey === "function" ? A.privateNoteKey("w1", "u1") : null,
+            offBrowser, tooLong, wrote,
+            tab: /\.\.\.\(privateNotesShown\(this\.playerUserId\)/.test(bodyOf(src, "_buildTabs(context) {", { until: "\n    }\n" })) }),
+        stableJson({ shown: [true, false, false], setting: ["client", false], key: "w1.u1", offBrowser: false, tooLong: false, wrote: 0, tab: true }),
+        "{shown: My notes on [a player's own window, a GM's view of it, another player's thread]; setting: [its scope, in the settings window]; key: the row of a world and user; offBrowser: the notes' roads reach past this browser; tooLong: a text over the cap saved; wrote: writes made for it; tab: the tab bar draws My notes by the gate}");
+        ok(["DRPG.Note.privateTab", "DRPG.Note.privateIntro", "DRPG.Note.privateSaved"].every(k => game.i18n.localize(k) !== k), "the tab's keys have words");
+    }],
+    ["R9059 - a safeword card pauses the game on every GM's browser that sees it while the game runs, not on the primary's alone: safeword.mjs `safewordPauses` answers true for a GM who is not the primary with the game running, false with it paused and false for a player, and asks nothing of who the primary is; the `createChatMessage` hook in `registerSafeword` pauses on its answer and reads no `isPrimaryGm` (2.0 line T2, PRIM-09, 28.11.2026)", async () => {
+        /* F1-infra PRIM-09 (TRIAGE-3: fix): the hook paused only where `isPrimaryGm()`, so in PRIM-03's window - the primary
+           reloaded, connected and not yet ready - or with the primary's page not listening, the card landed, a second GM
+           was present, and the game did not stop; handbook 19 told the GM to pause it by hand. Driven on stand-in users
+           (a Gamemaster whose id is nobody's here, so no reading of the primary can make it one; a player), and the
+           hook's own source cut from `registerSafeword`, which the suite cannot fire without pausing the table (tier 2's
+           E132 PRIM-09 fires it on a GM that is not the primary). Red before PRIM-09: there is no `safewordPauses`, and the
+           hook's condition reads `isPrimaryGm()`. */
+        const S = await import("./safeword.mjs");
+        const U = await import("./utils.mjs");
+        const pauses = typeof S.safewordPauses === "function" ? S.safewordPauses : () => "missing";
+        const gm = { id: "R9059GmNotThePrim", name: "R9059 GM", isGM: true };
+        const player = { id: "R9059PlayerPlayer", name: "R9059 Player", isGM: false };
+        const cases = [pauses(gm, false), pauses(gm, true), pauses(player, false), pauses(null, false)];
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/safeword.mjs`).then(lfText).then(stripComments);
+        const own = /export function safewordPauses\(/.test(src) ? fnSource(src, "safewordPauses") : "";
+        const hook = bodyOf(fnSource(src, "registerSafeword"), 'Hooks.on("createChatMessage"', { until: 'Hooks.on("renderChatMessageHTML"' });
+        equal(stableJson({ cases, notPrimary: U.primaryGmId() !== gm.id, own: own !== "" && !/isPrimaryGm|primaryGmId/.test(own), hook: [
+            /if \(safewordPauses\(\)\) \{?\s*game\.togglePause\(true, \{ broadcast: true \}\)/.test(hook),
+            /isPrimaryGm|primaryGmId/.test(hook)
+        ] }), stableJson({ cases: [true, false, false, false], notPrimary: true, own: true, hook: [true, false] }),
+        "cases: safewordPauses [a GM not the primary, game running; the same GM, game paused; a player, running; nobody]; notPrimary: the stand-in GM is not the primary here; own: the function reads no primary; hook: [the createChatMessage hook pauses on safewordPauses(), it reads the primary]");
+    }],
+
+    ["R9035 - a Monocub's Ask for Hope says to the GMs whose pool Give pays from, and a Give from a pool that can spend nothing is refused with the pool's name before any Despair moves: monocub.mjs `hopeAskCard` puts `DRPG.Monocub.askFromYourPool` in the card's GM-only block and not in the words its player reads; `askPoolEmptyLine` answers `DRPG.Monocub.askPoolEmpty` naming the pool when the pool can spend 0 and null when it can spend 1; `answerHopeAsk` asks it once the owed rows are in, before `convertDespairToHope`, warns it and answers null, so the card stays open (2.0 line T2, CALLS-07, 28.11.2026)", async () => {
+        /* F1-calls CALLS-07 (TRIAGE-3: a message or a hint): Give pays from the pool of the GM who presses it
+           (`convertDespairToHope(game.user.id, ...)`), nothing on the card said so, and a second GM with an empty pool
+           was told only despair.mjs's "That pool has no Despair to give." - the card stayed open and nobody was told why.
+           The card is built here as `postHopeAsk` builds it, for a stand-in character (no world read or write), and drawn
+           by call-gm.mjs `callCardHtml`, which `callGm` posts; the refusal's words are read off the pure helper, and its
+           place in `answerHopeAsk` off the source, cut with the kit (tier 1 writes nothing: tier 2's E132 CALLS-07 presses
+           the card with an empty pool and then a full one). Red before CALLS-07: there is no `hopeAskCard` and no
+           `askPoolEmptyLine`, and `answerHopeAsk` goes straight to `convertDespairToHope`. */
+        const M = await import("./monocub.mjs");
+        const { callCardHtml } = await import("./call-gm.mjs");
+        const cub = { id: "R9035CubCubCubCu", name: "R9035 Cub" };
+        const fromPool = game.i18n.localize("DRPG.Monocub.askFromYourPool");
+        const read = {};
+        if (typeof M.hopeAskCard === "function") {
+            const root = document.createElement("div");
+            root.innerHTML = callCardHtml(cub, M.hopeAskCard(cub));
+            const gmOnly = [...root.querySelectorAll(".drpg-gm-only")].map(el => el.textContent).join(" ");
+            root.querySelectorAll(".drpg-gm-only").forEach(el => el.remove());
+            read.card = { gmBlock: gmOnly.includes(fromPool), playerReads: root.textContent.includes(fromPool),
+                buttons: [...root.querySelectorAll("[data-drpg-call]")].map(b => `${b.dataset.drpgCall}:${b.dataset.n ?? ""}:${b.dataset.actor === cub.id}`) };
+        } else read.card = "missing";
+        const line = typeof M.askPoolEmptyLine === "function" ? M.askPoolEmptyLine : () => "missing";
+        read.refusal = [line(0, "R9035 Pool") === game.i18n.format("DRPG.Monocub.askPoolEmpty", { pool: "R9035 Pool" }),
+            String(line(0, "R9035 Pool")).includes("R9035 Pool"), line(1, "R9035 Pool")];
+        const src = await fetch(`/modules/${MODULE_ID}/scripts/monocub.mjs`).then(lfText).then(stripComments);
+        const own = fnSource(src, "answerHopeAsk");
+        const at = text => own.indexOf(text);
+        const asked = at("askPoolEmptyLine(spendableDespair(game.user.id)");
+        const between = asked >= 0 && at("convertDespairToHope(game.user.id") > asked
+            ? bodyOf(own, "askPoolEmptyLine(spendableDespair(game.user.id)", { until: "convertDespairToHope(game.user.id" }) : "";
+        read.order = [at("despairOwedStore.whenHydrated()") >= 0 && at("despairOwedStore.whenHydrated()") < asked, asked >= 0,
+            /ui\.notifications\.warn\(empty\);\s*return null;/.test(between)];
+        equal(stableJson(read), stableJson({
+            card: { gmBlock: true, playerReads: false, buttons: ["cubGiveHope:1:true", "cubGiveHope:2:true", "cubNotNow::true"] },
+            refusal: [true, true, null], order: [true, true, true]
+        }), "card: {the GMs' block says Give pays from the presser's pool, a player's words say it, the buttons [action:n:the character]}; refusal: [askPoolEmptyLine at 0 is DRPG.Monocub.askPoolEmpty, it names the pool, at 1]; order: [answerHopeAsk waits for the owed rows before it asks, it asks the presser's spendable pool, a refusal warns and answers null before convertDespairToHope]");
+    }],
+    ["R9119 - a GM whose socket comes back without a reload says again that its world has loaded, and a word that comes before its connect is kept for it: gm-bridge.mjs `gmSocketBack` sends `bridge.gmReady` on a GM's browser past its `ready` and nothing on a player's or before the `ready`, and `registerGmBridge` puts it on the socket's \"connect\"; utils.mjs `gmConnectSeen` marks a GM seen connecting as loading, and not when its `bridge.gmReady` came while it was away (`markGmReady` `away`), once; `onGmReady` says whether the sender was away (2.0 line T2, PRIM-03, the end review's T2-COR-01, 28.11.2026)", async () => {
+        /* T2-COR-01: a GM whose socket dropped and came back with its page loaded was marked loading by every other browser
+           at its `userConnected(true)`, and only a page load sends `bridge.gmReady`: for `TIMING.gmReadyWaitMs` the others
+           passed it by while it counted itself the primary, so two browsers ran the table. The sender is driven on a socket
+           of the test's own (nothing goes out); the registry on a stand-in id nobody here has, put back in the `finally`
+           (a leave clears the kept word, a `markGmReady` the mark); the wiring read in the sources. Tier 2's E132 PRIM-03
+           "a GM whose socket comes back" fires this GM's own "connect" listeners and drives the order on a stand-in.
+           Red before the fix: there is no `gmSocketBack` and no `gmConnectSeen`. */
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { SOCKET_EVENT, ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const read = {};
+        if (typeof Br.gmSocketBack === "function") {
+            const said = opts => {
+                const sent = [];
+                const answer = Br.gmSocketBack({ socket: { emit: (...args) => sent.push(args) }, ...opts });
+                return [answer, sent.map(([event, packet, options]) => [event === SOCKET_EVENT, stableJson(packet), options ?? null])];
+            };
+            read.sent = [said({ isGM: true, ready: true }), said({ isGM: false, ready: true }), said({ isGM: true, ready: false })];
+        } else read.sent = "missing";
+        const A = { id: "R9119AAAAAAAAAAA", isGM: true }, P = { id: "R9119PPPPPPPPPPP", isGM: false };
+        if (typeof U.gmConnectSeen === "function") {
+            const seen = (user, connected, ready = true) => U.gmConnectSeen(user, connected, { ready });
+            const steps = [];
+            try {
+                seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id); steps.push(U.gmLoading(A.id));
+                seen(A, false); seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id);
+                seen(A, false); U.markGmReady(A.id, { away: true }); seen(A, true); steps.push(U.gmLoading(A.id));
+                seen(A, false); seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id);
+                U.markGmReady(A.id, { away: true }); seen(A, false); seen(A, true); steps.push(U.gmLoading(A.id));
+                U.markGmReady(A.id);
+                seen(A, false); seen(A, true, false); steps.push(U.gmLoading(A.id));
+                seen(P, true); steps.push(U.gmLoading(P.id));
+            } finally {
+                U.markGmReady(A.id);
+                U.gmConnectSeen(A, false);
+            }
+            read.steps = steps;
+        } else read.steps = "missing";
+        const [utils, bridge] = await Promise.all(["utils.mjs", "gm-bridge.mjs"].map(f => fetch(`/modules/${MODULE_ID}/scripts/${f}`).then(lfText).then(stripComments)));
+        const wire = fnSource(bridge, "registerGmBridge");
+        const gmBranch = bodyOf(wire, "if (game.user.isGM) {", { until: "game.socket.on(SOCKET_EVENT, onSocket);" });
+        read.wired = [/game\.socket\.on\("connect", gmSocketBack\);/.test(gmBranch), (wire.match(/gmSocketBack/g) ?? []).length,
+            /markGmReady\(senderId, \{ away: !game\.users\.get\(senderId\)\?\.active \}\)/.test(fnSource(bridge, "onGmReady")),
+            /Hooks\?\.on\?\.\("userConnected", \(user, connected\) => gmConnectSeen\(user, connected\)\)/.test(utils)];
+        equal(stableJson(read), stableJson({
+            sent: [[true, [[true, stableJson({ action: ACTION_GM_READY }), null]]], [false, []], [false, []]],
+            steps: [true, false, true, false, true, true, false, false],
+            wired: [true, 1, true, true]
+        }), "sent: gmSocketBack [a GM past its ready, a player, a GM before its ready] as [its answer, what went out: [the module's socket, the packet, options]]; steps: loading after [a connect; its gmReady; a leave and a connect; a leave, its gmReady away, a connect; the next leave and connect; a word kept before the leave; a connect while this browser loads; a player's connect]; wired: [registerGmBridge's GM branch listens on connect, named once, onGmReady tells away, the userConnected hook is gmConnectSeen]");
+    }],
+    ["R9118 - a GM who stops being the primary forgets the claims it held as the primary: gm-bridge.mjs `forgetClaimsOnPrimaryMove` empties the claims in memory when the role moves from this GM to another, answers the cards it let go, and keeps them for any other change; a claim so forgotten holds the card no longer (`underClaim`); `registerGmBridge` hangs it on `drpgPrimaryChanged` (2.0 line T2, PRIM-03, CALLS-01, the end review's T2-COR-03, 28.11.2026)", async () => {
+        /* T2-COR-03: `claimsInProgress` is the primary's memory, and nothing emptied it when this browser stopped being the
+           primary. A claim taken while it was and ended after the role moved (its "drop" goes to the new primary) stayed,
+           held by no row, so it never ran out (`claimRanOut` needs the row): back as the primary, this GM read "You already
+           have this card's window open" with no window, and the card's end waited on a claim's end that never came. Driven on
+           maps of the test's own and a store with no rows; the hook read in the source. Red before the fix: there is no
+           `forgetClaimsOnPrimaryMove`, and the claim held in memory holds the card. */
+        const C = await import("./call-gm.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const me = "R9118MeMeMeMeMeM", other = "R9118OtherOtherO", ONE = "R9118CardOneOneO", TWO = "R9118CardTwoTwoT";
+        const forget = typeof Br.forgetClaimsOnPrimaryMove === "function" ? Br.forgetClaimsOnPrimaryMove : () => "missing";
+        const store = { get: () => undefined };
+        const held = () => new Map([[ONE, me], [TWO, other]]);
+        const step = async change => {
+            const map = held();
+            const freed = forget(change, { me, held: map });
+            return [freed, map.size, await C.underClaim(ONE, { store, held: map })];
+        };
+        const cases = [await step({ from: me, to: other }), await step({ from: other, to: me }), await step({ from: null, to: me }),
+            await step({ from: other, to: "R9118ThirdThirdT" }), await step({ from: me, to: null }), await step(null)];
+        const bridge = await fetch(`/modules/${MODULE_ID}/scripts/gm-bridge.mjs`).then(lfText).then(stripComments);
+        const wire = fnSource(bridge, "registerGmBridge");
+        equal(stableJson({ cases, hooked: /Hooks\.on\("drpgPrimaryChanged", (\w+) => forgetClaimsOnPrimaryMove\(\1\)\);/.test(wire) }), stableJson({
+            cases: [[[ONE, TWO], 0, false], [[], 2, true], [[], 2, true], [[], 2, true], [[ONE, TWO], 0, false], [[], 2, true]], hooked: true
+        }), "cases: [the role moves from this GM to another; from another to this GM; the first reading; between two others; from this GM to nobody; no change] as [the cards let go, the claims left, the first card held]; hooked: registerGmBridge forgets on drpgPrimaryChanged");
+    }],
+    ["R9117 - a GM whose claim of a card already runs here is told so on a second press, and the primary is not asked: bridge-asks.mjs `claimCard` answers a press on a card whose claim runs on this browser (card-takeover.mjs `raiseRunningClaim`) with `DRPG.Bridge.claimOwnOpen` and that window brought to the front, before any step goes to the primary, so a claim of this GM's that has run out there (`claimRanOut`) opens no second window; a claim taken over meanwhile holds nothing here (2.0 line T2, CALLS-12, FIX-G2 T2-COR-02, 28.11.2026)", async () => {
+        /* T2-COR-02: once this GM's own claim ran out on the primary (120 s, `claimRanOut`), the primary read the card as
+           free, and a second press from the other copy of the card (the chat log's or the messenger's) was a plain take:
+           `from` was the GM itself, so nobody was told, and a second window opened under one card. Both could rule, and the
+           card got two lines. A first claim runs here with a kit window drawn under it; the second press is handed a
+           primary that grants the take, as one whose claim ran out does. Then the first claim is taken over by another
+           GM, and a third press asks the primary as usual. Red before the fix: the second press asked "take", ran its
+           ruling and answered it. */
+        const A = await import("./bridge-asks.mjs");
+        const T = await import("./card-takeover.mjs");
+        const { KIT_CLASSES } = await import("./ui-kit.mjs");
+        const ME = game.user.id, OTHER = "R9117OTHERGMAAAA", CARD = "R9117CARDAAAAAAA";
+        let finish;
+        const app = new foundry.applications.api.DialogV2({ classes: [...KIT_CLASSES], window: { title: "R9117" }, content: "<p>R9117</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        const first = A.claimCard({ id: CARD }, async () => {
+            await app.render({ force: true });
+            return new Promise(resolve => { finish = resolve; });
+        }, { claim: async () => ({ taken: true, by: ME }), say: () => {} });
+        await until(() => app.rendered && typeof finish === "function", 3000);
+        let raised = 0;
+        const front = app.bringToFront;
+        app.bringToFront = function (...args) { raised++; return front?.apply(this, args); };
+        const press = async answer => {
+            const steps = [], said = [], asked = [];
+            let worked = false;
+            const out = await A.claimCard({ id: CARD }, async () => { worked = true; return { settled: "R9117" }; },
+                { claim: async (id, s) => { steps.push(s); return s === "take" ? answer : { taken: true, by: answer.by }; }, ask: async () => { asked.push(1); return false; }, say: t => said.push(t) });
+            return { out: out ? Object.keys(out) : null, steps, said, asked: asked.length, worked };
+        };
+        const read = {};
+        try {
+            read.ranOut = await press({ taken: true, by: ME });
+            read.raised = raised;
+            T.cardTakenOverHere(CARD, OTHER, { say: () => {} });
+            read.afterTakeover = await press({ taken: false, why: "busy", by: OTHER, at: 1 });
+        } finally {
+            finish?.(null);
+            await first;
+            if (app.rendered) await app.close();
+        }
+        equal(stableJson(read), stableJson({
+            ranOut: { out: null, steps: [], said: [game.i18n.localize("DRPG.Bridge.claimOwnOpen")], asked: 0, worked: false }, raised: 1,
+            afterTakeover: { out: null, steps: ["take"], said: [], asked: 1, worked: false }
+        }), "{ranOut: a second press while this GM's claim runs here and the primary would grant the take [what claimCard answered, the steps asked of the primary, notices, take-over questions, the ruling ran]; raised: the running claim's window brought to the front; afterTakeover: a press once another GM took that claim over}");
+    }],
+    ["R9116 - the card's own Take over keeps the claim for the GM who pressed it, and that GM's next press rules under it: card-takeover.mjs `takeOverFromCard` asks the claim's \"takeover\" alone, no \"drop\", and keeps the card as taken from the card on this browser; bridge-asks.mjs `claimCard` answers the primary's \"busy\" by this GM for such a card by running the ruling, once; a claim of this GM's not taken from the card is still CALLS-12's answer, and one taken over by a third GM meanwhile, or a take-over the primary refused, keeps nothing (2.0 line T2, EXP-GM-05, FIX-G2 T2-GOAL-05, 28.11.2026)", async () => {
+        /* T2-GOAL-05, the spec of the line 2.1 point 4: Take over on the card "only takes the claim over and closes A's
+           window"; B then presses an answer as usual. It asked "takeover" and at once "drop", so the card was left free,
+           and A could take it again before B pressed. Kept now: the claim is B's until B rules, lets go or it runs out
+           (`TIMING.claimHoldMs`). The claim's roads are handed in. Red before the fix: Take over asked ["takeover",
+           "drop"], and the next press read "You already have this card's window open" and ruled nothing. */
+        const A = await import("./bridge-asks.mjs");
+        const T = await import("./card-takeover.mjs");
+        const ME = game.user.id, OTHER = "R9116OTHERGMAAAA";
+        const take = async (card, answer = { taken: true, by: ME }) => {
+            const steps = [];
+            const ok = await T.takeOverFromCard(card, { claim: async (id, s) => { steps.push(s); return answer; }, say: () => {} });
+            return [ok, steps];
+        };
+        const press = async card => {
+            const steps = [], said = [];
+            let worked = 0;
+            const out = await A.claimCard({ id: card }, async () => { worked++; return { settled: "R9116" }; },
+                { claim: async (id, s) => { steps.push(s); return s === "take" ? { taken: false, why: "busy", by: ME, at: 1 } : { taken: true, by: ME }; }, ask: async () => true, say: t => said.push(t) });
+            return { out: out ? Object.keys(out) : null, steps, said: said.length, worked };
+        };
+        const own = { out: null, steps: ["take"], said: 1, worked: 0 };
+        const read = {};
+        read.card = await take("R9116CARDONEAAAA");
+        read.next = await press("R9116CARDONEAAAA");
+        read.again = await press("R9116CARDONEAAAA");
+        read.notFromCard = await press("R9116CARDTWOAAAA");
+        await take("R9116CARDTHREEAA");
+        T.cardTakenOverHere("R9116CARDTHREEAA", OTHER, { say: () => {} });
+        read.takenFromMe = await press("R9116CARDTHREEAA");
+        read.refused = (await take("R9116CARDFOURAAA", { taken: false, why: "ruled", by: OTHER }))[0];
+        read.afterRefused = await press("R9116CARDFOURAAA");
+        equal(stableJson(read), stableJson({
+            card: [true, ["takeover"]], next: { out: ["settled"], steps: ["take", "done"], said: 0, worked: 1 }, again: own, notFromCard: own,
+            takenFromMe: own, refused: false, afterRefused: own
+        }), "{card: Take over on the card [answered, the claim's steps]; next: the press after it, the primary answering busy by this GM [what claimCard answered, steps, notices, rulings run]; again: a second press after that; notFromCard: a press on a card this GM holds and did not take from the card; takenFromMe: one taken from the card and then over by a third GM; refused, afterRefused: a Take over the primary refused, and the press after it}");
+    }],
+    ["R9115 - a take-over closes the windows the claim's ruling opened, not every window this GM opened meanwhile: card-takeover.mjs keeps with a running claim only the kit's question windows (`drpgWindow`, a DialogV2 with the kit's classes), so a sheet, a journal or the module's own panels opened while the ruling's window stood open stay open when another GM takes the card over (2.0 line T2, CALLS-01, FIX-G2 T2-GOAL-01, 28.11.2026)", async () => {
+        /* T2-GOAL-01: every ApplicationV2 first drawn on this browser while a claim's ruling ran was kept with the claim,
+           and `cardTakenOverHere` closed them all: a GM who opened a character sheet or a journal page while the difficulty
+           window waited lost it, with any unsaved text, when another GM took the card over. The spec of the line (2.1
+           point 3) closes "the decision window of that card". Every ruling of messenger-app.mjs `CARD_ACTIONS` that opens
+           a window opens it through `drpgWindow` (read 28.11.2026: the difficulty, an item's effect, Reply, the project,
+           the murder, the trap's plant, the target's pick, the item tables, Give an item, a Key Remnant). Four windows
+           drawn under one claim: a kit question, a plain DialogV2, an ApplicationV2 standing in for a sheet, and a window
+           on the kit's frame that is no question (the GM panel's kind); then the claim is taken over. Red before the fix:
+           all four closed. */
+        const A = await import("./bridge-asks.mjs");
+        const T = await import("./card-takeover.mjs");
+        const K = await import("./ui-kit.mjs");
+        const { ApplicationV2, DialogV2 } = foundry.applications.api;
+        const CARD = "R9115CARDAAAAAAA";
+        class R9115Sheet extends ApplicationV2 {
+            async _renderHTML() { return "<p>R9115</p>"; }
+            _replaceHTML(result, content) { const box = content.querySelector?.(".window-content") ?? content; box.innerHTML = result; }
+        }
+        class R9115Panel extends K.DrpgApp() {
+            async _renderHTML() { return "<p>R9115 panel</p>"; }
+            _replaceHTML(result, content) { const box = content.querySelector?.(".window-content") ?? content; box.innerHTML = result; }
+        }
+        const button = [{ action: "ok", label: "OK", default: true }];
+        const wins = {
+            question: new DialogV2({ classes: [...K.KIT_CLASSES], window: { title: "R9115 question" }, content: "<p>R9115</p>", buttons: button }),
+            plainDialog: new DialogV2({ window: { title: "R9115 plain" }, content: "<p>R9115</p>", buttons: button }),
+            sheet: new R9115Sheet({ id: `r9115-sheet-${foundry.utils.randomID(6)}`, window: { title: "R9115 sheet" } }),
+            panel: new R9115Panel({ id: `drpg-r9115-panel-${foundry.utils.randomID(6)}`, window: { title: "R9115 panel" } })
+        };
+        let finish;
+        const claimed = A.claimCard({ id: CARD }, async () => {
+            for (const app of Object.values(wins)) await app.render({ force: true });
+            return new Promise(resolve => { finish = resolve; });
+        }, { claim: async () => ({ taken: true, by: game.user.id }), say: () => {} });
+        const read = {};
+        try {
+            await until(() => typeof finish === "function" && Object.values(wins).every(app => app.rendered), 3000);
+            read.drawn = Object.values(wins).every(app => app.rendered);
+            read.lost = T.cardTakenOverHere(CARD, "R9115OTHERGMAAAA", { say: () => {} });
+            await until(() => !wins.question.rendered, 3000);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            read.open = Object.fromEntries(Object.entries(wins).map(([k, app]) => [k, app.rendered]));
+        } finally {
+            finish?.(null);
+            read.answered = await claimed;
+            for (const app of Object.values(wins)) if (app.rendered) await app.close().catch(() => null);
+        }
+        equal(stableJson(read), stableJson({ drawn: true, lost: true, open: { question: false, plainDialog: true, sheet: true, panel: true }, answered: null }),
+            "{drawn: the four windows drawn under the claim; lost: the take-over found the claim running; open: which stayed open after it [the kit's question, a DialogV2 not on the kit, a sheet's stand-in, a kit window that is no question]; answered: what the claim answered}");
+    }],
+    ["R9114 - a GM who rules from a window on an ask whose card has ended meanwhile is told nothing was sent: messenger-app.mjs `askNotHeld` warns `DRPG.Bridge.askNotHeld` for a card already settled - withdrawn by its player, ended by a reload or by its time - as for one that is not, and writes no second line on it (2.0 line T2, EXP-PL-12, CALLS-14, FIX-G2 T2-GOAL-04, 28.11.2026)", async () => {
+        /* T2-GOAL-04, the spec of the line 2.3 point 3: a GM's ruling made after the player withdrew goes into `askNotHeld`
+           (CALLS-14), which tells the GM "Nothing was sent.". EXP-PL-12 returned before the warning for a settled card, so
+           a GM whose difficulty window was open when the player withdrew pressed OK and saw nothing happen. On this
+           primary, Approve on a Call and Refuse on a Dynamic action pressed through `runCallAction` with an ask no primary
+           holds, on a stand-in card already settled and on one that is not (the primary answers at once, before any write,
+           as R8281 reads). Red before the fix: no notice for the settled card. */
+        const { isPrimaryGm } = await import("./utils.mjs");
+        must(isPrimaryGm(), "this browser is not the primary GM - the ask would travel, and this would measure nothing");
+        needs(world.atLeast("playerAccounts", 1), "an asker");
+        const M = await import("./messenger-app.mjs");
+        const player = game.users.find(u => !u.isGM);
+        const data = { rid: "R9114NoSuchAsk00", asker: player.id };
+        const card = settled => ({ id: settled ? "R9114CARDSETTLED" : "R9114CARDOPENAAA", flags: { [MODULE_ID]: settled ? { settled: true } : {} } });
+        const warns = [], realWarn = ui.notifications.warn;
+        ui.notifications.warn = text => { warns.push(String(text)); };
+        const notice = game.i18n.localize("DRPG.Bridge.askNotHeld");
+        const read = {};
+        try {
+            for (const settled of [true, false]) {
+                const row = [];
+                for (const action of ["approveCall", "refuseDynamic"]) {
+                    const before = warns.filter(w => w === notice).length;
+                    const out = await M.runCallAction(action, data, card(settled));
+                    row.push([out?.settled?.key ?? out, warns.filter(w => w === notice).length - before]);
+                }
+                read[settled ? "settled" : "open"] = row;
+            }
+        } finally {
+            ui.notifications.warn = realWarn;
+        }
+        equal(stableJson(read), stableJson({
+            settled: [[null, 1], [null, 1]], open: [["DRPG.Bridge.settledExpired", 1], ["DRPG.Bridge.settledExpired", 1]]
+        }), "{settled, open: on a card already settled and on one that is not, [Approve on a Call, Refuse on a Dynamic action] as [the card's new line, or null for none, the askNotHeld notices]}");
+    }],
+    ["R9113 - a card ended by its player's withdrawal reads in each reader's own language: secret.mjs `readersLines` writes `DRPG.Bridge.settledWithdrawn` again in this reader's words, as it does every end of an ask line T2 writes by key (`settledReloaded`, `settledUnconfirmed`) (2.0 line T2, EXP-PL-12, FIX-G2 T2-COR-05, 28.11.2026)", async () => {
+        /* T2-COR-05: ask-withdraw.mjs `withdrawnOnPrimary` ends the card with `settleCall(message, { key:
+           "DRPG.Bridge.settledWithdrawn" })`, written in the primary's language with the key in `data-drpg-line`, and
+           `readersLines` rewrites only the keys in `CARD_LINES`: a Polish player of an English primary read "Request
+           withdrawn.". Lines drawn as another language's primary wrote them, through `readersLines`, against this
+           reader's words; the keys the line's `settleCall` calls write, read in the sources. Red before the fix:
+           settledWithdrawn kept the primary's words. */
+        const S = await import("./secret.mjs");
+        const keys = ["DRPG.Bridge.settledWithdrawn", "DRPG.Bridge.settledReloaded", "DRPG.Bridge.settledUnconfirmed"];
+        const wrap = document.createElement("template");
+        wrap.innerHTML = keys.map(key => `<p class="drpg-call-settled" data-drpg-line="${key}" data-drpg-name="R9113 GM">R9113 the primary's words</p>`).join("");
+        S.readersLines(wrap.content);
+        const drawn = [...wrap.content.querySelectorAll("[data-drpg-line]")].map(el => el.textContent);
+        const sources = new Map(await moduleSources());
+        const written = ["ask-withdraw.mjs", "call-gm.mjs"].flatMap(file => [...stripComments(sources.get(file) ?? "").matchAll(/settleCall\([^;]*?key:\s*"(DRPG\.Bridge\.settled\w+)"/g)].map(m => m[1]));
+        equal(stableJson({ drawn, written: [...new Set(written)].sort().filter(key => keys.includes(key)) }), stableJson({
+            drawn: keys.map(key => game.i18n.format(key, { name: "R9113 GM" })), written: ["DRPG.Bridge.settledReloaded", "DRPG.Bridge.settledWithdrawn"]
+        }), "{drawn: [settledWithdrawn, settledReloaded, settledUnconfirmed] as a reader draws lines another language's primary wrote; written: line T2's ends of an ask settleCall writes by key, read in the sources}");
+    }],
 ];
 
 /**
@@ -70522,16 +75342,6 @@ function partyStandIn(actor) {
 
 /* E24 C3b's fixtures (R1459): `obj[key]` answered as `value` for `run` - an own property in this browser's memory, the
    one it had (or none) put back in a finally, nothing written - and a list read as a document collection reads. */
-async function e24Own(obj, key, value, run) {
-    const own = Object.getOwnPropertyDescriptor(obj, key);
-    Object.defineProperty(obj, key, { configurable: true, writable: true, enumerable: own?.enumerable ?? false, value });
-    try {
-        return await run();
-    } finally {
-        if (own) Object.defineProperty(obj, key, own); else delete obj[key];
-    }
-}
-
 function e24Items(list) {
     const all = [...list];
     return {

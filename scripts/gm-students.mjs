@@ -26,15 +26,33 @@
  */
 
 import { studentActors, isMonokuma, isNotInClass, isSpectator, markFromSheet, setMonokuma, setNotInClass, setSpectator } from "./monokuma.mjs";
-import { error, plural, esc, wholeNumber } from "./utils.mjs";
+import { error, plural, esc, wholeNumber, ownerIdsOf, listOf } from "./utils.mjs";
+import { confirmUndo } from "./undo-confirm.mjs";
 import { stepper, drpgWindow, dataTable, iconButton, roleButton, tipAttr, tipText } from "./ui-kit.mjs";
 import { keepLive, alreadyOpen, handOff, RAISED } from "./live.mjs";
 import { crossingStore, offerStore } from "./gm-stores.mjs";
 import { roomPhrase } from "./rooms.mjs";
 import { isDeadWatcher, spectatorForTheDead } from "./spectator-dead.mjs";
 import { isDeadForGm } from "./settings.mjs";
-import { actionsLeft, actionsMax, hasFreeMove } from "./actions.mjs";
+import { actionsLeft, actionsMax, hasFreeMove, freeActionsLeft, grantFreeActions } from "./actions.mjs";
+// The column "Motives", last (2.0 line T5, D2-23): drawn and wired by motives-ui.mjs, which reaches no file of this family.
+import { motiveColumn, motiveCell, wireMotiveColumn } from "./motives-ui.mjs";
+import { motivesEnabled } from "./motives.mjs";
 
+
+/**
+ * THE STUDENTS WINDOW'S LAST COLUMN, "MOTIVES" (2.0 line T5, D2-23; SPEC-MOTIVES.md "Interfejs"), appended after every
+ * other line's columns (the coordinator's order: the existing, T2's, T4's microphone, then this): each student's two
+ * motives' state and the button that opens their motives (motives-ui.mjs `motiveCell`); a Monokuma's, a Spectator's, an
+ * NPC's and a group heading's cells empty. No column while the table plays without motives (`motivesEnabled`).
+ */
+function motivesColumnOf(columns, rows, students) {
+    if (!motivesEnabled()) return { columns, rows };
+    return {
+        columns: [...columns, motiveColumn()],
+        rows: rows.map(row => (row.id ? { ...row, motives: motiveCell(game.actors.get(row.id), students) } : row))
+    };
+}
 
 /**
  * WHO IS ALIVE - three windows, one table.
@@ -67,12 +85,15 @@ import { actionsLeft, actionsMax, hasFreeMove } from "./actions.mjs";
  * merge - see the stage's verification. The one thing deliberately NOT carried
  * across is the death dialog's own character picker: this table is the picker.
  */
+
 /*
  * THE TABLE, REBUILDABLE. Everything above is a function of the world now,
  * so this can be called again in place while the window stays open.
+ * Exported for R9061 and R9062 (2.0 line T2c, 28.11.2026), which draw it from stand-ins.
  */
-function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invited = () => false, resourceValue, resourceMax, levelUp, offers,
-    purseOf = () => 0, cubHopeTotal = a => resourceValue(a, "hope"), deadSilenced = () => false }) {
+export function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invited = () => false, resourceValue, resourceMax, levelUp, offers,
+    purseOf = () => 0, cubHopeTotal = a => resourceValue(a, "hope"), deadSilenced = () => false,
+    placeOf = () => null, waitingFor = () => 0, ownersOf = () => [], micCell = () => "" }) {
     /*
      * THE THREE MONOCUB COLUMNS ARE ALWAYS THERE (E49 A3, 11.11.2026; the owner's "Tak, naprawiamy oba" and the rule of
      * 10.11: a state changes look, never layout). From D-F4 to E49 they appeared the moment somebody accepted the
@@ -134,13 +155,13 @@ function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invi
         const free = acts && hasFreeMove(a);
         const moveWord = L(free ? "DRPG.Actions.freeMoveAvailable" : "DRPG.Actions.freeMoveSpent");
         const economy = !acts ? { actions: "-", freeMove: "-" } : {
-            actions: `<span data-drpg-actions-left="${actionsLeft(a)}">${actionsLeft(a)} / ${actionsMax(a)}</span>`,
+            actions: `<span data-drpg-actions-left="${actionsLeft(a)}">${actionsLeft(a)} / ${actionsMax(a)}</span>${aboveMaximumHtml(a, state === "alive")}`,
             freeMove: `<i class="${free ? "fa-solid" : "fa-regular"} fa-shoe-prints drpg-pix-foot" data-drpg-free-move="${free ? "yes" : "no"}"`
                 + ` role="img" aria-label="${esc(moveWord)}" data-tooltip="${esc(moveWord)}"></i>`
         };
 
         return {
-            id: a.id, ...shared(a), ...cubCells, ...economy,
+            id: a.id, ...shared(a), ...cubCells, ...economy, ...whereAndWhoCells(a, { placeOf, waitingFor, ownersOf }),
             // Its name, not its options' words (E48 K4: a11y.mjs no longer names a select by what it holds).
             state: `<select name="state.${a.id}" aria-label="${esc(`${L("DRPG.Panel.stateColumn")} - ${a.name}`)}"${tipAttr("DRPG.Tips.Gm.stateTooltip")}>
                 ${(state === "unfound" ? ["alive", "unfound", "dead", "monocub"] : ["alive", "dead", "monocub"]).map(sKey =>
@@ -171,7 +192,7 @@ function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invi
      * Monocub cells and nothing to do, since neither is a student (E24's gates: no death, no ballot, no invitation).
      * Without the row, a character marked out of the class here would leave the one row that marks it back.
      */
-    const otherRow = a => ({ id: a.id, ...shared(a), state: "", actions: "", freeMove: "", hope: "", give: "", silenced: "", do: "" });
+    const otherRow = a => ({ id: a.id, ...shared(a), state: "", actions: "", freeMove: "", hope: "", give: "", silenced: "", do: "", ...WHERE_AND_WHO_EMPTY });
 
     /*
      * THE SHEET AND ITEMS BUTTONS IN A COLUMN OF THEIR OWN (E92 owner fix, 12.11.2026; the owner: "przyciski karty postaci
@@ -218,7 +239,10 @@ function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invi
         ["notInClass", rest.filter(a => roleOf(a) === "npc"), otherRow]].filter(([, list]) => list.length);
     // One group needs no heading: the rows say it already.
     const headed = groups.length > 1;
-    const rows = groups.flatMap(([key, list, build]) => [...(headed ? [{ group: L(`DRPG.Panel.group.${key}`), count: list.length }] : []), ...list.map(build)]);
+    // The Microphone column's cells (2.0 line T4, VOICE-04): a student's row alone, each by its own builder (`micCellHtml`).
+    const studentIds = new Set(students.map(a => a.id));
+    const withMic = r => (r?.id && studentIds.has(r.id) ? { ...r, mic: micCell(r.id) } : { ...r, mic: "" });
+    const rows = groups.flatMap(([key, list, build]) => [...(headed ? [{ group: L(`DRPG.Panel.group.${key}`), count: list.length }] : []), ...list.map(build).map(withMic)]);
     const columns = [
         { key: "name", label: L("DRPG.Panel.character"), cls: "name" },
         { key: "open", label: L("DRPG.Panel.openColumn"), cls: "open" },
@@ -229,12 +253,90 @@ function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invi
         { key: "hope", label: L("DRPG.Monocub.hope") }, { key: "give", label: L("DRPG.Monocub.giveHopeColumn") },
         { key: "silenced", label: L("DRPG.Monocub.silenced"), cls: "silenced", tooltip: L("DRPG.Monocub.silencedNote") },
         { key: "levelUp", label: L("DRPG.Panel.levelUpColumn") },
-        { key: "do", label: L("DRPG.Panel.doColumn") }
+        { key: "do", label: L("DRPG.Panel.doColumn") },
+        // Line T2's three (EXP-GM-01, EXP-GM-17): after the existing columns and before line T4's Microphone and line T5's
+        // Motives, which are written after them at the merge (LINE-T2.md 4.2).
+        ...whereAndWhoColumns(L),
+        // The Microphone, a column of its own, last (2.0 line T4, VOICE-04): T2's columns go before it, T5's after it.
+        MIC_COLUMN()
     ];
+    const withMotives = motivesColumnOf(columns, rows, students);
     return `<div class="drpg-alive-live">
         <p class="notes">${L("DRPG.Panel.whoIsAliveNote")}</p>
-        ${dataTable({ columns, rows, rowAttrs: r => ({ "data-actor": r.id }) })}
+        ${dataTable({ columns: withMotives.columns, rows: withMotives.rows, rowAttrs: r => ({ "data-actor": r.id }) })}
     </div>`;
+}
+
+/*
+ * AN ACTION ABOVE THE MAXIMUM (2.0 line T2c, EXP-GM-06, split from line T2, 28.11.2026; F1-blind-gm EXP-GM-06, E-GM-20,
+ * E-GM-89). The sheet's action pips set the budget from 0 to its maximum (actions.mjs `setActions` holds it there), so a
+ * reward or a story's extra action had no road but the console. The Actions cell of a living student carries "+1"
+ * (`DRPG.Panel.grantAction`, its words the button's tooltip and name): one free action through the road a Burst's
+ * grant takes (actions.mjs `grantFreeActions`, reason "gmRuling", the reason `setActions` names for a GM's own hand;
+ * a GM's write carries no reason to the audit, resource-guard.mjs `stampOf`), spent before the actions and gone at the
+ * end of the time of day as a Burst's is (`resetActionsFor`, `clearGrants`). What is banked stands after the count as
+ * "+N" with the panel's own words (gm-panel.mjs `rosterTableHtml`, `DRPG.Actions.burstBanked`); the actor's write redraws
+ * the row (`keepLive`, `actors`). R9063.
+ */
+export function aboveMaximumHtml(actor, alive) {
+    const banked = freeActionsLeft(actor);
+    const extra = banked ? ` <span class="drpg-gmp-roster-extra" data-drpg-burst="${banked}" data-tooltip="${esc(plural("DRPG.Actions.burstBanked", { n: banked }))}">+${banked}</span>` : "";
+    if (!alive) return extra;
+    return `${extra} ${iconButton({ icon: "fa-solid fa-plus", label: game.i18n.localize("DRPG.Panel.grantAction"), cls: "drpg-mini-button",
+        attrs: { "data-drpg-grant-action": actor.id } })}`;
+}
+
+/** The "+1" press (above): the grant, and the GM told it stands. `roads.grantFreeActions` is the suite's stand-in. */
+export async function grantAboveMaximum(actor, roads = {}) {
+    const grant = roads.grantFreeActions ?? grantFreeActions;
+    if (!(await grant(actor, 1, { reason: "gmRuling" }))) return false;
+    ui.notifications.info(game.i18n.format("DRPG.Panel.grantedAction", { name: actor.name }));
+    return true;
+}
+
+/*
+ * WHERE A STUDENT IS, WHAT WAITS FOR THEM AND WHETHER THEIR PLAYER IS HERE (2.0 line T2c, EXP-GM-01 and EXP-GM-17, split
+ * from line T2, 28.11.2026; F1-blind-gm EXP-GM-01, EXP-GM-17, E-GM-02, E-GM-97). The table said a student's state and
+ * budget, and the GM put the rest together from the map, the Timeline and Foundry's players list, which the module
+ * hides from everybody (danganronpa.css `#players`). Three columns after the existing ones, each a student's alone (a
+ * Monokuma's or an NPC's row has empty cells, as its Actions do):
+ *   Room        the room the GM sees the student in (movement.mjs `gmPlaceOf`, the GMs' own reading of a token, the
+ *               one the bridge's runs read), "-" with none;
+ *   Waiting     how many cards of a player's thread wait for a GM's decision about the student - the cards the
+ *               Timeline lists under "Waiting for a decision", read the one way it reads them (messenger-gm.mjs
+ *               `waitingCards`, by each card's `actorId`), never counted a second way here;
+ *   Connection  each player who owns the student (utils.mjs `ownerIdsOf`: a student may have co-owners, D078, E91 C6)
+ *               and whether that account is connected, `data-drpg-connected` "yes" or "no" on each, one line an
+ *               owner in name order; "-" for a student no player owns.
+ * The window redraws on a token's change, a thread's card posted, edited or deleted, and a user connecting or leaving
+ * (`openWhoIsAliveDialog`'s `keepLive`). The three readers are handed in (`placeOf`, `waitingFor`, `ownersOf`), so the
+ * table stays a function of what it is given. R9061, R9062.
+ */
+const WHERE_AND_WHO_EMPTY = Object.freeze({ room: "", waiting: "", connection: "" });
+
+function whereAndWhoColumns(L) {
+    return [
+        { key: "room", label: L("DRPG.Panel.roomColumn") },
+        { key: "waiting", label: L("DRPG.Panel.waitingColumn"), num: true, tooltip: L("DRPG.Panel.waitingColumnTooltip") },
+        { key: "connection", label: L("DRPG.Panel.connectionColumn") }
+    ];
+}
+
+function whereAndWhoCells(actor, { placeOf, waitingFor, ownersOf }) {
+    const room = placeOf(actor)?.room ?? null;
+    const n = Math.max(0, Number(waitingFor(actor)) || 0);
+    const owners = [...(ownersOf(actor) ?? [])].filter(Boolean).sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
+    const line = owner => {
+        const on = Boolean(owner.active);
+        const state = game.i18n.localize(on ? "DRPG.Panel.connected" : "DRPG.Panel.notConnected");
+        return `<span class="drpg-alive-connection" data-drpg-connected="${on ? "yes" : "no"}" data-drpg-user="${esc(owner.id)}">${
+            esc(game.i18n.format("DRPG.Panel.ownerConnection", { player: owner.name ?? "?", state }))}</span>`;
+    };
+    return {
+        room: room ? `<span data-drpg-room="${esc(room)}">${esc(room)}</span>` : `<span data-drpg-room="">-</span>`,
+        waiting: `<span data-drpg-waiting="${n}" data-tooltip="${esc(plural("DRPG.Panel.waitingCount", { n }))}">${n}</span>`,
+        connection: owners.length ? owners.map(line).join("<br>") : "-"
+    };
 }
 
 /*
@@ -257,6 +359,72 @@ function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invi
  * flag set; to Monokuma marks first and unmarks the Spectator after a yes, as from an NPC. A Monokuma flag wins over it
  * (`roleOf`, as the sheet reads a character carrying both), and a Spectator over "Not in the class".
  */
+/*
+ * THE MICROPHONE COLUMN (2.0 line T4, VOICE-04, 27.11.2026; LINE-T4.md): a GM blocked or unblocked a player's microphone
+ * only from the voice tile's list "Who you hear", which holds only who is in the GM's own channel, so a player in another
+ * room could not be reached - a trial's block left behind included (voice.mjs `restoreTrialBlock`, `trialMuteLeft`). The
+ * column's cell is a button for the row's player account (`micCellHtml`): Block or Unblock as Foundry answers now
+ * (`canBroadcastAudio`), `aria-pressed` its block, greyed with its reason where the module holds the microphone
+ * (`moduleHoldsMic`, its own line), where this Foundry has no microphone permission, or with no LiveKit client; empty
+ * for a student no player account plays, and on a Monokuma's, a Spectator's or an NPC's row. A press is voice-tile.mjs
+ * `toggleBlock`, every check of it asked again; the cells follow a user's change in place (`wireMicCells`), the window
+ * not drawn again. The block is the user document's permission, which every client holds already (voice-tile.mjs's
+ * header): nothing new is told to anybody. Each part its own function and column object, so T2's and T5's columns stand
+ * beside it without touching it.
+ */
+const MIC_COLUMN = () => ({ key: "mic", label: game.i18n.localize("DRPG.Voice.micColumn"), cls: "mic" });
+
+/** The player account a student's row names, or null: the user whose character it is. */
+function micUserOf(actorId, { users = game.users } = {}) {
+    return users?.find?.(u => !u.isGM && u.character?.id === actorId) ?? null;
+}
+
+/** A student's Microphone cell (the column's note): `state` is voice-tile.mjs `micCellState`, handed in. */
+export function micCellHtml(actorId, { state, users = game.users } = {}) {
+    const user = micUserOf(actorId, { users });
+    const at = user && typeof state === "function" ? state(user) : null;
+    if (!at) return "";
+    const L = key => game.i18n.localize(key);
+    // The tooltip: the reason a greyed cell is greyed, else what a press does to whom.
+    const label = game.i18n.format(at.blocked ? "DRPG.Voice.list.gmUnblock" : "DRPG.Voice.list.gmBlock", { name: user.name });
+    const word = L(at.blocked ? "DRPG.Voice.micUnblock" : "DRPG.Voice.micBlock");
+    return `<button type="button" class="drpg-mini-button drpg-alive-mic" data-drpg-mic="${esc(user.id)}" aria-pressed="${at.blocked}" aria-label="${esc(label)}" data-tooltip="${esc(at.reason ?? label)}"${at.disabled ? " disabled" : ""}>${esc(word)}</button>`;
+}
+
+/**
+ * The Microphone cells wired (the column's note): one press listener on the window's element for every cell, drawn now or
+ * by a rebuild later, and one `updateUser` hook that draws a changed user's cell again in place - taken off when the
+ * window has gone. `toggle` and `state` are voice-tile.mjs's `toggleBlock` and `micCellState`, handed in.
+ */
+export function wireMicCells(dialog, { toggle, state, users = game.users } = {}) {
+    const root = dialog?.element;
+    if (!root || typeof toggle !== "function") return null;
+    const repaint = userId => {
+        for (const cell of root.querySelectorAll(`[data-drpg-mic="${CSS.escape(userId)}"]`)) {
+            const actorId = cell.closest("[data-actor]")?.dataset.actor;
+            const html = actorId ? micCellHtml(actorId, { state, users }) : "";
+            if (!html) continue;
+            const t = document.createElement("template");
+            t.innerHTML = html;
+            cell.replaceWith(t.content.firstElementChild);
+        }
+    };
+    root.addEventListener("click", event => {
+        const button = event.target.closest?.("[data-drpg-mic]");
+        if (!button || button.disabled) return;
+        const user = users?.get?.(button.dataset.drpgMic);
+        if (!user) return;
+        button.disabled = true;
+        Promise.resolve(toggle(user)).catch(err => error("Could not change a player's microphone", err))
+            .finally(() => { if (button.isConnected) repaint(user.id); });
+    });
+    const hook = Hooks.on("updateUser", user => {
+        if (!root.isConnected) { Hooks.off("updateUser", hook); return; }
+        if (user?.id) repaint(user.id);
+    });
+    return { repaint, hook };
+}
+
 const ROLES = Object.freeze(["student", "monokuma", "spectator", "npc"]);
 const ROLE_WORDS = Object.freeze({ student: "DRPG.Panel.role.student", monokuma: "DRPG.Monokuma.isMonokuma", spectator: "DRPG.Spectator.role",
     npc: "DRPG.Class.notInClass" });
@@ -443,6 +611,8 @@ function wireAliveTable(dialog, { openDeathDialog, offerMonocub, cancelMonocubOf
     // Silence now (E72 C8): nothing of its own to open; the cast's change redraws the row (`drpgCastChanged`).
     wireAliveRow(dialog, "data-drpg-silence", actor => import("./incident-store.mjs").then(m => m.silenceDeadNow(actor)),
         { keepOpen: true, reopen });
+    // One action above the maximum (EXP-GM-06, `aboveMaximumHtml`): nothing of its own to open; the actor's write redraws the row.
+    wireAliveRow(dialog, "data-drpg-grant-action", actor => grantAboveMaximum(actor, roads), { keepOpen: true, reopen });
     // Nothing of its own to open either (E17 C3): the store's change redraws the row.
     wireAliveRow(dialog, "data-drpg-refund", actor => import("./gm-bridge.mjs").then(m => m.requestRefundCrossing(actor.id)),
         { keepOpen: true });
@@ -501,6 +671,9 @@ export async function openWhoIsAliveDialog(options = {}) {
     // The sheet's own gate for its Level Up and the GMs' store of offers (E47-C8): read, never copied.
     const { sheetMode } = await import("./sheet.mjs");
     const { standingOffers, openAdvancementFor } = await import("./level-up.mjs");
+    // Where each student is, what waits for them and their player's connection (EXP-GM-01, EXP-GM-17; above `whereAndWhoCells`).
+    const { gmPlaceOf } = await import("./movement.mjs");
+    const { waitingCards } = await import("./messenger-gm.mjs");
     const roads = {
         ...ROLE_ROADS,
         openAdvancementFor,
@@ -550,10 +723,17 @@ export async function openWhoIsAliveDialog(options = {}) {
     const buildDonors = () => monokumas().map(u =>
         `<option value="${u.id}">${esc(donorLabel(u))}</option>`).join("");
 
+    // The Microphone column's voice side (2.0 line T4, VOICE-04), by `import()`: a cell is drawn with the table.
+    const VT = await import("./voice-tile.mjs");
     const table = () => {
         const donors = buildDonors();
+        // Read once a build: every waiting card, counted by the character it asks about.
+        const waiting = new Map();
+        for (const card of waitingCards()) if (card.actorId) waiting.set(card.actorId, (waiting.get(card.actorId) ?? 0) + 1);
         return aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilenced, invited: invitationOpen, resourceValue, resourceMax, purseOf, cubHopeTotal, deadSilenced: isDeadSilenced,
-            levelUp: a => Boolean(sheetMode(a, game.user).levelUp), offers: a => standingOffers(a).length });
+            levelUp: a => Boolean(sheetMode(a, game.user).levelUp), offers: a => standingOffers(a).length,
+            placeOf: a => gmPlaceOf(a), waitingFor: a => waiting.get(a.id) ?? 0, ownersOf: a => ownerIdsOf(a).map(id => game.users.get(id)),
+            micCell: id => micCellHtml(id, { state: user => VT.micCellState(user) }) });
     };
 
     // A row button's round trip, if one is running: this window did not answer,
@@ -588,6 +768,10 @@ export async function openWhoIsAliveDialog(options = {}) {
             });
 
             wireAll();
+            // The Microphone cells (2.0 line T4, VOICE-04): wired once, by delegation, so a rebuilt table needs nothing more.
+            wireMicCells(dialog, { toggle: user => VT.toggleBlock(user), state: user => VT.micCellState(user) });
+            // The motives' column (2.0 line T5): one listener on the window's root, which the table's redraw keeps.
+            wireMotiveColumn(dialog.element);
             /*
              * A DEATH IS AN ACTOR FLAG, so `watch: { actors: true }` is what
              * carries it here - the same listener the GM panel's own standing
@@ -601,7 +785,14 @@ export async function openWhoIsAliveDialog(options = {}) {
                 // A death kept by the GMs writes no actor (E05 C10): its store's change is the sign; so is a Monocub's row (E72 C2).
                 // The standing Level Up offers too (1.2.122 line ITEMS; the audit's REFR-48): the Level Up button counts them,
                 // and another GM's offer merged here writes no actor and fires no hook, only the store's key. Tier 2's "1.2.122 CTRL-35 ...".
-                watch: { actors: true, hooks: ["drpgDeathsChanged", "drpgDespairOwedChanged", "drpgCrossingsChanged", "drpgCubsChanged", "drpgCastChanged"], stores: [offerStore] },
+                // The motives' column (2.0 line T5) on `drpgMotivesChanged`, which motives.mjs fires for a write here and for the
+                // store merged from another GM: a motive set or reported writes no actor (tier 2's "E135 MOTIVES-M7").
+                /* And the three columns of line T2 (EXP-GM-01, EXP-GM-17): a token's move for the Room, a thread's card
+                   posted, edited or deleted for Waiting (messenger.mjs's hooks, which a ruling's edit fires on every GM),
+                   a user connecting or leaving for the Connection. */
+                watch: { actors: true, tokens: true,
+                    hooks: ["drpgDeathsChanged", "drpgDespairOwedChanged", "drpgCrossingsChanged", "drpgCubsChanged", "drpgCastChanged",
+                        "drpgMessengerMessage", "drpgMessengerEdited", "drpgMessengerDeleted", "userConnected", "drpgMotivesChanged"], stores: [offerStore] },
                 after: wireAll
             });
         },
@@ -614,11 +805,69 @@ export async function openWhoIsAliveDialog(options = {}) {
 
     if (!chosen || chosen === "cancel") return;
 
+    /* ALIVE ASKS FIRST, WITH WHAT THE REVIVE DOES (2.0 line T2b, EXP-GM-13, 28.11.2026; F1-blind-gm EXP-GM-13, E-GM-87).
+       A row moved from Dead, Dead (not found) or Monocub to Alive brought the student back at Apply, nothing said first.
+       The one undo question asks now (undo-confirm.mjs `confirmUndo`, Cancel the default), naming each student and what
+       `reviveCharacter` writes (`reviveQuestion`), and Cancel writes nothing of this Apply - no row, the others' neither. */
+    const stateNow = await aliveStateReader();
+    const revived = revivesAsked(chosen, stateNow);
+    if (revived.length) {
+        const rows = revived.map(id => ({ name: game.actors.get(id)?.name ?? "?", state: stateNow(id) }));
+        if (!await confirmUndo(reviveQuestion(rows))) return;
+    }
+
     const changed = await applyAliveStates(chosen);
 
     ui.notifications.info(changed
         ? plural("DRPG.Panel.stateSaved", { n: changed })
         : game.i18n.localize("DRPG.Panel.stateUnchanged"));
+}
+
+/**
+ * The state a row of the Students window stands at now, by actor id: "monocub", "dead", "unfound" (a death the GMs keep)
+ * or "alive", as `applyAliveStates` reads it; null for an id that is no actor (2.0 line T2b, EXP-GM-13).
+ */
+async function aliveStateReader() {
+    const { isDeceased, isDeadForGm } = await import("./chapter.mjs");
+    const { isMonocub } = await import("./monocub.mjs");
+    return id => {
+        const a = game.actors.get(id);
+        if (!a) return null;
+        return isMonocub(a) ? "monocub" : isDeceased(a) ? "dead" : isDeadForGm(a) ? "unfound" : "alive";
+    };
+}
+
+/**
+ * The ids an Apply of the Students window would bring back to life (2.0 line T2b, EXP-GM-13; R9042): each row of
+ * `chosen` asked Alive whose state now (`stateOf(id)`) is Dead, Dead (not found) or Monocub. Pure.
+ */
+export function revivesAsked(chosen, stateOf) {
+    return Object.entries(chosen ?? {}).filter(([id, want]) => want?.state === "alive" && ["dead", "unfound", "monocub"].includes(stateOf(id)))
+        .map(([id]) => id);
+}
+
+/**
+ * WHAT THE REVIVE DOES, SAID BEFORE IT IS DONE (2.0 line T2b, EXP-GM-13, 28.11.2026): the question Apply asks for `rows`
+ * (`{ name, state }`, the state before), read from what death.mjs `reviveCharacter` writes, as read on 28.11.2026 - the
+ * dead flag and status off, the skull off the tokens and the body tiles off the map; the dead's Spectator taken away; a
+ * death nobody found dropped from the GMs' record (a row "unfound"); a Monocub's flag cleared first (`applyAliveStates`,
+ * a row "monocub"); voice hears the student with the living again, as it reads the death (voice.mjs, `isDeadForGm`);
+ * and what it does not do: the Truth Bullets the death destroyed stay gone. `{ title, intro, effects, yesLabel }` for
+ * undo-confirm.mjs `confirmUndo`. Pure but for the words.
+ */
+export function reviveQuestion(rows) {
+    const L = key => game.i18n.localize(key);
+    const states = new Set((rows ?? []).map(row => row.state));
+    const effects = [L("DRPG.Panel.reviveFxMark"), L("DRPG.Panel.reviveFxSpectator")];
+    if (states.has("monocub")) effects.push(L("DRPG.Panel.reviveFxMonocub"));
+    if (states.has("unfound")) effects.push(L("DRPG.Panel.reviveFxUnfound"));
+    effects.push(L("DRPG.Panel.reviveFxVoice"), L("DRPG.Panel.reviveFxBullets"));
+    return {
+        title: L("DRPG.Panel.reviveAskTitle"),
+        intro: game.i18n.format("DRPG.Panel.reviveAskIntro", { names: listOf((rows ?? []).map(row => row.name)) }),
+        effects,
+        yesLabel: L("DRPG.Panel.reviveAskYes")
+    };
 }
 
 /**
@@ -655,6 +904,8 @@ export async function applyAliveStates(chosen = {}) {
     const makeKnown = a => (pendingDeath(a) ? publishDeath(a) : markDeceased(a));
 
     const changed = new Set();
+    // What each changed character's state became, for the other GMs (EXP-GM-14, below the loop).
+    const became = new Map();
     for (const [id, want] of Object.entries(chosen)) {
         const actor = game.actors.get(id);
         if (!actor || actor.type !== "character" || isMonokuma(actor) || !want?.state) continue;
@@ -703,6 +954,7 @@ export async function applyAliveStates(chosen = {}) {
                does nothing more (`incidentVictimDied` asks). */
             if (living && died?.chapter) await incidentVictimDied(actor, died.chapter);
             changed.add(actor.id);
+            became.set(actor.id, want.state);
         }
 
         // Silence only means anything for a cub, and only after the state above has
@@ -716,6 +968,14 @@ export async function applyAliveStates(chosen = {}) {
             await setSilenced(actor, want.silenced);
             changed.add(actor.id);
         }
+    }
+    /* THE OTHER GMS ARE TOLD (2.0 line T2c, EXP-GM-14, 28.11.2026; popup.mjs `tellOtherGms`): which characters' states this
+       pass changed and what each became, as the State list names it, in one card. A silence alone is not a state. */
+    if (became.size) {
+        const L = state => game.i18n.localize(state === "unfound" ? "DRPG.Chapter.deadUnfound" : `DRPG.Panel.state.${state}`);
+        const list = listOf([...became].map(([id, state]) => game.i18n.format("DRPG.Messenger.gm.told.stateOf", { name: game.actors.get(id)?.name ?? "?", state: L(state) })));
+        await import("./popup.mjs").then(m => m.tellOtherGms("DRPG.Messenger.gm.told.states", { list }))
+            .catch(err => error("The other GMs were not told of a state changed", err));
     }
     return changed.size;
 }

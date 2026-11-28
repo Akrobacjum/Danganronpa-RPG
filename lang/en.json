@@ -442,6 +442,10 @@
       "voiceTile": {
         "name": "Voice tile instead of the camera dock",
         "hint": "Hides the cameras. The tile shows how many people are in your channel."
+      },
+      "motivesEnabled": {
+        "name": "Players' motives",
+        "hint": "Each living student gets a Personal and a Relationship Motive each chapter, and each motive passed gives Hope. Off: no motives at this table."
       }
     },
     "SettingsWindow": {
@@ -488,7 +492,8 @@
       "sealed": "You cannot search this room. There is nothing in here to find, at any time of day.",
       "roomSetupLine": "Search Tokens per room: {max}, refilled every time of day. A room's - and + buttons change that room alone.",
       "sealedColumn": "No search",
-      "sealedNote": "“No search” shuts the room to Search until you untick it."
+      "sealedNote": "“No search” shuts the room to Search until you untick it.",
+      "lostRace": "Someone took this room's last Search Token at the same moment."
     },
     "Sheet": {
       "ultimateLabel": "Ultimate",
@@ -620,17 +625,17 @@
         "burst": { "one": "Costs {n} action, which your banked Burst pays.", "other": "Costs {n} actions, which your banked Burst pays." },
         "hope": { "one": "No actions left, so this costs {n} Hope.", "other": "No actions left, so this costs {n} Hope." },
         "hopeHeld": { "one": "You hold {held} Hope.", "other": "You hold {held} Hope." },
-        "stressAfterHope": { "one": "No actions and no Hope left, so this costs {n} Sanity.", "other": "No actions and no Hope left, so this costs {n} Sanity." },
+        "hopeAfterSanity": { "one": "No actions and no Sanity left, so this costs {n} Hope.", "other": "No actions and no Sanity left, so this costs {n} Hope." },
         "stressAfterAction": { "one": "No actions left, so this costs {n} Sanity.", "other": "No actions left, so this costs {n} Sanity." },
         "skippedAction": { "one": "No action is needed here. This costs {n} Sanity.", "other": "No action is needed here. This costs {n} Sanity." },
         "breakdown": "That is your last Sanity. Paying it puts you in Breakdown.",
         "free": "This costs nothing."
       },
       "nothingLeft": {
-        "objection": "No action, no Hope, and no Sanity left, so you cannot object.",
-        "analyze": "No action, no Hope, and no Sanity left, so there is nothing to pay for Analyze with.",
+        "objection": "No action, no Sanity, and no Hope left, so you cannot object.",
+        "analyze": "No action, no Sanity, and no Hope left, so there is nothing to pay for Analyze with.",
         "analyzeOneStep": "No action left, so there is nothing to pay for Analyze with.",
-        "palm": "No action, no Hope, and no Sanity left, so there is nothing to pay for Palm with.",
+        "palm": "No action, no Sanity, and no Hope left, so there is nothing to pay for Palm with.",
         "palmOneStep": "No action left, so there is nothing to pay for Palm with.",
         "tamper": "No action left, and Tamper takes nothing else.",
         "tamperSkippedAction": "No action is needed here, but you have no Sanity left to pay with."
@@ -643,6 +648,7 @@
       },
       "refunded": "You get {what} back.",
       "refundLost": "The {what} you paid did not come back, because the Despair Overflow blocks Hope. Tell the GM.",
+      "refundNoGm": "Your Objection lapsed because no GM could take your Truth Bullet. You get {what} back.",
       "noPrice": "This is not something you can do."
     },
     "Assign": {
@@ -669,7 +675,10 @@
       "notEnough": "{call} costs {cost} Despair, and the pool can spend only {held}.",
       "unknownCall": "Unknown Despair Call: {key}.",
       "poolEmpty": "That pool has no Despair to give.",
-      "hopeAlreadyFull": "Their Hope is already at maximum.",
+      "hopeAlreadyFull": {
+        "one": "{name} already has the maximum Hope.",
+        "other": "All {n} already have the maximum Hope."
+      },
       "hopeConverted": "{who} gives you {n} Hope from their Despair.",
       "owed": {
         "one": "{n} owed",
@@ -1098,13 +1107,13 @@
       "tierShort": "Tier {tier}",
       "situationAfterRoll": "{n} from the situation: the total that counts is {total}.",
       "waitsForGm": "GM",
-      "murderSpendsAnyway": "Confirming spends the action whatever comes of it. You learn how it went when the Eclipse ends, or sooner if a GM refuses it.",
+      "murderSpendsAnyway": "Confirming spends the action. A GM's refusal gives it back; an empty room or a witness when the Eclipse ends does not. You learn how it went when the Eclipse ends, or sooner if a GM refuses it.",
       "murderPromptParked": "What are you doing, and how? The GM reads this with your declaration and has it again when the Eclipse ends.",
       "murderParkedConfirm": "Make the attempt",
       "murderDeclareYes": "Declare the murder",
-      "murderParked": "Your Direct Murder is declared. If a GM refuses it, you hear at once; otherwise you learn how it went when the Eclipse ends. An incident opens only if you are then alone with one other person and none is open yet.",
+      "murderParked": "Your Direct Murder is declared. If a GM refuses it, you hear at once and get the action back; otherwise you learn how it went when the Eclipse ends. An incident opens only if you are then alone with one other person and none is open yet.",
       "murderParkedToast": "Declared. You learn the outcome when the Eclipse ends.",
-      "murderSecondDeclaration": "{killer} also declared a Direct Murder during the Eclipse, but an incident was already open. The attempt is refused, and the action stays spent.",
+      "murderSecondDeclaration": "{killer} also declared a Direct Murder during the Eclipse, but an incident was already open. The attempt is refused, and the action goes back.",
       "murderCancelled": "{killer}'s Direct Murder in {room} came to nothing: {reason}",
       "murderNobodyGm": "nobody else was in the room.",
       "murderWitnessGm": { "one": "{n} person besides the victim was in the room and would have seen it.", "other": "{n} people besides the victim were in the room and would have seen it." },
@@ -1118,17 +1127,19 @@
       "murderNeedsApproval": "A Direct Murder, declared during the Eclipse. Nothing opens unless a GM allows it, and who the killer ends up alone with is settled when the Eclipse ends.",
       "murderAllow": "Allow: {stat}",
       "murderRefuse": "Refuse",
-      "murderRefused": "The attempt is refused. The action stays spent.",
+      "murderRefused": "The attempt is refused. Your action comes back.",
       "murderApprovedGm": "{name}'s Direct Murder is allowed. It resolves when the Eclipse ends.",
-      "murderRefusedGm": "{name}'s Direct Murder is refused. The action stays spent.",
+      "murderRefusedGm": "{name}'s Direct Murder is refused. The action goes back.",
       "murderNotParked": "That declaration is no longer waiting: the Eclipse has ended, or a GM has already ruled on it.",
       "murderRulingTitle": "A ruling to make",
       "murderAsk": "{killer} declared a Direct Murder during the Eclipse and ended it alone with {victim} in {room}. Open the incident?",
-      "murderAskNote": "No GM answered this when it was declared. Refusing opens nothing, and so does closing this window; the action stays spent either way.",
+      "murderAskNote": "No GM answered this when it was declared. The new time of day begins once you answer. Refusing opens nothing, and so does closing this window; either way the killer gets the action back.",
       "palmTitle": "{action} - {trait}, beat {n}",
       "needed": "needed {n}",
       "observeGmMode": "The way they were looking: {mode}.",
-      "dynamicMissedGm": "The roll missed. There is nothing to give; the action stays spent."
+      "dynamicMissedGm": "The roll missed. There is nothing to give; the action stays spent.",
+      "murderNoteCloseSends": "Closing this window sends the declaration with no note: its action is paid already.",
+      "murderSendNoNote": "Send without a note"
     },
     "Analyze": {
       "analyseBullet": "Identify a Truth Bullet",
@@ -1136,6 +1147,8 @@
       "whichBullet": "Which Truth Bullet?",
       "onBullet": "Analyze: {name}",
       "noBullets": "You have nothing left to analyze.",
+      "unresolved": "The GM's browser did not answer, so this Analyze is not settled. The action is spent; the GMs got a card and will settle the roll by hand.",
+      "unresolvedGms": "{actor}'s Analyze (a roll of {total}) was not settled: the primary GM did not answer. The action is spent; settle it by hand (Give a Truth Bullet, or an answer in the player's thread).",
       "sent": "You analyze {name}. The result comes on a card of its own.",
       "identifiedTitle": "Identified",
       "identified": "{name} is {a} {type}.",
@@ -1287,7 +1300,10 @@
     },
     "Body": {
       "noToken": "{name}'s token is on no scene with rooms, so no body was left on the map. Students can search their belongings at their token instead.",
-      "tile": "{name}'s body"
+      "tile": "{name}'s body",
+      "answeredElsewhere": "{gm} has answered the discovery in {room} already.",
+      "loneFinderTitle": "A body found alone",
+      "loneFinderGm": "{finder} has found {name}'s body alone in {room}. Nothing is announced: they were told privately."
     },
     "Monocub": {
       "panelTitle": "Monocub",
@@ -1426,7 +1442,9 @@
       "meddleCostShort": { "one": "{hope} Hope, {actions} action", "other": "{hope} Hope, {actions} actions" },
       "silencedBadge": "Can't discuss the crime",
       "silencedTooltip": "You're a witness: you can't discuss the crime until this chapter ends; Confusion still works.",
-      "invite": "Invite as a Monocub"
+      "invite": "Invite as a Monocub",
+      "askFromYourPool": "Give pays from the Despair pool of the GM who presses it.",
+      "askPoolEmpty": "Your Despair pool ({pool}) has no Despair to give, and Give pays from the pool of the GM who presses it. The card stays open: a GM with Despair can press Give, or you can press Not now."
     },
     "Mastermind": {
       "lair": {
@@ -1624,7 +1642,12 @@
       }
     },
     "Floor": {
+      "waitingIntro": "These requests still wait on a GM's decision. Start the Class Trial anyway?",
+      "startAnyway": "Start anyway",
+      "waitingObserve": "a find in {room} waits for its words",
+      "holderGone": "{name} holds the floor and is not connected. Press Skip or End this mode on the trial's bar.",
       "next": {
+        "announceVote": "The vote is counted. Announce the result to the table.",
         "start": "No Class Trial is running. Start the Class Trial.",
         "openDebate": "The trial is in discussion. Open the debate when the room is ready for one.",
         "openAgain": "An Objection was overruled after its exchange. Open the debate again with the time it had left.",
@@ -1636,7 +1659,7 @@
         "vote": "The ballots are out. When they are back, Close and count in The vote.",
         "verdict": "The vote is counted. Deliver the verdict.",
         "finishVerdict": "The verdict stopped before every step was done. Finish the verdict.",
-        "finishElsewhere": "The verdict stopped before every step was done. Only {name} can finish it.",
+        "finishElsewhere": "The verdict stopped before every step was done. A full GM can finish it, {name} for one.",
         "verdictElsewhere": "{name} is giving the verdict. End the chapter once it is done.",
         "chapterEnd": "The verdict is in. End the chapter.",
         "caseSummary": "The verdict is in. Show the case summary.",
@@ -1683,6 +1706,7 @@
       },
       "trialEnded": "The Class Trial has ended; the chapter has not.",
       "lead": {
+        "announceVote": "The vote is counted. Announce the result to the table next.",
         "start": "No Class Trial is running. Press Start the Class Trial to move the phase, tell the table, and open the trial in discussion.",
         "openDebate": "The trial is in discussion. Open the debate when the table is ready to argue, and send the ballots from The vote once it has argued it out.",
         "openAgain": "The GM overruled an Objection after its exchange, and the trial is in discussion. Open the debate again with the time it had left, or send the ballots from The vote.",
@@ -1692,7 +1716,7 @@
         "vote": "The ballots are out. When they are back, press Close and count in The vote.",
         "verdict": "The vote is counted. Deliver the verdict next.",
         "finishVerdict": "The verdict stopped before every step was done. Press Finish the verdict to run the rest.",
-        "finishElsewhere": "The verdict stopped before every step was done, and only {name} can finish it. Ask {name} to do so before the chapter ends.",
+        "finishElsewhere": "The verdict stopped before every step was done, and an Assistant GM cannot finish it. Ask a full GM, {name} for one, to do so before the chapter ends.",
         "verdictElsewhere": "{name} is giving the verdict. If their page reloaded during it, Finish the verdict is on their console. Do not end the chapter until the verdict is done.",
         "chapterEnd": "The verdict is in. End the chapter for the reveal and the next chapter.",
         "caseSummary": "The verdict is in. Show the players the case summary, then end the chapter.",
@@ -1730,6 +1754,7 @@
         "overrule": "Overrule",
         "endMode": "End this mode",
         "notTrial": "Only during a Class Trial.",
+        "notPrimary": "The primary GM has changed. Try again.",
         "noMode": "No mode is running. Open the debate or start another mode first.",
         "noTurn": "A debate has no turn to skip. To close it, press End this mode.",
         "noTime": "The debate has no time left to take.",
@@ -2009,9 +2034,12 @@
         "doItCostTooltip": {
           "one": "Spends {n} action and gives you the rest benefits you ticked",
           "other": "Spends {n} actions and gives you the rest benefits you ticked"
-        }
+        },
+        "murderSendNoNoteTooltip": "Sends the declaration now, with no note. Closing the window does the same."
       },
       "Trial": {
+        "notYetTooltip": "Leaves the result unannounced: the console's next step and the vote window offer Announce",
+        "announceTooltip": "Posts the vote's result card to the whole table, once",
         "moveToChapterToTooltip": "Moves the clock to the next chapter and ends an Investigation still open",
         "countThisAsSessionTooltip": "Raises the session number and ends an Investigation still open",
         "finishTheChapterSTooltip": "Runs the steps that did not finish, in their order",
@@ -2052,7 +2080,12 @@
         "scrubAtItTooltip": "Rolls to wipe the chosen Remnant away",
         "carryItThereTooltip": "Rolls to drag the body into the room you picked",
         "killerTooltip": "Picking a killer ticks Indirect murder when they have a finished trap, and unticks it when not",
-        "executedEachTooltip": "Ticked: executed if the table got it wrong. Untick to spare this student."
+        "executedEachTooltip": "Ticked: executed if the table got it wrong. Untick to spare this student.",
+        "wrongStepOffersTooltip": "Ticked: a wrong verdict gives the Blackened their Reinforced Level Up. Untick to leave it out.",
+        "wrongStepRuleTooltip": "Ticked: a wrong verdict asks the Blackened for their new rule. Untick to leave it out.",
+        "wrongStepDespairTooltip": "Ticked: a wrong verdict fills every Monokuma's Despair pool. Untick to leave it out.",
+        "ballotChoiceTooltip": "A vote for this student. Only the GMs see your pick. Once you cast your vote, you cannot change it.",
+        "startAnywayTooltip": "Starts the Class Trial with these requests still waiting; their cards stay as they are"
       },
       "CasePlan": {
         "clearPlanTooltip": "Clears one chapter's planned Key Remnants and case schema, after a question that counts them",
@@ -2204,7 +2237,8 @@
         "placeFinalNowTooltip": "Places the Final Truth Remnant in the room you picked, as Save would",
         "keepForLaterTooltip": "Your words are kept and nothing goes on the map; Save places it later",
         "allOpenTooltip": "On, every node shows its fields. Off, a node shows its summary until you click it.",
-        "foldedListTooltip": "Opens the list: tick what this node rests on, or what it refutes."
+        "foldedListTooltip": "Opens the list: tick what this node rests on, or what it refutes.",
+        "nodeOpensMapTooltip": "Opens this node on the Map in the Investigation window"
       },
       "Sweep": {
         "Actions": {
@@ -2329,7 +2363,8 @@
           "experienceUpTooltip": "This experience adds one more when a Talent Call brings it into a roll",
           "newExperienceTooltip": "A Talent Call can add it to a roll it fits, once a GM approves",
           "acceptRuleTooltip": "Your student becomes a Monocub at once, bound by the Rule above",
-          "revokeRuleTooltip": "On Save the rule is revoked; with Announce changes ticked, everyone sees it on a card"
+          "revokeRuleTooltip": "On Save the rule is revoked; with Announce changes ticked, everyone sees it on a card",
+          "pickedTargetTooltip": "Ticked, this student gets their own copy of this Truth Bullet."
         },
         "Setup": {
           "facilityCostsActionTooltip": "On, using it costs the student an action; off, it's free. The Overflow's Toll adds to either",
@@ -2390,7 +2425,8 @@
           "bulletNoteTooltip": "Goes with the Truth Bullet when you give it. Only GMs read it",
           "bulletRecipientTooltip": "Who Give a Truth Bullet opens for. Everyone gives each living student a copy",
           "finalNoteTooltip": "Kept with the Final Truth Remnant when you place it. Only GMs read it",
-          "finalRoomAskTooltip": "Place it puts the Final Truth Remnant at a random spot in this room, with everything the plan holds"
+          "finalRoomAskTooltip": "Place it puts the Final Truth Remnant at a random spot in this room, with everything the plan holds",
+          "erasedListTooltip": "The Remnants clean-ups erased, newest first. A Reroll that puts one back takes it off this list."
         },
         "More": {
           "brochureTabTooltip": "The rules on one page: your statistics, your resources, and what each time of day holds.",
@@ -2488,6 +2524,21 @@
       }
     },
     "Vote": {
+      "silentGone": {
+        "one": "{n} of those ballots is with a player who is not connected now: {names}.",
+        "other": "{n} of those ballots are with players who are not connected now: {names}."
+      },
+      "notYet": "Not yet",
+      "announce": "Announce the result",
+      "previewIntro": "Only the GMs see this. The table gets the card when you announce it.",
+      "previewTitle": "The vote's result",
+      "verdictSkipped": "Left out in the verdict's window: {steps}.",
+      "wrongSteps": {
+        "legend": "When they got it wrong",
+        "offers": "The Blackened's Reinforced Level Up",
+        "rule": "The Blackened's new rule",
+        "despair": "Every Despair pool filled"
+      },
       "openTitle": "The vote",
       "openIntro": "Send the ballots, wait for them to come back, then close and count.",
       "privacyNote": "Who voted for whom stays with the GMs until the next vote opens. The table sees only the totals.",
@@ -2516,6 +2567,7 @@
       "ballotTitle": "Who did it?",
       "ballotIntro": "Vote for whoever you believe is the Blackened. You may vote for yourself, for each Monokuma by name, and for the dead.",
       "ballotNote": "Your vote goes to the GMs alone. The table sees only the totals.",
+      "ballotFinal": "Once you cast your vote, you cannot change it.",
       "who": "Your vote",
       "cast": "Cast your vote",
       "castConfirmed": "Your vote is in.",
@@ -2595,7 +2647,7 @@
       "unfoundDead": "Dead, though only the GMs know it: {names}. If you pick a student named here, their death becomes the execution, and the table learns of it when the sentence is carried out.",
       "storeNotReady": "This browser is still loading the ballots, so it cannot yet show who has voted.",
       "movedOn": "The vote has moved on since this window opened.",
-      "openNoBallots": "The vote's round {n} is open, but this browser holds none of its ballots. The primary GM counts them, so Close and count still works; you can also Start the vote over.",
+      "openNoBallots": "The vote's round {n} is open, but this browser holds none of its ballots. The primary GM counts them, so Close and count still works.",
       "verdictCardTitle": "THE VERDICT",
       "verdictRight": "The class got it right.",
       "verdictWrong": "The class got it wrong.",
@@ -2620,8 +2672,10 @@
         "finalExecution": "the execution",
         "finalLevelUps": "the Level Ups that waited",
         "finalBets": "Ghost Bets",
-        "mastermind": "clearing the Mastermind's pick"
-      }
+        "mastermind": "clearing the Mastermind's pick",
+        "motives": "the Level Ups for motives"
+      },
+      "finishTaken": "{name} is finishing this verdict already."
     },
     "Music": {
       "notSet": "- not set -",
@@ -3063,7 +3117,8 @@
         "spent": "it is no longer on offer",
         "failed": "the new incident did not start",
         "trial": "a Class Trial is in session",
-        "dead": "one of the two is no longer alive"
+        "dead": "one of the two is no longer alive",
+        "second": "another murder opened first at these lights"
       },
       "victimUnderAttackBy": "<strong>{killer} is moving on you.</strong> The incident has begun, and the first turn is yours: press Fight Back under Actions on your character sheet.",
       "victimSomeoneMoves": "<strong>Someone is moving on you.</strong> The incident has begun, and the first turn is yours: press Fight Back under Actions on your character sheet.",
@@ -3094,7 +3149,24 @@
       "castMissingHere": "This browser lacks the incident's cast and cannot work out the turn. Press Enter the cast by hand in the health check, or let a GM who holds it act.",
       "castNotArrived": "The other GMs' copies of the incident's cast have not reached this browser yet. Try again in a moment.",
       "deniedByIncident": "The incident has taken this one away from you.",
-      "trackerScore": "{total} against {n}"
+      "trackerScore": "{total} against {n}",
+      "victimAttemptFailed": "Someone tried to kill you, and failed.",
+      "incidentRollFree": "This roll earns you no Hope and feeds no Despair.",
+      "openingWaitsOnPick": "The opening waits on a GM's pick of its statistic. If that window was closed, Ask for the opening roll again opens it once more.",
+      "trackerStageSixWaits": "Stage 6 lasts until you press End the murder.",
+      "stageSixEndsByGm": "The GM ends the Tamper stage. When you have finished cleaning up, tell the GM in your messenger thread.",
+      "throwForPlayer": "Throw for the player",
+      "throwForPlayerConfirm": "The roll is thrown here, on your screen. The player's roll window closes, and they are told that you throw for them.",
+      "openingThrownByGm": "The GM {gm} throws your opening roll for you.",
+      "awayTitle": "A participant left",
+      "awayGm": "{user} has left, and nobody plays {name} now.",
+      "awayTracker": "Nobody playing {name} is connected.",
+      "awayHint": {
+        "openingRoll": "You can press Throw for the player.",
+        "incident": "You can press Pass the turn.",
+        "resolution": "You can press End the murder."
+      },
+      "questionAnswered": "{gm} has answered the incident's question already."
     },
     "Investigation": {
       "clearPlan": {
@@ -3227,8 +3299,16 @@
       },
       "finalFoundBy": "Found by",
       "finalNobody": "Nobody has found it",
+      "chargeUnanswered": "The primary GM did not answer the Key Remnant fee as the Class Trial opened, so it was not charged. Charge it with the button below.",
       "chargeTooLate": "No Despair was charged for unfound Key Remnants: the clock is in chapter {now}, but the last case belongs to chapter {was}, so this chapter has no case to count.",
-      "traceAnalysis": "What analysis reveals"
+      "traceAnalysis": "What analysis reveals",
+      "erasedTitle": {
+          "one": "Erased at a clean-up ({n})",
+          "other": "Erased at a clean-up ({n})"
+      },
+      "erasedRow": "{name}, {room}: chapter {chapter}, day {day}, {time}. Erased at {who}'s clean-up.",
+      "erasedRowNobody": "{name}, {room}: chapter {chapter}, day {day}, {time}. Erased at a clean-up.",
+      "erasedNoRoom": "no room"
     },
     "Live": {
       "movedUnder": "Changed elsewhere to: {value}",
@@ -3379,6 +3459,19 @@
       "imageBroken": "This picture does not load. Pick the file again."
     },
     "Chapter": {
+      "newChapter": {
+        "title": "Chapter {chapter} begins",
+        "fresh": "Starts over:",
+        "kept": "Stays:",
+        "morning": "A new morning, with actions and Search Tokens refilled.",
+        "sweep": "The last case's Truth Bullets are collected, except Faint and Final Truth ones.",
+        "faint": "The Faint Remnants are gone from the map.",
+        "keys": "The last case's Key Remnants are gone from the map.",
+        "items": "What you carry in your inventory.",
+        "keptFaint": "Your Faint and Final Truth Bullets.",
+        "bullets": "Your Truth Bullets.",
+        "nothing": "The chapter's number alone."
+      },
       "deathTitle": "A character dies",
       "whoDied": "Who died?",
       "chooseOne": "- choose -",
@@ -3438,6 +3531,7 @@
       "bodyFound": "A body has been found in {room}.",
       "bodyFoundNamed": "{name} has been found dead in {room}.",
       "bodyCalled": "Everyone is gathered in the room with the body. The GM will start the Investigation.",
+      "bodyCalledNext": "Once it starts, Observe and Analyze turn up Truth Bullets for the trial, and the GM ends it by starting the Class Trial.",
       "bodyDone": "Everyone was brought to {room}.",
       "promoted": {
         "one": "{n} Remnant now counts as evidence of this murder.",
@@ -3502,7 +3596,8 @@
         "clock": "moving the clock",
         "trial": "closing the trial",
         "morning": "opening the next morning",
-        "hold": "clearing the body's discovery"
+        "hold": "clearing the body's discovery",
+        "players": "telling the table what the new chapter starts with"
       }
     },
     "TrialScene": {
@@ -3582,6 +3677,12 @@
       "castToken": "Token in the hall"
     },
     "Trial": {
+      "objectionAimedElsewhere": "The Objection went to {target}: the target is chosen from what the primary GM hears.",
+      "objectionSpeakersFresh": "Who has spoken is heard by the primary GM's browser, and when the primary changes it starts over. Wait until somebody speaks.",
+      "recordWrittenHere": "The primary GM {name} did not answer a write of the Class Trial's record, so {gm}'s browser wrote it. If the trial console shows something odd, check it on both screens.",
+      "sentenceNotCarried": "The sentence on {names} was not carried out: the primary GM did not answer. If the student is still alive, press Carry out the sentence again.",
+      "sentenceAgain": "Carry out the sentence again",
+      "sentenceAgainTooltip": "Asks the primary GM to carry out the sentence. A sentence already carried out is not carried out twice.",
       "presentTooltip": "Present this Truth Bullet: everyone sees it, and everyone else in the trial gets a copy.",
       "presentTitle": "Present {name}",
       "presentIntro": "Everyone will see {name} ({type}) on a card, with only what your sheet shows and none of the GM's notes.",
@@ -3686,7 +3787,10 @@
       },
       "objectionClosingNobody": "Nobody is speaking in the Closing Argument now, so there is nobody to object to.",
       "objectionClosingSpeaker": "In the Closing Argument, an Objection can only be aimed at whoever is speaking.",
-      "objectionClosingDecision": "After the exchange, the GM decides who continues the Closing Argument: the speaker or one who objected."
+      "objectionClosingDecision": "After the exchange, the GM decides who continues the Closing Argument: the speaker or one who objected.",
+      "phaseStepsEntryFinished": "The Class Trial's start was cut off on {gm}'s browser before it finished. This browser finished the rest of its steps.",
+      "phaseStepsExitFinished": "The Class Trial's end was cut off on {gm}'s browser before it finished. This browser finished the rest of its steps.",
+      "phaseBudgetCut": "{gm}'s browser was handing out the trial's actions when it was cut off. This browser did not hand them out again: check each student's actions in the Students window."
     },
     "Handover": {
       "alreadyHasKey": "{who} already has a key to that room.",
@@ -3770,7 +3874,10 @@
       "pickGone": "Nobody is waiting on this Observe anymore: its player stopped waiting, its time ran out, or another GM answered it first.",
       "tiedFlag": "tied to the crime",
       "describeTitle": "Observe: what the student sees",
-      "describeRecovered": "{actor}'s find in {room} waited on a describe window that a reload closed. It went out under its prefilled name, with no words: add them in the Investigation window.",
+      "describeRecovered": "{actor}'s find in {room} waited on a describe window that closed with no answer (a page reload, or a GM leaving). It went out under its prefilled name, with no words: add them in the Investigation window.",
+      "describing": "The GM is describing your find. The result comes when the GM is done, in a few minutes at most.",
+      "unresolved": "The GM's browser did not answer, so this Observe is not settled. The action is spent; the GMs got a card and will settle the roll by hand.",
+      "unresolvedGms": "{actor}'s Observe (a roll of {total}) was not settled: the primary GM did not answer. The action is spent; settle it by hand (Give a Truth Bullet, or an answer in the player's thread).",
       "describeWaiting": "{actor}'s find in {room} waits for its words on {gm}'s screen.",
       "describeHere": "Write it here",
       "describeHereTooltip": "Opens this find's window here. The find carries the first words written, here or on the other GM's screen.",
@@ -3795,9 +3902,19 @@
       "nonObviousHint": "As a sweep, but the hardest Remnant to spot; only this way finds a hidden secret project.",
       "followTracesHint": "Find what you left behind.",
       "specificHint": "Say what you seek; a GM, blind to your total, picks the Remnant. Blank is a sweep.",
-      "anythingHint": "Anything but a Remnant. A GM rules on it."
+      "anythingHint": "Anything but a Remnant. A GM rules on it.",
+      "describeTakenBy": "{actor}'s find already has its words from {gm}, and went out as “{name}”. What you typed here was not sent: add it in the Investigation window.",
+      "describeTakenTimedOut": "Nobody answered {actor}'s find in time, so it went out as “{name}”, with no words. Add them in the Investigation window.",
+      "describeTimedOutGms": "{actor}'s find in {room} went out as “{name}”, with no words: nobody answered its window in time. Add its words in the Investigation window."
     },
     "TruthBullet": {
+      "copyChanged": "The GM changed your Truth Bullet “{old}”: {parts}.",
+      "copyPart": {
+        "name": "its name, now “{name}”",
+        "words": "its description",
+        "image": "its picture",
+        "reading": "its reading"
+      },
       "title": "Truth Bullet",
       "give": "Give a Truth Bullet",
       "takeAway": "Take a Truth Bullet away",
@@ -3862,7 +3979,19 @@
         "other": "{n} Truth Bullets from an older version now have a type, a visibility, and a chapter. Their real types were lost, so each is recorded as Neutral. Where that matters, take one away and give one with its real type in Give / take items."
       },
       "editReverted": "{player} changed what their Truth Bullet “{bullet}” says or what it is. The change was undone: only a GM can change evidence.",
-      "editUnrestored": "{player} changed the Truth Bullet “{bullet}”. There is no record of what it said before, so the change stays on that copy alone. Check it by hand."
+      "editUnrestored": "{player} changed the Truth Bullet “{bullet}”. There is no record of what it said before, so the change stays on that copy alone. Check it by hand.",
+      "recipientPicked": "Picked students",
+      "pickedLegend": "Who gets a copy",
+      "pickedNone": "Tick at least one student.",
+      "copyOrigin": {
+          "label": "Copies",
+          "found": "You found this yourself. Other students may hold their own copy of this Remnant if they found it too.",
+          "shared": "{name} handed you this copy and keeps one too.",
+          "given": "A GM gave you this Truth Bullet.",
+          "givenMany": "A GM gave this Truth Bullet to other students too.",
+          "autopsy": "Other students got this autopsy too.",
+          "gave": "You handed a copy to {names}."
+      }
     },
     "Inventory": {
       "overCap": "{actor} is now over the {category} limit ({held}/{limit}). The item was given anyway.",
@@ -4001,7 +4130,8 @@
         "whyBedroom": "This is somebody else's bedroom.",
         "whyDoors": { "one": "This room has more than {n} open door.", "other": "This room has more than {n} open doors." },
         "seenBy": "{name} barricades {room} from inside.",
-        "done": "You barricade {room}. Until you leave or the time of day ends, nobody walks in through a door unless they force it."
+        "done": "You barricade {room}. Until you leave or the time of day ends, nobody walks in through a door unless they force it.",
+        "whyBarricaded": "A barricade already stands in this room."
       },
       "tail": {
         "nobody": "Nobody else stands in this room to tail.",
@@ -4387,8 +4517,8 @@
       "silencedBadge": "Silenced",
       "chainedBadge": "Chained",
       "motiveSet": {
-        "one": "The motive is announced, with a deadline of one time of day.",
-        "other": "The motive is announced, with a deadline of {n} times of day."
+        "one": "The Monokuma Motive is announced, with a deadline of one time of day.",
+        "other": "The Monokuma Motive is announced, with a deadline of {n} times of day."
       },
       "freeShort": "Free",
       "gatherRoomGone": "The assembly in “{room}” could not be held: the room is no longer on its scene. It is called off and its Despair stays spent. Move the characters by hand.",
@@ -4407,7 +4537,8 @@
       "choiceAsk": "Which of the two?",
       "talentAsk": "For your next roll: an experience, or your Ultimate?",
       "rowNoExperiences": "No experiences on your sheet yet.",
-      "rowArmed": "You already hold it for your next roll."
+      "rowArmed": "You already hold it for your next roll.",
+      "motiveSetOpen": "The Monokuma Motive is announced, with no deadline."
     },
     "Monokuma": {
       "toggle": "Mark as Monokuma",
@@ -4441,7 +4572,7 @@
       "unmarked": "{name} is no longer a Spectator.",
       "talk": "Talk with the Spectators",
       "talkBack": "Listen in your room",
-      "noChat": "A Spectator has no chat."
+      "noChat": "A Spectator has no chat. You can write to the GMs in your own messenger thread."
     },
     "Class": {
       "notInClass": "Not in the class",
@@ -4553,12 +4684,12 @@
         "other": "Lights out. Everyone can make up to {n} crossings between connected rooms to place their token. Nobody sees anyone else until the Eclipse ends."
       },
       "yourMoves": {
-        "one": "You are in {room} and have one room crossing. Drag your token into a connected room; locked doors still stop you.",
-        "other": "You are in {room} and have {n} room crossings. Drag your token into a connected room; locked doors still stop you."
+        "one": "You are in {room} and have one room crossing. Drag your token into a connected room; locked doors still stop you. Going back to a room counts as a crossing too.",
+        "other": "You are in {room} and have {n} room crossings. Drag your token into a connected room; locked doors still stop you. Going back to a room counts as a crossing too."
       },
       "moved": {
-        "one": "You are now in {room}, with {left} crossing left during this Eclipse.",
-        "other": "You are now in {room}, with {left} crossings left during this Eclipse."
+        "one": "You are now in {room}, with {left} crossing left during this Eclipse. Going back to a room counts as a crossing too.",
+        "other": "You are now in {room}, with {left} crossings left during this Eclipse. Going back to a room counts as a crossing too."
       },
       "noMovesLeft": "Your Eclipse crossings are used up, so your token stays where it was.",
       "actionsLocked": "During an Eclipse, only Move and a Direct Murder are allowed; everything else waits until the Eclipse ends. Actions are already refilled.",
@@ -4579,7 +4710,11 @@
       "murderWindowLocked": "No incident opens during an Eclipse. Open it once the Eclipse ends; a trap's card keeps its button until then.",
       "murderLocked": "No incident opens during an Eclipse. A Direct Murder declared in it is judged when the Eclipse ends.",
       "bodyLocked": "You cannot announce a body during an Eclipse, and no body is discovered automatically either. Wait until the Eclipse ends.",
-      "panelLocked": "Locked until the Eclipse ends."
+      "panelLocked": "Locked until the Eclipse ends.",
+      "declarationLost": "Your Direct Murder declared in the dark was lost before the lights could judge it. Your action comes back.",
+      "declarationLostGm": "{killer}'s Direct Murder was declared in an Eclipse that has ended, and its lights never judged it. It is dropped, and the action goes back.",
+      "declarationLostOpenGm": "{killer}'s Direct Murder was allowed at the lights, but its incident did not open before a reload, and it cannot open now. It is dropped, and the action goes back.",
+      "lightsWaitOpening": "The lights wait for {name}'s opening roll. If the player cannot throw it, press Throw for the player in the incident tracker, or End the murder."
     },
     "Movement": {
       "unlawfulArrival": "{name} went {into} by a crossing the rules do not allow, and was not put back. Until they stand in a room they could reach {from}, they do not count as a witness to a body or a third party to a murder. Moving the token as a GM makes their spot lawful.",
@@ -5112,7 +5247,17 @@
         "trial.present": "Presenting a Truth Bullet",
         "ready.open": "Asking the players whether they are done",
         "ready.answer": "Your answer to the GM",
-        "ready.end": "Ending the question to the players"
+        "ready.end": "Ending the question to the players",
+        "card.takenOver": "A card taken over by another GM",
+        "ask.withdraw": "Withdrawing a request you made",
+        "ask.state": "Your request's state, from the GM",
+        "bridge.playerReady": "Telling the GMs that your page has loaded",
+        "eclipse.judge": "The rooms at the lights, read on the primary GM",
+        "season.reset": "Reset the season by a second GM, on the primary GM",
+        "resolve.lost": "An Observe or Analyze the primary GM did not answer",
+        "motive.set": "Writing a motive",
+        "motive.report": "Reporting a motive",
+        "motive.rule": "Ruling on a motive"
       },
       "notDone": "“{what}” was not carried out. {why}",
       "nothingSpent": "You keep your action and your Hope.",
@@ -5198,7 +5343,9 @@
         "noBudget": "No Free Move and no actions left.",
         "eclipseSpent": "Your Eclipse crossings are used up.",
         "roundMovedOn": "The GM is asking again: answer the new question.",
-        "notInRound": "This question is for the players whose students are in play, and yours is not."
+        "notInRound": "This question is for the players whose students are in play, and yours is not.",
+        "roundOpen": "Another GM is asking the players a different question right now.",
+        "barricadeStands": "A barricade already stands in this room."
       },
       "criticalHint": "This roll is a critical, so give the player a substantial hint.",
       "send": "Send to the GM",
@@ -5216,7 +5363,7 @@
       "settledGone": "The player was no longer waiting.",
       "settledUnconfirmed": "Answered by {name}, but nothing confirms that the answer arrived.",
       "alreadyRuled": "{gm} already ruled on this card.",
-      "askNotHeld": "The player is no longer waiting on this card: they reloaded and asked again, or its time ran out. Nothing was sent.",
+      "askNotHeld": "The player is no longer waiting on this card: they withdrew the request, reloaded, or its time ran out. Nothing was sent.",
       "notTheirCharacter": "This card names a character its writer does not own. Nothing was ruled, and the card is closed.",
       "claimBusy": "{gm} is ruling on this card right now.",
       "alreadySettled": "This card has already been answered.",
@@ -5231,7 +5378,25 @@
       "createItemStays": "“Create an item” keeps this card open, so you can still pick another answer.",
       "giveItem": "Give an existing item",
       "keyRemnantHere": "Create a Key Remnant here",
-      "unnamed": "Unnamed request"
+      "unnamed": "Unnamed request",
+      "claimedBy": "{gm} has been ruling on this card since {time}.",
+      "takeOver": "Take over the card",
+      "takeOverTitle": "Take over the card",
+      "takeOverAsk": "{gm} has been ruling on this card since {time}. Take it over? Their window for this card will close.",
+      "claimTakenOver": "{gm} took over this card. Your window for it is closed, and nothing from it was sent.",
+      "claimOwnOpen": "You already have this card's window open. Finish it or close it.",
+      "takeOverTooltip": "Closes the other GM's window of this card and holds the card for you. Then pick an answer on it.",
+      "takeOverNowTooltip": "Closes the other GM's window of this card and opens yours for this answer.",
+      "timeLeft": "Time to rule: {time}.",
+      "timeUp": "Time is up: the player is no longer waiting for this ruling.",
+      "withdraw": "Withdraw request",
+      "withdrawTooltip": "Ends this request. You keep everything it would have cost.",
+      "withdrawn": "Request withdrawn. You keep everything it would have cost.",
+      "askRuling": "A GM is reading your request.",
+      "waitLeft": "The request stays open for {time}.",
+      "settledWithdrawn": "Request withdrawn.",
+      "askerLeft": "{name} disconnected at {time}. If they come back after a reload, they will ask again.",
+      "settledReloaded": "The page was reloaded, so this request is no longer waiting. You can ask again."
     },
     "Tables": {
       "installed": "Item tables ready: {created} created, {skipped} already existed.",
@@ -5341,7 +5506,17 @@
         "other": "Actions refilled for {count} characters"
       },
       "searchTokensRestocked": "Every room restocked with Search Tokens",
-      "woundedNote": "With no Health left, these students are down an action this time of day: {names}."
+      "woundedNote": "With no Health left, these students are down an action this time of day: {names}.",
+      "morningLineShared": "Shared by the GMs.",
+      "morningLineSharedBy": "Shared by the GMs. Last changed by {gm}.",
+      "rewindDuringIncident": "An incident is running and has not reached Stage 6. End it, or press Move to Stage 6 in the incident tracker, before you step the clock back.",
+      "rewindAskTitle": "Step the clock back?",
+      "rewindAskIntro": "Stepping back one time of day does this:",
+      "rewindAskTime": "The clock goes from “{from}” back to “{to}”.",
+      "rewindAskDay": "The day and the session go back one, to day {day} and session {session}.",
+      "rewindAskTakeBack": "Actions, Free Moves, what Sprint and Burst bought, Search Tokens and seals go back to how they were before this time of day began.",
+      "rewindAskClockOnly": "Nothing else comes back: actions and Search Tokens stay as they are, and the seals of this time of day end.",
+      "rewindAskYes": "Step back"
     },
     "Context": {
       "lost": "{name}'s browser lost its drawing context ({scene})."
@@ -5481,7 +5656,41 @@
         "monokumas": "Monokumas",
         "spectators": "Spectators",
         "notInClass": "Not in the class"
-      }
+      },
+      "primaryGm": "Primary GM: {name}",
+      "primaryGmYou": "Primary GM: {name} (you)",
+      "primaryGmTooltip": "The primary GM's browser runs the table's automation: the voice, the players' rolls, the sheet audit, and the fog.",
+      "primaryTitle": "Primary GM",
+      "primaryNowYou": "You are now the primary GM: your browser runs the table's automation (the voice, the players' rolls, the sheet audit, and the fog). Keep this browser tab open.",
+      "primaryNow": "{name} is now the primary GM.",
+      "primaryBack": "{name} is now the primary GM. Your browser no longer runs the table's automation.",
+      "reviveAskTitle": "Bring back to life?",
+      "reviveAskIntro": "Apply brings {names} back to life. Cancel writes none of this window's changes. What the revive does:",
+      "reviveAskYes": "Bring back",
+      "reviveFxMark": "The death comes off their sheet and their tokens, and their body leaves the map.",
+      "reviveFxSpectator": "Their Spectator, if they have one, leaves the map.",
+      "reviveFxMonocub": "A Monocub stops being a Monocub.",
+      "reviveFxUnfound": "A death nobody has found is dropped from the GMs' record.",
+      "reviveFxVoice": "In voice chat they talk with the living again.",
+      "reviveFxBullets": "The Truth Bullets the death destroyed do not come back.",
+      "nextReadyBy": "GM {gm} is asking the players whether they are done ({kind}). Press the button to join that question.",
+      "connectedHeading": "Players",
+      "connectedTooltip": "Each player account, the student it plays, and whether it is connected now. Only GMs see this list.",
+      "plays": "plays {actor}",
+      "noCharacter": "no student",
+      "connected": "connected",
+      "notConnected": "not connected",
+      "roomColumn": "Room",
+      "waitingColumn": "Waiting",
+      "waitingColumnTooltip": "Cards about this student that wait for a GM's decision, as the Timeline lists them.",
+      "waitingCount": {
+        "one": "{n} card about this student waits for a GM's decision.",
+        "other": "{n} cards about this student wait for a GM's decision."
+      },
+      "connectionColumn": "Connection",
+      "ownerConnection": "{player}, {state}",
+      "grantAction": "+1 action above the maximum, until this time of day ends",
+      "grantedAction": "{name} has 1 action above the maximum until this time of day ends."
     },
     "Character": {
       "notACharacter": "That only works on a character.",
@@ -5678,7 +5887,8 @@
         "several": "More than one student has the same name as these accounts: {names}. Assign their characters in User Configuration.",
         "same": "These accounts are named alike: {names}. Rename one of them, or assign their characters in User Configuration.",
         "owned": "The student with the same name as {account} already belongs to {owner}, so {account} gets no character. Assign one in User Configuration.",
-        "owns": "{account} already owns {students}, so it gets no other student. Assign its character in User Configuration."
+        "owns": "{account} already owns {students}, so it gets no other student. Assign its character in User Configuration.",
+        "title": "Accounts and students"
       }
     },
     "Anonymity": {
@@ -6048,7 +6258,8 @@
       "awayNothing": "nothing (a reaction)",
       "awayClaimed": "(the roll claimed {claimed}; the GM's list gives {legal})",
       "grantAll": "Grant all",
-      "grantNone": "Grant none"
+      "grantNone": "Grant none",
+      "rolledByGm": "Rolled by GM {name}."
     },
     "Messenger": {
       "launcherTooltip": "Messenger",
@@ -6082,7 +6293,18 @@
         "playerTip": "Show the conversation with this player.",
         "filterTip": "Choose what the Timeline lists.",
         "inThread": "Conversation with {player}",
-        "event": "Event"
+        "event": "Event",
+        "rollKind": "Roll",
+        "rollTitle": "{actor}, {action}",
+        "rollResult": "Total {total}.",
+        "rollResultWay": "Total {total}, {result}.",
+        "told": {
+          "title": "Another GM's change",
+          "bullet": "{actor} gets the Truth Bullet “{item}” from {gm}.",
+          "states": "{gm} changed the state of {list}.",
+          "stateOf": "{name} ({state})",
+          "pool": "{gm} set the Despair of {pool} to {n}."
+        }
       }
     },
     "Voice": {
@@ -6093,7 +6315,7 @@
       "mainRoom": "the main room",
       "deadRoom": "the Spectators' room",
       "claimTrial": "the Class Trial, with everybody in one room",
-      "trialMuteLeft": "{name}'s microphone is still blocked after the trial. Unblock it in “Who you hear” on the voice tile while {name} is in your voice channel: the list shows only the people you hear.",
+      "trialMuteLeft": "{name}'s microphone is still blocked after the trial. Unblock it in the Students window, in the Microphone column.",
       "needsAvclient": "'Separate voice in each room' is on, but LiveKit AVClient is not active. Turn it on in Manage Modules, then reload the world.",
       "avDisabled": "'Separate voice in each room' is on, but Audio/Video is off for this world. Turn it on in Configure Settings.",
       "resetDone": {
@@ -6272,7 +6494,12 @@
         "noRoomsFix": "Name the regions to split them up.",
         "dupes": "\"{scene}\" has more than one region named {names}, and together they are one voice room.",
         "dupesHint": "Intended for a corridor drawn in two pieces; a mistake otherwise."
-      }
+      },
+      "serverLost": "No connection to the game server. If the page does not come back by itself, press F5 once the network is back.",
+      "micColumn": "Microphone",
+      "micBlock": "Block",
+      "micUnblock": "Unblock",
+      "micNoVoice": "No voice here: the LiveKit client is not on, so there is no microphone to block."
     },
     "States": {
       "drpgBreakdown": {
@@ -6308,13 +6535,27 @@
       "saveFailed": "The rules could not be saved, so they stay as they were and nothing was announced. Open the window again to redo your changes."
     },
     "Motive": {
-      "title": "Motive",
-      "banner": "MONOKUMA'S MOTIVE",
-      "withdrawn": "The Motive is withdrawn. Its demand, deadline, and consequence no longer apply.",
-      "none": "No Motive is in force.",
-      "withdraw": "Withdraw Motive",
-      "withdrawNote": "Withdrawing it tells the whole table the Motive is off.",
-      "changedMeanwhile": "The Motive changed while this window was open. The one in force is shown now; press Withdraw Motive again to withdraw it.",
+      "title": "Monokuma Motive",
+      "banner": "THE MONOKUMA MOTIVE",
+      "none": "No Monokuma Motive is in force.",
+      "unknown": "There is a Monokuma Motive, but nobody knows what it says yet.",
+      "hiddenTag": "hidden",
+      "hiddenNote": "Hidden: the players see only that there is one.",
+      "noDeadline": "No deadline",
+      "penalty": "If it is not done: {what}",
+      "withdraw": "Withdraw Monokuma Motive",
+      "reveal": "Reveal",
+      "withdrawNote": "Withdrawing it asks whether it was passed and tells the whole table it is off. A pass gives every living student 3 Hope.",
+      "withdrawnPassed": "It was passed: every living student gets up to 3 Hope.",
+      "withdrawnFailed": "It was not passed.",
+      "changedMeanwhile": "The Monokuma Motive changed while this window was open. The one in force is shown now; press Withdraw Monokuma Motive again to withdraw it.",
+      "passedQuestion": "Was the Monokuma Motive in force passed?",
+      "passedNote": "Yes gives every living student 3 Hope, up to their maximum.",
+      "passedYes": "Yes, passed",
+      "passedNo": "No",
+      "lastPassed": "The last Monokuma Motive was passed.",
+      "lastFailed": "The last Monokuma Motive was not passed.",
+      "inForce": "In force now: {text}",
       "deadline": {
         "one": "The deadline is one time of day.",
         "other": "The deadline is {n} times of day."
@@ -6323,17 +6564,126 @@
         "one": "1 time of day left",
         "other": "{n} times of day left"
       },
-      "orElse": "If nobody does: {what}",
-      "dueBanner": "THE MOTIVE HAS COME DUE",
+      "dueBanner": "THE MONOKUMA MOTIVE HAS COME DUE",
       "dueShort": "due now",
-      "demandLabel": "What does Monokuma want?",
-      "demandPlaceholder": "e.g. Somebody dies before the lights come back on, or everybody's secret goes on the noticeboard.",
-      "deadlineLabel": "How many times of day?",
-      "deadlineNote": "Counted in times of day. Five make one day, and an Eclipse is not one of them.",
-      "consequenceLabel": "And if nobody does?",
-      "consequencePlaceholder": "e.g. Every secret is read out at breakfast.",
-      "publicNote": "Fill in the demand and the consequence to go on. They and the deadline are announced to the whole table.",
-      "migrated": { "one": "This world's Motive was announced before Motives had deadlines, so its deadline is now {n} time of day. To set another, withdraw it and buy Motive again.", "other": "This world's Motive was announced before Motives had deadlines, so its deadline is now {n} times of day. To set another, withdraw it and buy Motive again." }
+      "dueNote": "The Monokuma carries out the penalty by hand. The module takes nothing.",
+      "demandLabel": "What is the class to do together?",
+      "demandPlaceholder": "e.g. Find every room on the second floor, or finish the greenhouse project.",
+      "hiddenLabel": "Hidden: the players see only that there is a Monokuma Motive",
+      "deadlineLabel": "With a deadline",
+      "deadlineCount": "How many times of day?",
+      "deadlineNote": "Counted in times of day. Five make one day, and an Eclipse is not one of them. Without a deadline it runs until it is changed, withdrawn or the chapter ends.",
+      "consequenceLabel": "The penalty, if it is not done (optional)",
+      "consequencePlaceholder": "e.g. No breakfast tomorrow.",
+      "publicNote": "Write what the class is to do to go on. It is announced to the whole table, or only that there is one if it is hidden.",
+      "oldGone": "This world held a Motive from before 1.2.130. Motives of that kind are gone, and it is cleared. It said:",
+      "oldLeft": {
+        "one": "1 time of day was left.",
+        "other": "{n} times of day were left."
+      },
+      "oldConsequence": "Its consequence: {what}",
+      "oldGoneNote": "Nothing replaced it. A Monokuma Motive is set with the Despair Call Monokuma Motive.",
+      "migrated": { "one": "This world's Motive was announced before Motives had deadlines, so its deadline is now {n} time of day. To set another, withdraw it and buy Motive again.", "other": "This world's Motive was announced before Motives had deadlines, so its deadline is now {n} times of day. To set another, withdraw it and buy Motive again." },
+      "revealedNote": "The hidden Monokuma Motive is revealed.",
+      "withdrawn": "The Monokuma Motive is withdrawn. What it asked, its deadline and its penalty no longer apply.",
+      "tip": {
+        "hidden": "The players see only that a Monokuma Motive exists. You can reveal it later from Killing game rules.",
+        "withDeadline": "Off: the Monokuma Motive stays until you change or withdraw it, or the chapter ends.",
+        "passedYes": "Every living student gets 3 Hope, up to their maximum.",
+        "passedNo": "Nobody gets Hope for it."
+      }
+    },
+    "Motives": {
+      "tab": "Personal",
+      "title": "Motives",
+      "personal": "Personal Motive",
+      "relationship": "Relationship Motive",
+      "notGiven": "Not given this chapter.",
+      "noneYet": "The GM has not given you any motives this chapter yet.",
+      "with": "with {name}",
+      "stateLine": "State: {state}",
+      "reportLine": "Report: {text}",
+      "reportEmpty": "(no words)",
+      "reasonLine": "The GM's reason: {text}",
+      "state": {
+        "open": "open",
+        "reported": "reported, not passed yet",
+        "done": "passed",
+        "rejected": "rejected",
+        "none": "none"
+      },
+      "report": "Report done",
+      "reportTitle": "Report done: {what}",
+      "reportLabel": "What did you do?",
+      "reportPlaceholder": "Tell the GM what your character did, and when.",
+      "reportNote": "Only the GMs read this. A GM passes or rejects it.",
+      "reportSend": "Send to the GMs",
+      "reportSent": "Your report went to the GMs.",
+      "edit": "Edit motives",
+      "editTitle": "Motives: {name}",
+      "editNote": "Write the motives by hand, with the player or for them. Only the GMs and this student's player see them. Leave a field empty to take that motive away.",
+      "withLabel": "The Relationship Motive is about",
+      "save": "Save",
+      "replaceQuestion": "This student already has this motive this chapter. Replace it?",
+      "replace": "Replace",
+      "holdsNone": "This character holds no motives: only a living student does.",
+      "pass": "Pass",
+      "reject": "Refuse",
+      "rejectTitle": "Refuse {name}'s report: {what}",
+      "rejectLabel": "Why? (optional, the player reads it)",
+      "givenPersonal": "A GM gave you a Personal Motive. It is on your sheet's Personal tab.",
+      "givenRelationship": "A GM gave you a Relationship Motive. It is on your sheet's Personal tab.",
+      "passedYou": {
+        "one": "Your {what} is passed. You get {n} Hope.",
+        "other": "Your {what} is passed. You get {n} Hope."
+      },
+      "rejectedYou": "Your report of your {what} was rejected. You can report it again.",
+      "rejectedWhy": "Your report of your {what} was rejected: {why} You can report it again.",
+      "passedGm": {
+        "one": "{gm} passed {name}'s {what}. {n} Hope landed.",
+        "other": "{gm} passed {name}'s {what}. {n} Hope landed."
+      },
+      "rejectedGm": "{gm} rejected {name}'s report of their {what}.",
+      "cardTitle": "{name} reports their {what} done",
+      "monokumaPassedTitle": "The Monokuma Motive is passed. Each living student gets up to 3 Hope:",
+      "monokumaRow": {
+        "one": "{name}: {n} Hope",
+        "other": "{name}: {n} Hope"
+      },
+      "reasonPart": "{what}: {state}",
+      "reasonMonokuma": {
+        "one": "Monokuma Motive: {n} of {total} passed",
+        "other": "Monokuma Motive: {n} of {total} passed"
+      },
+      "reasonNoMonokuma": "no Monokuma Motive this chapter",
+      "levelUpTitle": "Who did every motive?",
+      "levelUpNote": "Tick who did all of this chapter's motives: their Personal and Relationship Motives and every Monokuma Motive. The record's ticks are set; change them as you judge. Each one ticked takes 1 Level Up.",
+      "levelUpGive": "Give the Level Ups",
+      "levelUpNone": "No motives this chapter.",
+      "levelUpNobody": "Nobody took a motive Level Up.",
+      "levelUpGiven": {
+        "one": "1 student takes a motive Level Up.",
+        "other": "{n} students take a motive Level Up."
+      },
+      "tile": "Motives",
+      "tileOff": "The table plays without motives (Settings).",
+      "overviewTitle": "Motives",
+      "waiting": {
+        "one": "1 student's report is waiting.",
+        "other": "{n} students' reports are waiting."
+      },
+      "nobody": "No living student holds motives.",
+      "column": "Motives",
+      "cellPersonal": "P: {state}",
+      "cellRelationship": "R: {state}",
+      "tip": {
+        "report": "Tell the GMs that your character did it. A GM passes or refuses the report.",
+        "pass": "Mark this motive as passed. The student gets 3 Hope, up to their maximum.",
+        "reject": "Refuse the report. The player can report it again.",
+        "edit": "Write or change this student's motives. Only the GMs and this student's player see them.",
+        "reason": "Optional. The player reads it under the refused report."
+      },
+      "nobodyOption": "- nobody -"
     },
     "Secret": {
       "speaker": "Monokuma",
@@ -6387,7 +6737,12 @@
       "q4": "Am I open to a romance involving my character?",
       "q5": "Do I have any triggers?",
       "q6": "How do I plan to play? What are my goals?",
-      "q7": "I am planning to try: … (complex, game-changing projects)"
+      "q7": "I am planning to try: … (complex, game-changing projects)",
+      "privateTab": "My notes",
+      "privateTabTooltip": "Notes only you read. They stay on this computer, in this browser.",
+      "privateIntro": "Only you read these notes. They are saved on this computer, in this browser: another computer or browser does not have them, and no GM gets them.",
+      "privatePlaceholder": "Your theories, suspicions, and reminders",
+      "privateSaved": "Saved in this browser."
     },
     "Ready": {
       "titleNext": "The end of this time of day",
@@ -6417,7 +6772,9 @@
       "goAnyway": "Go on",
       "answerAgain": "The GM is still waiting for your answer. Click here to answer.",
       "goneEnded": "The GM who asked the players before is not connected, so that question is closed.",
-      "barred": "The round is over and the clock has not moved: an incident or a Class Trial began during it."
+      "barred": "The round is over and the clock has not moved: an incident or a Class Trial began during it.",
+      "otherRoundOpen": "GM {gm} is asking the players whether they are done ({kind}). To join, press the button on the Next line of the GM panel; Cancel in that question's window ends it.",
+      "ownRoundOpen": "You are already asking the players whether they are done ({kind}). Answer in that question's window, or press Cancel there to end it."
     },
     "Summary": {
       "title": "Time-of-day summary",
@@ -6492,7 +6849,7 @@
       "introOutstanding": "{n} still to do. The season can start without them.",
       "introReady": "Every row this list needs is done. Read the further checks below before the first session.",
       "resourcesButton": "Give the starting resources",
-      "cursorButton": "Hide the GMs' cursor",
+      "cursorButton": "Hide every cursor",
       "openIt": "Open",
       "fixedCursor": {
         "one": "Stopped sharing the cursor for {n} role.",
@@ -6565,12 +6922,12 @@
       "hint.roomsMarked": "A region is a room only when a GM ticks “This is a room” in Room setup (the Rooms tab). These named regions have not been decided yet.",
       "step.scenes": "The school and the trial hall are linked",
       "hint.scenes": "Room setup's Scenes tab links the scene the season is played on and the scene the Class Trial is held in. Optional: with none linked the trial is held wherever the table is.",
-      "step.cursor": "The GMs' cursor is private (recommended)",
-      "hint.cursor": "Otherwise the players see your cursor on the map.",
+      "step.cursor": "The cursors are private",
+      "hint.cursor": "Otherwise everybody sees every cursor on the map, the killer's in an Eclipse too.",
       "step.secretDoors": "No Foundry secret doors (recommended)",
       "hint.secretDoors": "Any player can open a Foundry secret door. Convert them to secret passages.",
-      "step.rulers": "The players' movement ruler is hidden (optional)",
-      "hint.rulers": "Otherwise the table sees a player's route, even through a secret passage.",
+      "step.rulers": "The players' movement ruler is hidden",
+      "hint.rulers": "Otherwise the table sees a player's route, even through a secret passage, and the killer's in an Eclipse.",
       "step.mastermind": "The Mastermind (optional)",
       "hint.mastermind": "Who is hiding among the students, and what proves it.",
       "step.foundryHeld": "The module holds Foundry's settings (optional)",
@@ -6703,7 +7060,7 @@
         "mastermind": "The Mastermind",
         "passages": "Who knows each secret passage, the passages projects made, and their breaches (the GMs' passages stay, and whoever knew one at season start knows it again)",
         "seals": "Despair Calls still in force, and every Call armed for a roll",
-        "motive": "The motive",
+        "motives": "The players' motives",
         "rules": "Monokuma's standing rules",
         "doors": "Locked doors, back to how the season opened",
         "eclipseMoves": "Eclipse crossings already used",
@@ -6746,9 +7103,27 @@
       "windows": "The season's windows",
       "checklistTitle": "Season checklist",
       "startHereTitle": "Where to start",
-      "startHereText": "Open Season setup from the GM panel. Its Season checklist walks you through a season in the order it is built, and the GM panel's Next line names the first thing still to do."
+      "startHereText": "Open Season setup from the GM panel. Its Season checklist walks you through a season in the order it is built, and the GM panel's Next line names the first thing still to do.",
+      "step.pings": "The players' pings are off",
+      "hint.pings": "Otherwise every screen sees where a player pings, the killer's room in an Eclipse too.",
+      "hidePings": "Hide",
+      "showPings": "Show",
+      "fixedPings": {
+        "one": "Pings are off for {n} role.",
+        "other": "Pings are off for {n} roles."
+      },
+      "undonePings": {
+        "one": "Pings are on for {n} role again.",
+        "other": "Pings are on for {n} roles again."
+      },
+      "step.players": "Every player account plays a student",
+      "hint.players": "Otherwise that player has nothing to play: choose the account's student in its configuration in Foundry (Open).",
+      "step.tokens": "Every living student has a token on the school's scene",
+      "hint.tokens": "Otherwise that student is nowhere on the map: drag the character onto the school's scene (Open shows it).",
+      "noSchoolScene": "no school scene"
     },
     "Explain": {
+      "investigationStarted": "The Investigation has begun. It lasts until the GM starts the Class Trial.",
       "state": {
         "window": "Where things stand",
         "title": "The season"
@@ -6759,7 +7134,7 @@
         "eclipseDark": "The lights are out. Everyone places their token, {reach}, or {night} at night, and nobody sees who went where. Your actions are already refilled, but you can spend them only on a Direct Murder, and nobody makes a Call until the lights come up.",
         "eclipseReach": { "one": "up to {n} connected room", "other": "up to {n} connected rooms" },
         "dailyLife": "Ordinary days inside the school. You have {actions} each time of day to search rooms, work on projects, rest, talk, and prepare. No body has been found yet this chapter, and this is when you decide who you trust.",
-        "investigation": "A body has been found. Observe Remnants on the map, Analyze what you collect, and every Truth Bullet you build is one you can present at the trial. What you fail to find, you will not have.",
+        "investigation": "A body has been found. Observe Remnants on the map, Analyze what you collect, and every Truth Bullet you build is one you can present at the trial. What you fail to find, you will not have. The Investigation lasts until the GM starts the Class Trial.",
         "classTrial": "Everyone is in the room, and one of the students did it. Testimony, Objections, and finally the vote. If the class names the killer, the killer is punished; if not, everybody else is."
       },
       "time": {
@@ -6836,7 +7211,8 @@
       "cleared": "The debug log on this browser is now empty.",
       "copy": "Copy to clipboard",
       "copied": "Debug log copied. Paste it (Ctrl+V) wherever it needs to go.",
-      "copyFailed": "This browser did not let the text be copied to the clipboard. Nothing was copied."
+      "copyFailed": "This browser did not let the text be copied to the clipboard. Nothing was copied.",
+      "elsewhere": "Entries for the table's automation and refusals of requests passed to the primary GM are in the primary GM's Debug log. The primary GM is {name}."
     },
     "Fog": {
       "scenesPrepared": {
@@ -7029,7 +7405,9 @@
         "other": "Danganronpa RPG: {n} parts of this world's data were updated for {version}."
       },
       "failed": "Danganronpa RPG: part of the data migration failed ({clauses}). It runs again when this world next loads; the console has the details.",
-      "notPrimary": "Danganronpa RPG: only the primary GM can finish the data migration. It runs when the primary GM next loads this world."
+      "notPrimary": "Danganronpa RPG: only the primary GM can finish the data migration. It runs when the primary GM next loads this world.",
+      "testBuild": "Danganronpa RPG: this is a test build ({version}), and this world is not a test world (its name has no \"qa\"). The data migration does not run, so the campaign's data stays as it is. Go back to a regular release, or run this build in a test world.",
+      "noVersion": "Danganronpa RPG: the module's version cannot be read, so the data migration does not run. Reinstall the module."
     },
     "Popup": {
       "centre": {
@@ -7319,7 +7697,7 @@
         "one": "The GM store could not take over this browser's old \"{store}\" ({n} row): {error}. The old copy stays here as it was, and the next load tries again.",
         "other": "The GM store could not take over this browser's old \"{store}\" ({n} rows): {error}. The old copy stays here as it was, and the next load tries again."
       },
-      "resetPrimaryOnly": "Only the primary GM, {name}, can reset the season. Ask {name}, or reset when you are the only GM connected.",
+      "resetPrimaryOnly": "Only the primary GM, {name}, can reset the season. Ask {name} or another full GM to do it.",
       "resetOfflineGms": {
         "one": "One GM is not connected ({names}): their browser drops what this reset clears the next time it opens this world.",
         "other": "{n} GMs are not connected ({names}): their browsers drop what this reset clears the next time they open this world."
@@ -7479,11 +7857,14 @@
         "caseTicks": "The trial's ticks: each chapter's deductions, counters, and solution a GM ticked",
         "facilityUses": "Room action uses: which character used which project's room action, and when",
         "balanceLog": "The balance log: each roll the GMs drew while it was on, and the GMs' notes",
-        "diveSets": "Logic Dive sets: each set's questions, their answers, and which answer is right"
+        "diveSets": "Logic Dive sets: each set's questions, their answers, and which answer is right",
+        "morningLine": "The next morning's line the GMs share, until the day's start shows it",
+        "phaseSteps": "A change into or out of the Class Trial, kept step by step so the primary GM can finish it after a reload",
+        "erasedRemnants": "Remnants erased at a clean-up: what each was, where and when it lay, and who cleaned",
+        "motives": "The players' motives: each student's Personal and Relationship Motive, their reports and rulings, and the Monokuma Motive's hidden words and outcomes"
       },
       "copy": {
         "writeNow": "Write the copy now",
-        "emptyHere": "The case planner is empty here and the server holds no copy of it. Restore it from a backup file: GM panel, Diagnostics, The case.",
         "done": {
           "written": "The copy of the case on the server is written.",
           "same": "The copy of the case on the server already holds this case."
@@ -7497,7 +7878,24 @@
           "notHydrated": "The other GMs' copies of the case have not arrived yet. Try again in a moment.",
           "quiet": "The module's own tests hold the case right now. Try again when they end.",
           "list": "This browser could not list the case's folder on the server. The console has the details.",
-          "failed": "The copy of the case could not be written. The console has the details."
+          "failed": "The copy of the case could not be written. The console has the details.",
+          "host": "This host does not let this browser save the case's copy on the server. The case lives only in the GMs' browsers: at the end of the session save it to a file (GM panel, Diagnostics, The case, Back up), and load that file on a new computer."
+        },
+        "sources": "Where the case comes from on a browser that holds none: another GM's browser while you are both online, the copy on the server, or a backup file (Restore from a file).",
+        "tileNoCopy": "{when}; no copy on the server",
+        "card": {
+          "empty": {
+            "title": "The case planner is empty on this browser",
+            "body": "No other GM is online, and no copy of the case could be read from the server here. The case can come from another GM's browser when they connect, from the copy on the server, or from a backup file: open The case and choose Restore from a file.",
+            "button": "Open The case",
+            "tip": "Opens the window The case: Back up, Restore from a file and the copy on the server."
+          },
+          "file": {
+            "title": "Save the case to a file",
+            "body": "No copy of the case could be written to the server in this session, so the case lives only in the GMs' browsers. Save it to a file now and keep the file where no player can open it; on another computer, load it with Restore from a file.",
+            "button": "Save the case to a file",
+            "tip": "Back up: saves the whole case to a file on this computer."
+          }
         }
       },
       "row": {
@@ -7817,7 +8215,8 @@
         "deduction": "Deductions",
         "counter": "Counters",
         "solution": "Solution"
-      }
+      },
+      "wrongVerdictHint": "The verdict was wrong, and the killer plays on. Sent, this summary shows the table which evidence and deductions were right, so it narrows the suspects."
     },
     "Reveal": {
       "section": "Missing Key Remnants",
@@ -7835,6 +8234,145 @@
       "pastPaid": "Every Key Remnant that Despair was charged for has been revealed. Confirm to reveal another.",
       "noText": "Write what the players read on this Key Remnant first.",
       "notDone": "The Key Remnant was not revealed."
+    },
+    "Repair": {
+      "voiceRoomsOff": "Everybody in one voice room",
+      "voiceRoomsOn": "Turn the voice rooms on",
+      "voiceRoomsOffAsk": "Everybody goes to the main voice room, and the rooms stop keeping their secrets in voice until you turn them on again. Use it when LiveKit cannot keep up with the rooms.",
+      "voiceRoomsOffYes": "Put everybody in one room",
+      "voiceRoomsOffDone": "The voice rooms are off: everybody is in the main room.",
+      "voiceRoomsOnDone": "The voice rooms are on: everybody hears only their own room again.",
+      "voiceRoomsNoLiveKit": "There is no LiveKit AV client here, so there are no voice rooms to turn.",
+      "voiceRoomsOffTip": "Turns the voice rooms off: the switch Separate voice in each room in the Game settings.",
+      "tile": "Repairs",
+      "title": "Repairs",
+      "intro": "What to do when something is stuck. Each button runs the console's own repair (game.drpg), asks first, and says what it did; the console stays the second road.",
+      "colSymptom": "When",
+      "colDoes": "What the button does",
+      "colPress": "Repair",
+      "failed": "The repair failed; the console (F12) says why.",
+      "primaryOnly": "Only the primary GM's browser does this, {name}'s now.",
+      "body": {
+        "symptom": "A body's discovery stays: its card and the music's silence stand.",
+        "does": "Clears the record of the body found for everyone, so the card and the silence go. The clock does not move, and nothing of the death or the investigation is taken back.",
+        "button": "Clear the body's discovery",
+        "done": "The body's discovery is cleared.",
+        "none": "No body's discovery was waiting."
+      },
+      "chapterFinish": {
+        "symptom": "The chapter's end stopped half way.",
+        "does": "Runs the stopped end on from its record, on the primary GM's browser: what it did is not done again. It runs only in the phase the end stood on, and otherwise says which.",
+        "button": "Finish the chapter's end"
+      },
+      "chapterDrop": {
+        "symptom": "The chapter's end stopped, and the rest should not run.",
+        "does": "Runs nothing: the end's record is marked dropped, and the GMs' card names the steps that stay undone. Nothing the end did is taken back.",
+        "button": "Drop the rest of the end"
+      },
+      "observes": {
+        "symptom": "An Observe's declaration hangs, and no GM can fix its target.",
+        "does": "Forgets every pending Observe target the GMs hold. No action or Hope is given back.",
+        "button": "Forget the pending Observes",
+        "done": {
+          "one": "Forgot {n} pending Observe.",
+          "other": "Forgot {n} pending Observes."
+        }
+      },
+      "unhide": {
+        "symptom": "A character stays hidden.",
+        "does": "Ends that character's Hide, as their own Reveal yourself would: everyone sees their token again, their microphone comes back, and their player is told. On another GM's browser it is asked of the primary.",
+        "button": "Show the character",
+        "pick": "The character to show",
+        "done": "{name} is shown again.",
+        "failed": "{name} could not be shown: they may no longer be hidden.",
+        "noneHidden": "Nobody is hidden now."
+      },
+      "tokens": {
+        "symptom": "The rooms' Search Tokens are spent and should be full.",
+        "does": "Refills every room's Search Tokens, as the next time of day would, without moving the clock. Asked of the primary GM's browser.",
+        "button": "Refill the Search Tokens",
+        "failed": "The Search Tokens could not be refilled."
+      },
+      "fog": {
+        "symptom": "The fog on this screen is drawn wrong.",
+        "does": "Draws the fog again on this browser only, on your own screen. For a player's screen, the player runs game.drpg.repaintFog() in their own console.",
+        "button": "Draw the fog again",
+        "done": "The fog was drawn again on this browser.",
+        "stood": "The fog stood down here, or waits for a reveal to end; game.drpg.diagnoseFog() on this browser says which."
+      },
+      "music": {
+        "symptom": "The music does not play what the moment calls for.",
+        "does": "Asks the music again which state applies and plays it, on the primary GM's browser, whose playback everyone hears. A track a GM started by hand still wins.",
+        "button": "Play the right music",
+        "done": "The music was asked again what it should play."
+      },
+      "reclaim": {
+        "symptom": "A GM opened this world on a build before 1.2.63, which wrote a GM store's old key.",
+        "does": "Takes from the store's old key what changed since the upgrade: a row the store never held is added, a field is taken only while the store's own is older than the upgrade, and the rest is kept as it is here and counted. What changed goes to the other GMs.",
+        "button": "Take from the old key",
+        "pick": "The GM store",
+        "done": "{store}: rows added {added}, rows changed {count}, kept as they are here {kept}.",
+        "none": "{store} has no claim of an old key to take from.",
+        "noneChanged": "No GM store's old key changed since the upgrade."
+      },
+      "migrate": {
+        "symptom": "This world's data looks as it did before an upgrade.",
+        "does": "Runs every migration clause again, whatever the version stamp says, on the primary GM's browser. A test build in a world without \"qa\" in its name runs none (GM handbook 20.5).",
+        "button": "Run the migration again",
+        "done": "The migration ran again. Changes: {count}; clauses failed: {cut}."
+      },
+      "actions": {
+        "symptom": "A time of day's advance went wrong, and the actions were not refilled.",
+        "does": "Refills every character's actions and takes their free grants away (Sprint and Burst), without moving the clock.",
+        "warn": "Not the usual road: actions come back when the time of day advances, and a refill that does not move the clock is a way to lose track of which time of day the table is in. Use it for a botched advance only.",
+        "button": "Refill everyone's actions",
+        "done": {
+          "one": "Refilled the actions of {n} character.",
+          "other": "Refilled the actions of {n} characters."
+        }
+      }
+    },
+    "Announce": {
+      "tile": "Announcement",
+      "title": "Monokuma's announcement",
+      "speaker": "Monokuma",
+      "schoolTitle": "Monokuma's announcement",
+      "roomTitle": "Monokuma's announcement to {room}",
+      "studentTitle": "Monokuma's announcement to you",
+      "textLabel": "What Monokuma says",
+      "textTip": "The words go out as you write them.",
+      "toLabel": "To",
+      "toTip": "The whole school, one room of the school, or one student.",
+      "to": {
+        "school": "The whole school",
+        "room": "One room",
+        "student": "One student"
+      },
+      "roomLabel": "Room",
+      "roomTip": "A room of the school. The players whose students stand there now get it in their threads.",
+      "studentLabel": "Student",
+      "studentTip": "The player who gets it in their thread.",
+      "reach": {
+        "one": "{n} player will get it in their thread.",
+        "other": "{n} players will get it in their threads."
+      },
+      "reachOf": {
+        "school": "Every screen gets it, the Spectators' too.",
+        "student": "That player gets it in their thread."
+      },
+      "send": "Announce",
+      "sendTip": "Sends the announcement now.",
+      "sent": {
+        "one": "Announced: {n} card sent.",
+        "other": "Announced: {n} cards sent."
+      },
+      "refused": {
+        "notGm": "Only a GM can announce.",
+        "empty": "Write what Monokuma says first.",
+        "noRoom": "Pick a room of the school.",
+        "noStudent": "Pick a player's student.",
+        "failed": "The announcement could not be sent; the console (F12) says why."
+      }
     }
   }
 }

@@ -43,13 +43,13 @@
 
 import { MODULE_ID } from "./config.mjs";
 import { MESSENGER_FLAGS } from "./messenger.mjs";
-import { MESSAGE_FLAG, plural, debug, markLanguage } from "./utils.mjs";
+import { MESSAGE_FLAG, plural, debug, markLanguage, serverNow, esc, gmIds, whisperToGms } from "./utils.mjs";
 import { play, BEAT, ARRIVE, SNAP, reducedMotion } from "./motion.mjs";
 import { recordNotice, updateNotice, noticeUnread, onNoticeHistoryChange } from "./notice-history.mjs";
 
 import { wordsOf, secretHtml, isVeiled, cardFlag, cardWriter, SECRET_FLAG } from "./secret.mjs";
 
-import { setTip } from "./ui-kit.mjs";
+import { setTip, tipAttr } from "./ui-kit.mjs";
 import { centredNotice } from "./notice-centre.mjs";
 
 const CONTAINER_ID = "drpg-popups";
@@ -1208,17 +1208,59 @@ export function showPopup(bodyHtml, {
  * five seconds or nothing at all, and then sat for minutes unable to tell a
  * GM reading the question from a socket that had dropped it. Sticky, so it
  * stays until the answer comes; closable, so it never traps anybody.
+ *
+ * AND HOW LONG, WHO HAS IT, AND A WAY OUT (2.0 line T2, EXP-PL-12, CALLS-09, DAY-07, 28.11.2026; ask-withdraw.mjs's note).
+ * `expires` (the server's milliseconds) draws the time the ask stays open, `DRPG.Bridge.waitLeft`, written again each
+ * second; `onWithdraw` draws Withdraw, which hands it the card's `requestId` - the caller's, or one made here - and the
+ * function this returns carries that id as `requestId`, for the request to be sent under. With either, the words are
+ * the state line `[data-drpg-ask]` that ask-withdraw.mjs `paintAskState` writes "A GM is reading your request." on.
+ * With neither the card is as it was. No class on what it adds: R294 reads the classes of the files that build cards.
  */
-export function showWaiting(text, title = null) {
+export function showWaiting(text, title = null, { expires = null, onWithdraw = null, requestId = null } = {}) {
+    const timed = Number.isFinite(expires) && expires > 0;
+    const withdraw = typeof onWithdraw === "function";
+    const rid = typeof requestId === "string" && requestId ? requestId : timed || withdraw ? foundry.utils.randomID(16) : null;
+    const parts = [rid ? `<p data-drpg-ask="${esc(rid)}">${text}</p>` : `<p>${text}</p>`];
+    if (timed) parts.push(`<p role="timer" data-drpg-expires="${Math.round(expires)}">${esc(waitLeftText(expires))}</p>`);
+    if (withdraw) {
+        parts.push(`<p><button type="button" data-drpg-withdraw="${esc(rid)}"${tipAttr("DRPG.Bridge.withdrawTooltip")}>${
+            esc(game.i18n.localize("DRPG.Bridge.withdraw"))}</button></p>`);
+    }
     // Kept nowhere (E81 C3): it says only that an answer is coming, and the answer is its own card.
-    const dismiss = showPopup(`<p>${text}</p>`, { sticky: true, title, kind: "info", record: false });
-    return () => {
+    const dismiss = showPopup(parts.join(""), { sticky: true, title, kind: "info", record: false });
+    const card = rid ? [...document.querySelectorAll("[data-drpg-ask]")].find(el => el.dataset.drpgAsk === rid)?.closest(".drpg-popup") ?? null : null;
+    const button = card?.querySelector("button[data-drpg-withdraw]") ?? null;
+    button?.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        button.disabled = true;
+        Promise.resolve().then(() => onWithdraw(rid)).catch(err => debug("A request could not be withdrawn", err));
+    });
+    const line = timed ? card?.querySelector("[data-drpg-expires]") ?? null : null;
+    const timer = line ? setInterval(() => {
+        if (!line.isConnected) return clearInterval(timer);
+        line.textContent = waitLeftText(expires);
+        if (serverNow() >= expires) clearInterval(timer);
+        return undefined;
+    }, 1000) : null;
+    const close = () => {
+        if (timer !== null) clearInterval(timer);
         try {
             dismiss?.();
         } catch {
             // Already gone.
         }
     };
+    close.requestId = rid;
+    return close;
+}
+
+/** "The request stays open for 2:06." until `expires` (the server's milliseconds), the seconds rounded up and never below
+    0:00 - the card goes with the wait's own end (2.0 line T2, EXP-PL-12). Minutes and seconds the module writes itself, as
+    action-dynamic.mjs `timeLeftText` does: no time of day for `localeFormat` to write. */
+function waitLeftText(expires, now = serverNow()) {
+    const left = Math.max(0, Math.ceil((Number(expires) - now) / 1000));
+    return game.i18n.format("DRPG.Bridge.waitLeft", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` });
 }
 
 /* ==========================================================================
@@ -1334,6 +1376,31 @@ function withoutRulingButtons(html) {
  * module message goes through, not by sniffing the content: half of these are a
  * bare heading and a paragraph with nothing to recognise them by.
  */
+/*
+ * WHAT ONE GM DID, TOLD TO THE OTHERS (2.0 line T2c, EXP-GM-14, split from line T2, 28.11.2026; F1-blind-gm EXP-GM-14,
+ * E-GM-99). A second GM learnt nothing of a Truth Bullet the first gave, a state the first changed in Students, or a
+ * Despair pool the first corrected by hand: a whisper to the GMs raises no notice (the rule below), and the Timeline
+ * shows only what this browser was shown. `tellOtherGms(key, data)` whispers a short card to every other GM - the words
+ * `key` formats with this GM's name as `{gm}` and `data`, escaped - with `gmPopup`, which the rule below lets through
+ * for a card a GM's browser wrote, so it is a notice in the other GMs' corners and in their Timeline's stream (it is in
+ * their notice history); `TOLD_GMS` on it keeps this browser from drawing its own card, and the whisper does not name
+ * this GM. No other GM: nothing is sent. The card says who did what, to whom, and nothing a GM does not know already
+ * (the readers are GMs). Answers the card, or null; `gms` and `post` are the suite's stand-ins. Its callers: gm-items.mjs `giveBulletNow`, gm-students.mjs
+ * `applyAliveStates`, despair.mjs `correctPool`. R9065.
+ */
+export const TOLD_GMS = "toldGms";
+
+export async function tellOtherGms(key, data = {}, { gms = gmIds(), post = whisperToGms } = {}) {
+    if (!game.user?.isGM) return null;
+    const others = gms.filter(id => id !== game.user.id);
+    if (!others.length) return null;
+    const words = game.i18n.format(key, { gm: game.user.name ?? "?", ...data });
+    return post(`<p>${esc(words)}</p>`, {
+        whisper: others,
+        flags: { [MODULE_ID]: { gmPopup: true, popupTitle: game.i18n.localize("DRPG.Messenger.gm.told.title"), [TOLD_GMS]: true } }
+    });
+}
+
 export async function onCreateChatMessage(message) {
     if (!message.getFlag(MODULE_ID, MESSAGE_FLAG)) return;
 
@@ -1362,6 +1429,8 @@ export async function onCreateChatMessage(message) {
     //                        richer card than this generic one - the Class
     //                        Trial's sticky evidence card is the case in point
     if (cardFlag(message, MESSENGER_FLAGS.thread)) return;
+    // What one GM tells the others (`tellOtherGms`, EXP-GM-14) is not drawn where it was sent from.
+    if (cardFlag(message, TOLD_GMS) && (message.author ?? message.user)?.id === game.user.id) return;
     const kind = cardFlag(message, "popupKind") ?? "info";
     if (kind === "none") return;
 
@@ -1421,7 +1490,9 @@ export async function onCreateChatMessage(message) {
      * which is nearly everything, so the ordinary notice is not delayed by a
      * tick it does not need.
      */
-    showPopup(withoutRulingButtons(await wordsOf(message)), {
+    // An action a GM ran for a player's student says so in its notice too (private-rolls.mjs `rolledByGmLine`, EXP-GM-07).
+    const { rolledByGmLine } = await import("./private-rolls.mjs");
+    showPopup(withoutRulingButtons(await wordsOf(message)) + rolledByGmLine(message), {
         kind,
         title: cardFlag(message, "popupTitle") ?? null,
         // Carried on the message rather than worked out here, for the same

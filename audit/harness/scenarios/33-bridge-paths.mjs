@@ -25,7 +25,8 @@
  *      Assistant GM, written on the primary (A19). Since E72 C6 also a dead student's player's yes to the GMs'
  *      invitation to become a Monocub, from the window with the Rule (A20), and a Bribe offered from one player's browser
  *      and accepted in its window on the other's (A21). Since E110 C1 also the GM's redirect of a running Objection from
- *      the Assistant GM, by the console's road and the GMs' row, written once on the primary (A23).
+ *      the Assistant GM, by the console's road and the GMs' row, written once on the primary (A23). Since 2.0 line T2
+ *      (CALLS-01) also a card the GM's claim holds taken over by the Assistant, and the GM's end of it after (A26).
  *   B  what E31 adds, each written red (`expectedRed`, with what it measured) until the commit that
  *      made it so, and a plain check since: a refusal carries its reason, in the player's own
  *      language; a refused request is not acknowledged; an exception on the GM's side ends as one
@@ -2278,6 +2279,80 @@ export async function run({ gm, ag, p1, p2, p3, check, phase, settle, opLog, set
             && e74c.out?.room === "Dorm A" && e74c.outRow === null && e74c.again?.pass === false && e74c.again?.room === "Dorm A",
         JSON.stringify(e74c).slice(0, 2000), { flow: "door-pick" });
 
+    /* 2.0 line T3 INV-12 (27.11.2026): a resolve nobody answered, told to the GMs. p1 throws an Observe roll of Aiko's the GM
+       draws, as the Reroll's phase above does, and reports it lost from its own browser (bridge-asks.mjs `requestResolveLost`,
+       which `settleObserveRoll` sends on a `noAnswer`), twice. Read on gm: the GMs' cards raised (`gmPopup`) that name Aiko,
+       and whether the total in them is the record's; p1 told no refusal (the action is quiet). The cards go after. */
+    phase("an Observe the primary never answered, told to the GMs", { flow: "resolve-lost" });
+    const lostRoll = await p1.eval(`const A = await import("${repoUrl}/scripts/action-rolls.mjs");
+        ${payFor(IDS.aiko)}
+        globalThis.__forceRoll = { hope: 10, fear: 3 };
+        let out = null;
+        try { out = await A.rollTrait(game.actors.get("${IDS.aiko}"), "eye", { actionKey: "observe", remember: false }); }
+        finally { delete globalThis.__forceRoll; }
+        return { messageId: out?.raw?.[A.DRAWN_ROLL]?.messageId ?? null, total: out?.total ?? null };`, { timeout: 60000 });
+    await settle(800);
+    const lostHad = await gm.eval(`globalThis.__s33Lost = new Set(game.messages.contents.map(m => m.id)); return globalThis.__s33Lost.size;`);
+    mark = await refusedCount(p1);
+    for (let i = 0; i < 2; i++) {
+        await p1.eval(`const B = await import("${repoUrl}/scripts/bridge-asks.mjs");
+            await B.requestResolveLost({ actorId: "${IDS.aiko}", kind: "observe", rollId: ${JSON.stringify(lostRoll?.messageId ?? null)} }); return true;`);
+        await settle(1200);
+    }
+    const lostCards = await gm.eval(`const S = await import("${repoUrl}/scripts/secret.mjs");
+        const cards = game.messages.contents.filter(m => !globalThis.__s33Lost.has(m.id) && S.cardFlag(m, "gmPopup") && String(S.contentOf(m) ?? "").includes("Aiko"));
+        const out = cards.map(m => String(S.contentOf(m) ?? "").includes(${JSON.stringify(`(a roll of ${lostRoll?.total ?? "?"})`)}));
+        for (const m of cards) await m.delete();
+        delete globalThis.__s33Lost; return out;`, { timeout: 30000 });
+    const lostTold = await refusedSince(p1, mark);
+    check("INV-12: p1's report of an Observe the primary never answered raises one GMs' card, its total the GMs' record's; a second report of the roll raises none, and p1 is told no refusal",
+        Boolean(lostRoll?.messageId) && lostHad > 0 && JSON.stringify(lostCards) === JSON.stringify([true]) && !lostTold.length,
+        JSON.stringify({ lostRoll, lostCards, lostTold }), { flow: "resolve-lost" });
+
+    /* A-MOTIVES. THE PLAYERS' MOTIVES (2.0 line T5, E135, 27.11.2026; D2-23). The Assistant GM writes Aiko's Personal Motive on
+       the primary (`motive.set`), p1 reports it done for its own Aiko (`motive.report`), and the Assistant passes it
+       (`motive.rule`). Read on the GM after each: the store's row (open, then reported with p1's words, then done) and
+       Aiko's Hope (up by what the pass says landed); and the refusals p1 was told and the GM logged: none. 30-security
+       forges each from a player. Put back: the row and Aiko's Hope. */
+    phase("the players' motives, by the Assistant GM and a player", { flow: "motives" });
+    await clearFailures(gm);
+    const motAsks = `(await import("${repoUrl}/scripts/bridge-asks.mjs"))`;
+    const motRead = `const { motiveStore } = await import("${repoUrl}/scripts/gm-stores.mjs"); await motiveStore.whenHydrated();
+        const r = motiveStore.get("${IDS.aiko}"); return { status: r?.personal?.status ?? null, report: r?.personal?.report ?? null,
+        hope: game.actors.get("${IDS.aiko}").system.resources.hope.value };`;
+    const motWas = await gm.eval(`const { motiveStore } = await import("${repoUrl}/scripts/gm-stores.mjs"); await motiveStore.whenHydrated();
+        return { row: motiveStore.get("${IDS.aiko}") ?? null, hope: game.actors.get("${IDS.aiko}").system.resources.hope.value };`);
+    // From 2 of 6 Hope, so the pass's 3 land whole and the Hope read is the reward's.
+    await gm.eval(`await game.actors.get("${IDS.aiko}").update({ "system.resources.hope.value": 2 }); return true;`);
+    await settle(300);
+    const motRefused = (await refusedSince(p1)).length;
+    const motSet = await ag.eval(`const r = await ${motAsks}.requestMotiveSet({ actorId: "${IDS.aiko}", kind: "personal", text: "S33 win the race", withActorId: null });
+        return { ok: r.ok, refused: r.refused ?? null, status: r.value?.status ?? null };`);
+    await settle(800);
+    const motAfterSet = await gm.eval(motRead);
+    const motReport = await p1.eval(`const r = await ${motAsks}.requestMotiveReport({ actorId: "${IDS.aiko}", kind: "personal", text: "S33 I won it" });
+        return { ok: r.ok, refused: r.refused ?? null };`);
+    await settle(800);
+    const motAfterReport = await gm.eval(motRead);
+    const motRule = await ag.eval(`const r = await ${motAsks}.requestMotiveRule({ actorId: "${IDS.aiko}", kind: "personal", pass: true, reason: "" });
+        return { ok: r.ok, refused: r.refused ?? null, status: r.value?.status ?? null, landed: r.value?.landed ?? null };`);
+    await settle(800);
+    const mot = { set: motSet, afterSet: motAfterSet, report: motReport, afterReport: motAfterReport, rule: motRule, afterRule: await gm.eval(motRead),
+        hopeWas: 2, refused: (await refusedSince(p1)).length - motRefused,
+        logged: [...await refusalsLogged(gm, "motive.set"), ...await refusalsLogged(gm, "motive.report"), ...await refusalsLogged(gm, "motive.rule")] };
+    check("A-MOTIVES: the Assistant GM writes a student's motive on the primary, its player reports it done, and the Assistant passes it - each answered, the row open, reported, then done, the Hope that landed given, nothing refused (2.0 line T5)",
+        mot.set.ok === true && mot.set.status === "open" && mot.afterSet.status === "open"
+            && mot.report.ok === true && mot.afterReport.status === "reported" && mot.afterReport.report === "S33 I won it"
+            && mot.rule.ok === true && mot.rule.status === "done" && mot.afterRule.status === "done" && mot.rule.landed === 3
+            && mot.afterRule.hope === mot.hopeWas + mot.rule.landed && mot.refused === 0 && mot.logged.length === 0,
+        JSON.stringify(mot), { flow: "motives" });
+    await gm.eval(`const { motiveStore } = await import("${repoUrl}/scripts/gm-stores.mjs");
+        const was = ${JSON.stringify(motWas.row)};
+        if (was) await motiveStore.patch("${IDS.aiko}", was); else if (motiveStore.get("${IDS.aiko}")) await motiveStore.drop("${IDS.aiko}");
+        await game.actors.get("${IDS.aiko}").update({ "system.resources.hope.value": ${Number(motWas.hope) || 0} });
+        return true;`, { timeout: 30000 });
+    await settle(500);
+
     /* ------------------------------------------- H. the hostile-client matrix (E43 C5) */
 
     /* E43 C5, 13.11.2026; the plan's item 3, its "32-case-security" (lib/fuzz.mjs `hostileMatrix` says what each cell
@@ -2287,6 +2362,117 @@ export async function run({ gm, ag, p1, p2, p3, check, phase, settle, opLog, set
        GM (a listener there counts it by its request id); then its effect: nothing written, refused by the guard the cell
        is about, in the GM's log, and told to p1 with its code (a quiet declaration tells nobody). Not covered here: a
        project a player may not see (`canSeeProject`, scenario 30's forged requests) and a Spectator's guard (scenario 93). */
+    /* ------------------------------------------- the claim's takeover (2.0 line T2, CALLS-01) */
+    /* 2.0 line T2, CALLS-01 (27.11.2026): `card.claim`'s step "takeover", the legal road. The GM's own claim holds a card
+       (the GM's click, `claimOnPrimary` "take" on the primary); the Assistant takes it over through the bridge, as a second
+       GM's question does (bridge-asks.mjs `askCardClaim`); then the GM's "done", the old holder's end; then the
+       Assistant's "drop". Read on the GM: the card's row after each, and the refusals of `card.claim` the GM logged. */
+    phase("a card the GM holds taken over by the Assistant", { flow: "card-claim" });
+    await clearFailures(gm);
+    const tkCard = await gm.eval(`const m = await ChatMessage.create({ content: "<p>T2 CALLS-01 33</p>", whisper: [game.user.id] }); return m?.id ?? null;`);
+    const claimCall = (client, step) => client.eval(`const A = await import("${repoUrl}/scripts/bridge-asks.mjs");
+        const r = await A.askCardClaim("${tkCard}", "${step}"); return r ? { taken: r.taken, why: r.why ?? null, by: r.by ?? null } : null;`, { timeout: 30000 });
+    const tkRow = () => gm.eval(`const S = await import("${repoUrl}/scripts/gm-stores.mjs"); const r = S.ruledCardStore.get("${tkCard}");
+        return r ? { by: r.by ?? null, from: r.from ?? null, pending: Boolean(r.pending) } : null;`);
+    const tk = { gmTake: await claimCall(gm, "take") };
+    tk.agTakeover = await claimCall(ag, "takeover");
+    await settle(600);
+    tk.rowTaken = await tkRow();
+    tk.gmDone = await claimCall(gm, "done");
+    tk.rowAfterDone = await tkRow();
+    tk.agDrop = await claimCall(ag, "drop");
+    await settle(600);
+    tk.rowDropped = await tkRow();
+    tk.logged = await refusalsLogged(gm, "card.claim");
+    await gm.eval(`await game.messages.get("${tkCard}")?.delete(); return true;`);
+    await settle(400);
+    check("A26: the Assistant's takeover of a card the GM's claim holds lands once on the primary - the row is the Assistant's, taken from the GM; the GM's done after it writes nothing and names the Assistant; the Assistant's drop frees the card; nothing is refused (2.0 line T2, CALLS-01)",
+        Boolean(tkCard) && JSON.stringify(tk) === JSON.stringify({
+            gmTake: { taken: true, why: null, by: IDS.gm }, agTakeover: { taken: true, why: null, by: IDS.ag },
+            rowTaken: { by: IDS.ag, from: IDS.gm, pending: true }, gmDone: { taken: false, why: "busy", by: IDS.ag },
+            rowAfterDone: { by: IDS.ag, from: IDS.gm, pending: true }, agDrop: { taken: false, why: "dropped", by: IDS.ag },
+            rowDropped: null, logged: [] }), JSON.stringify({ tkCard, tk }), { flow: "card-claim" });
+
+    /* ------------------------------------------- an ask withdrawn by its player (2.0 line T2, EXP-PL-12) */
+    /* 2.0 line T2, EXP-PL-12 (28.11.2026): `ask.withdraw`, the legal road, and the primary's `ask.state` it rides beside. p1
+       asks for a Dynamic Action's difficulty on Aiko on the bridge's own road, under an id of its own (as the waiting card's
+       Withdraw names it); its browser records every `ask.state` packet it is sent, with the sender. The GM takes the card's
+       claim and drops it; then p1 withdraws (ask-withdraw.mjs `withdrawAsk`, what the Withdraw button calls), and the
+       Assistant GM's difficulty for it after. Read: the states p1 heard and from whom, p1's answer and what it was told, the
+       card's lines on the GM and in p1's copy, the Assistant's answer, and the refusals of `ask.withdraw` the GM logged. */
+    phase("an ask withdrawn by its player", { flow: "hope-call" });
+    await clearFailures(gm);
+    let a27 = null;
+    {
+        const rid = `T2A27ASK${Date.now()}`;
+        const toldAt = await noticeCount(p1);
+        await p1.eval(`globalThis.__t2States = [];
+            globalThis.__t2StateOn = (payload, senderId) => { if (payload?.action === "ask.state") globalThis.__t2States.push([payload.rid === "${rid}", payload.state, senderId, Object.keys(payload).sort().join()]); };
+            game.socket.on("${SOCKET}", globalThis.__t2StateOn);
+            globalThis.__t2Ask = ${bridge}.requestDynamicDifficulty({ description: "T2 EXP-PL-12: an ask withdrawn", actorName: "Aiko",
+                room: null, actorId: "${IDS.aiko}" }, 60000, { requestId: "${rid}" });
+            return true;`);
+        await settle(1500);
+        const card = await gm.eval(`const S = await import("${repoUrl}/scripts/secret.mjs");
+            for (const m of game.drpg.messengerThreadMessages("${IDS.p1}").slice().reverse()) {
+                if (S.contentOf(m).includes("T2 EXP-PL-12: an ask withdrawn")) return { id: m.id };
+            }
+            return null;`);
+        if (card) {
+            await gm.eval(`const C = await import("${repoUrl}/scripts/call-gm.mjs");
+                await C.claimOnPrimary("${card.id}", "take", game.user.id); await new Promise(r => setTimeout(r, 400));
+                await C.claimOnPrimary("${card.id}", "drop", game.user.id); return true;`);
+            await settle(800);
+        }
+        const withdrew = await p1.eval(`const W = await import("${repoUrl}/scripts/ask-withdraw.mjs");
+            const done = await W.withdrawAsk("${rid}");
+            const answer = await globalThis.__t2Ask;
+            game.socket.off?.("${SOCKET}", globalThis.__t2StateOn);
+            return { done, answer, states: globalThis.__t2States };`, { timeout: 30000 });
+        await settle(1500);
+        const after = card ? await ag.eval(`return await ${bridge}.answerDynamic("${rid}", "${IDS.p1}", { tier: 1, trait: "eye" }, "${card.id}");`, { timeout: 30000 }) : null;
+        await settle(600);
+        a27 = { card, withdrew, after,
+            told: (await noticesSince(p1, toldAt)).map(n => n.msg),
+            withdrawnText: await p1.eval(`return game.i18n.localize("DRPG.Bridge.withdrawn");`),
+            settledText: await gm.eval(`return game.i18n.localize("DRPG.Bridge.settledWithdrawn");`),
+            lines: card ? await gm.eval(`${CARD_LINES}("${card.id}")`) : null,
+            theirs: card ? await p1.eval(`${CARD_LINES}("${card.id}")`) : null,
+            logged: await refusalsLogged(gm, "ask.withdraw") };
+        if (card) await gm.eval(`await game.messages.get("${card.id}")?.delete();
+            const S = await import("${repoUrl}/scripts/gm-stores.mjs"); if (S.ruledCardStore.has("${card.id}")) await S.ruledCardStore.drop("${card.id}"); return true;`);
+    }
+    check("A27: p1 hears from the primary that a GM took its ask's card and let it go, naming no GM; its own withdrawal ends its wait with nothing spent, said once, and the card for p1 and the GMs - \"Request withdrawn.\" - and the Assistant's difficulty after it is not sent on; nothing is refused (2.0 line T2, EXP-PL-12)",
+        Boolean(a27.card?.id) && JSON.stringify(a27.withdrew?.states) === JSON.stringify([[true, "ruling", IDS.gm, "action,rid,state,userId"], [true, "waiting", IDS.gm, "action,rid,state,userId"]])
+            && a27.withdrew.done === true && JSON.stringify(a27.withdrew.answer) === JSON.stringify({ ok: false, withdrawn: true })
+            && a27.told.filter(t => t === a27.withdrawnText).length === 1
+            && JSON.stringify(a27.lines) === JSON.stringify([a27.settledText, null]) && JSON.stringify(a27.theirs) === JSON.stringify([a27.settledText, null])
+            && a27.after === false && !a27.logged.length,
+        JSON.stringify(a27), { flow: "hope-call" });
+
+    // T2b day-clock (split from T2)
+    /* ------------------------------------------- a second GM's token given back (2.0 line T2b, DAY-10) */
+    /* 2.0 line T2b, DAY-10 (28.11.2026; F1-daily DAY-10): a second GM's Search for something specific whose card was not
+       posted gives the room's token back - `SearchTokens.giveBack`, which until now answered null off the primary and left
+       the token taken. The Assistant GM, no primary, gives the Gym's token back: asked of the primary
+       (`searchTokens.gmWrite` op "giveBack"), answered, the counter 1 -> 2 written by the GM alone, nothing refused. Put
+       back: the counters as found. Red at 2686b68: the Assistant's answer null, the counter 1. */
+    phase("A28: an Assistant GM gives a room's Search Token back through the primary", { flow: "search-observe" });
+    const a28Before = await gm.eval(`return foundry.utils.deepClone(game.settings.get("${MOD}", "searchTokens") ?? {});`);
+    await gm.eval(`await ${a23Tokens}.setFor("Gym", 1, canvas.scene.id); return true;`);
+    await settle(800);
+    const a28Written = settingLog.length;
+    const a28Back = await ag.eval(`return { primary: ${utils}.isPrimaryGm(), n: await ${a23Tokens}.giveBack("Gym", canvas.scene.id) };`, { timeout: 30000 });
+    await settle(800);
+    const a28 = { back: a28Back, after: await gm.eval(a25Gym),
+        writers: [...new Set(settingLog.slice(a28Written).filter(w => /searchTokens$/.test(w.key)).map(w => w.who))],
+        logged: await refusalsLogged(gm, "searchTokens.gmWrite") };
+    await gm.eval(`await game.settings.set("${MOD}", "searchTokens", ${JSON.stringify(a28Before)}); return true;`);
+    await settle(300);
+    check("A28: the Assistant GM's give-back of a room's Search Token is carried out on the primary - answered 2, the counter 1 -> 2, written by the GM alone, nothing refused (2.0 line T2b, DAY-10)",
+        a28.back.primary === false && a28.back.n === 2 && a28.after === 2 && JSON.stringify(a28.writers) === JSON.stringify(["gm"]) && a28.logged.length === 0,
+        JSON.stringify(a28), { flow: "search-observe" });
+
     phase("H: the hostile-client matrix");
     const mxWho = await gm.eval(`const b = game.actors.get("${IDS.botan}"); const t = canvas.scene.tokens.find(t => t.actorId === b.id);
         return { victimActor: b.id, victimToken: t?.id ?? null, sceneId: canvas.scene.id };`);
@@ -2298,6 +2484,27 @@ export async function run({ gm, ag, p1, p2, p3, check, phase, settle, opLog, set
         mx.rows.length >= 60 && mx.rows.filter(r => r.kind === "a GM's road").length >= 20 && mx.rows.every(r => r.delivered), mxEvidence);
     check("H2: every cell was refused by the guard it is about, in the GM's log and to p1 with its code, and nothing was written",
         mxBad.length === 0 && mx.writes.length === 0, mxEvidence);
+
+    /* T1-DAY-03. THE LIGHTS' ROOMS, READ ON THE PRIMARY (2.0 line T1 DAY-03, 27.11.2026; `eclipse.judge`). The legal control:
+       the Assistant GM, who is no primary while the GM is here, asks the primary where the declarations of an Eclipse stand
+       (eclipse.mjs `standingsAtTheLights` asks this on any GM but the primary): answered, `{}` for an Eclipse with no
+       declaration, no refusal logged or told. The forged one: p1's console sends the same packet, refused by `gmOnly`. */
+    phase("T1-DAY-03 the lights' rooms through the primary");
+    await clearFailures(gm);
+    const judgeFrom = await refusedCount(p1);
+    const judgeAg = await ag.eval(`const A = await import("${repoUrl}/scripts/bridge-asks.mjs");
+        const res = await A.requestEclipseJudge({ eclipse: "T1-DAY-03-none" });
+        return { primary: ${utils}.isPrimaryGm(), ok: res.ok, value: res.value ?? null };`, { timeout: 30000 });
+    const judgeP1 = await p1.eval(`const A = await import("${repoUrl}/scripts/bridge-asks.mjs");
+        const res = await A.requestEclipseJudge({ eclipse: "T1-DAY-03-none" });
+        return { ok: res.ok, refused: res.refused ?? null };`, { timeout: 30000 });
+    await settle(500);
+    const judgeLogged = await refusalsLogged(gm, "eclipse.judge");
+    const judgeTold = await refusedSince(p1, judgeFrom);
+    check("T1-DAY-03: the Assistant GM's ask for the lights' rooms is answered by the primary, {} for an Eclipse with no declaration, and p1's forged one is refused by gmOnly and told",
+        judgeAg.primary === false && judgeAg.ok === true && JSON.stringify(judgeAg.value) === "{}"
+        && judgeP1.ok === false && judgeLogged.length === 1 && judgeTold.length === 1,
+        JSON.stringify({ judgeAg, judgeP1, judgeLogged, judgeTold }));
 
     /* ------------------------------------------- A. the Assistant as the primary */
 

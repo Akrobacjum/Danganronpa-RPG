@@ -304,6 +304,13 @@ export function registerVoice() {
     Hooks.on("updateUser", (user, changes) => {
         if ("role" in (changes ?? {})) standDownRoomsKept();
     });
+    // The primary moved on this GM (gm-bridge.mjs `notePrimary`; 2.0 line T2, PRIM-03, 27.11.2026): since the primary
+    // is a GM whose world has loaded, the role comes back to a reloaded GM at its `bridge.gmReady`, and on its own browser
+    // at its `ready`, after the first scene's `canvasReady` whose pass it no longer runs. The GM it reaches plans again.
+    Hooks.on("drpgPrimaryChanged", ({ to } = {}) => {
+        standDownRoomsKept();
+        if (to === game.user?.id) scheduleReconcile({ force: true });
+    });
     // What changes whose voice goes where without moving a token (`reconcileTrigger`): without these the change
     // would not land until the next time somebody happened to walk somewhere, or the heartbeat.
     for (const hook of RECONCILE_HOOKS) {
@@ -1270,11 +1277,11 @@ export function olderDeath(record, { chapter = null, epoch = null } = {}) {
  *     is true at once (E19 fix r2-G1; the review's E19-FIX1-1): until the fix it was null too, kept, so a student dead
  *     since chapter 1 outranked its player's living character (`voiceRowFor`'s `stillThere`), sent that account its
  *     own `standIn` (`answerWhoAmI`) and held back every living player walking into the room its token stands in;
- *   - true: outside the running incident's cast (`participantIds`) - the incident it died in is over, or it died
- *     outside one; its body found this chapter (`deathAnnounced`); a GM's "Silence now" (`silencedDead`, which
- *     E72 (part A, formerly E67) writes in the cast; read only); or a living student from outside the cast in the same room (`witnessed`,
- *     `placeVoices`' second pass);
- *   - false: in the cast of the incident that runs, and none of the above.
+ *   - true: every other time, since 2.0 line T1 MURDER-03 (the owner's recommendation: the dead's "mikrofon milknie od
+ *     chwili smierci do znalezienia ciala"). Until then true only from the first of A9's triggers - outside the running
+ *     incident's cast (`participantIds`), its body found this chapter (`deathAnnounced`), a GM's "Silence now"
+ *     (`silencedDead`), a living student from outside the cast in the same room (`witnessed`) - and false in the cast of
+ *     the incident that runs: a dead victim spoke to its cast, a third included, until a GM pressed Silence now.
  * Only the primary asks it, of the GMs' records: no player's browser reads or is told any of it, and the dead
  * account is sent nothing but its own room (`send`). The facts are `deathFacts()`'s unless handed in.
  *
@@ -1284,9 +1291,14 @@ export function olderDeath(record, { chapter = null, epoch = null } = {}) {
  */
 export async function deathVoiceGone(actor, facts) {
     const known = facts ?? await deathFacts();
-    const { state = null, hydrated = true, cast = new Set(), witnessed = false } = known;
+    const { state = null, hydrated = true } = known;
     if (state && !hydrated) return olderDeath(known.recordOf?.(actor) ?? null, known) ? true : null;
-    return !cast.has(actor.id) || Boolean(await known.announced?.(actor)) || Boolean(state?.silencedDead?.[actor.id]) || witnessed === true;
+    /* FROM THE MOMENT OF DEATH (2.0 line T1 MURDER-03; the recommendation the owner took: "jego mikrofon milknie od chwili
+       smierci do znalezienia ciala"). Until 1.2.129 a dead member of the running incident's cast stayed in the room it died
+       in, with the cast - a third included - until a trigger of A9's (the body found, a GM's Silence now, a witness, the
+       incident's end), and spoke there. Now its voice goes where Silence now sent it, at once: the GMs' facts the triggers
+       read are left to their readers (`announced`, `silencedDead`, `witnessed`), and none of them can keep it. */
+    return true;
 }
 
 /**
@@ -2777,8 +2789,10 @@ export async function voicePlan({ toChat = false, targets } = {}) {
 export async function resetVoiceFromHere() {
     if (isPrimaryGm()) return resetAllVoice();
     if (game.user?.role !== CONST.USER_ROLES.GAMEMASTER) return null;
-    const { bridgeRequest } = await import("./bridge-guards.mjs");
+    const { bridgeRequest, tellRelayedRefusal } = await import("./bridge-guards.mjs");
     const res = await bridgeRequest("voice.reset", {}, { settle: "reply", onPrimary: true });
+    // The primary's reason, relayed (2.0 line T3 VOICE-09): said here - no LiveKit on the primary - and answered null.
+    if (res.ok) tellRelayedRefusal(res.value);
     return res.ok && Number.isFinite(res.value) ? res.value : null;
 }
 
@@ -2802,12 +2816,17 @@ export async function resetVoiceFromHere() {
  * @param {object} [io.ledger]       `createVoiceLedger`'s, the module's own
  * @param {Function} [io.reconcile]  `scheduleReconcile`
  * @param {boolean} [io.enabled]     the `voiceEnabled` setting
+ * @param {Function} [io.say]        how the refusal with no LiveKit is said (`say(key)`): nothing, unless a relay asks
  * @returns {Promise<number|null>}
  */
 export async function resetAllVoice({ ledger = voiceLedger, reconcile = scheduleReconcile,
-    enabled = getSetting(SETTINGS.voiceEnabled) } = {}) {
-    // `null`, not `0`: the panel says why nothing was sent rather than "sent to 0 people".
-    if (!avclientActive()) return null;
+    enabled = getSetting(SETTINGS.voiceEnabled), say = () => {} } = {}) {
+    // `null`, not `0`: the panel says why nothing was sent rather than "sent to 0 people". The reason is said only where a
+    // caller asks (`say`): the relay of a second GM's Fix voice (2.0 line T3 VOICE-09); the panel's own press says its own.
+    if (!avclientActive()) {
+        say("DRPG.Voice.resetRefused.livekit");
+        return null;
+    }
     if (!isPrimaryGm()) return null;
 
     // Forget FIRST: every account below is unsettled, so the pass sends each one again.

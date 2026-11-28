@@ -1111,6 +1111,36 @@ async function wordsSent(run) {
 }
 
 /**
+ * `run` with each opening's roll thrown (2.0 line T1 D2-28). Since D2-28 the lights wait for an opening's result before
+ * the clock (eclipse.mjs `awaitOpening`), and in tier 2 the players sit still, so a test that ends an Eclipse on a
+ * declaration the lights open lands the killer's roll itself. Watched on the incident, not the invitation: an opening
+ * can wait on its invitation, on the GM's question of which statistic, or on a GM throwing for an owner away
+ * (murder-rules.mjs `rollOpening`), and each holds the lights alike. Four times a second, an incident at its opening
+ * roll not seen before is read (`at`: its killer and victim, whether it opened at the lights, whether the Eclipse
+ * stood) and landed on this GM as `total` would, with Hope as `withHope` (below 8 fails and ends the incident; 8 or
+ * more takes it to the fight). Answers `at`, one entry per opening, handed to `run` as it fills.
+ */
+async function throwingOpenings(run, { total = 1, withHope = false } = {}) {
+    const M = await import("./murder.mjs");
+    const E = await import("./eclipse.mjs");
+    const at = [];
+    const seen = new Set();
+    const watch = setInterval(() => {
+        const state = M.murderState();
+        if (!state?.active || state.stage !== "openingRoll" || seen.has(state.openedAt)) return;
+        seen.add(state.openedAt);
+        at.push({ killerId: state.killerId ?? null, victimId: state.victimId ?? null, atLights: state.atLights === true, eclipse: E.isEclipse() });
+        void M.resolveKillerOpening({ total, isCritical: false, withHope }).catch(() => null);
+    }, 250);
+    try {
+        await run(at);
+    } finally {
+        clearInterval(watch);
+    }
+    return at;
+}
+
+/**
  * The opening roll's invitations this client sent while `run` ran (E32+E07 C11c): each
  * `murder.openingAsk` packet (gm-bridge.mjs `askOpeningRoll`) as { to, side, actorId, trait },
  * and every packet let through. `run` is handed the list as it fills: the invitation goes
@@ -4115,6 +4145,73 @@ async function e93DropTraces(scene, tokenIds) {
     }
 }
 
+/**
+ * 2.0 line T1 (EXP-PL-02, DAY-04, EXP-PL-07): one declaration of `killer`'s in an Eclipse the suite opens, the killer stood
+ * alone with `victim` (or alone, `victim` null), its row as `row` adds to it; the lights' window answered `answer` and
+ * read as it opens (`atWindow`: the Eclipse, the clock's time of day, the row, its verdict, the veil's row and flag); then
+ * the Eclipse ended without advancing. Answers `{ atWindow, asked, flagged, told, row }`: whether a token of the killer
+ * was ever flagged veiled, the cards' words sent to the killer's player, the row after. Puts back the Eclipse, the
+ * incident, the rows, the veils and the tokens; the caller puts back the actions it set.
+ */
+async function lightsOnOne(killer, victim, { answer = "no", row = {}, more = null } = {}) {
+    const E = await import("./eclipse.mjs");
+    const S = await import("./gm-stores.mjs");
+    const M = await import("./murder.mjs");
+    const kp = game.users.find(u => !u.isGM && u.active && killer.testUserPermission(u, "OWNER"));
+    let flagged = false, asked = 0;
+    const atWindow = [];
+    const told = [];
+    const watch = Hooks.on("updateToken", doc => { if (doc.actorId === killer.id && doc._source.flags?.[MODULE_ID]?.veiled) flagged = true; });
+    const socket = game.socket;
+    const ownEmit = Object.getOwnPropertyDescriptor(socket, "emit");
+    const send = socket.emit;
+    const D = foundry.applications.api.DialogV2;
+    const ownWait = Object.getOwnPropertyDescriptor(D, "wait");
+    const wait = D.wait;
+    const title = game.i18n.localize("DRPG.Action.murderOpensTitle");
+    const stood = await aloneTogether(killer, victim, { asked: true });
+    const extra = [];
+    try {
+        await E.startEclipse();
+        await settle();
+        const id = E.eclipseId();
+        must(E.isEclipse() && id, "the Eclipse did not open - this would measure nothing");
+        await S.pendingMurderStore.patch(killer.id, { room: stood.room, note: "SUITE T1 declared in the dark", at: 1, approved: null, eclipse: id, ...row });
+        if (more) extra.push(...await more(id));
+        socket.emit = function (event, packet, options, ...rest) {
+            /* Held, and landed below 8 on this GM a moment later, as a player's roll would: since 2.0 line T1 D2-28 the
+               lights wait for an opening's result before the clock, so a held invitation alone would hold them. */
+            if (packet?.action === "murder.openingAsk") {
+                setTimeout(() => { void M.resolveKillerOpening({ total: 1, isCritical: false, withHope: false }); }, 300);
+                return true;
+            }
+            if (packet?.action === "secret.card" && kp && (options?.recipients ?? []).includes(kp.id)) told.push(String(packet.html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+            return send.call(this, event, packet, options, ...rest);
+        };
+        D.wait = async function (config, ...rest) {
+            if (config?.window?.title !== title) return wait.call(this, config, ...rest);
+            asked++;
+            atWindow.push({ eclipse: E.isEclipse(), row: S.pendingMurderStore.has(killer.id), verdict: S.pendingMurderStore.get(killer.id)?.verdict ?? null,
+                veiled: S.veilStore.has(killer.id) || flagged });
+            return answer === "first" ? (config?.buttons?.find(b => b.action !== "no")?.action ?? "no") : answer;
+        };
+        await E.endEclipse({ advance: false });
+        await settle();
+    } finally {
+        Hooks.off("updateToken", watch);
+        if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+        if (ownWait) Object.defineProperty(D, "wait", ownWait); else delete D.wait;
+        if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
+        if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+        const ids = [killer.id, ...extra.map(x => x.id)];
+        await S.pendingMurderStore.dropMany(ids.filter(k => S.pendingMurderStore.has(k)));
+        for (const k of ids) if (S.veilStore.has(k)) await S.veilStore.drop(k);
+        for (const x of extra.reverse()) await x.back?.();
+        await stood.back();
+    }
+    return { atWindow, asked, flagged, told, row: S.pendingMurderStore.get(killer.id) ?? null };
+}
+
 const SCENARIOS = [
     ["a document keeps a given id only with keepId", async () => {
         /*
@@ -4228,7 +4325,7 @@ const SCENARIOS = [
         }
     }],
 
-    ["a failed opening tells the victim nothing", async () => {
+    ["a failed opening tells the victim only that somebody tried: one card's words, nothing else (until 2.0 line T1: \"a failed opening tells the victim nothing\")", async () => {
         /*
          * E06 C2, 27.09.2026; the owner's D6. A direct murder whose killer's roll fails never
          * happened as far as its victim is concerned (`resolveVictimOpening`'s note): nothing
@@ -4240,6 +4337,9 @@ const SCENARIOS = [
          * participant; 13-murder-signals reads the victim's browser for it. Red on the first
          * C2 tree (27.09): the invitation's withdrawal, `murder.openingCancel`, was addressed
          * to the victim's player as well (murder-rules.mjs `revokeOpeningInvitation`).
+         * 2.0 line T1, 27.11.2026 (the owner's D2-08 and D2-10): the victim is told now that somebody tried, never who - one
+         * veiled card, whose words travel by one addressed packet (`secret.card`); its words are read by "T1 D2-08".
+         * Nothing else reaches them.
          */
         needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer whose player is asked the opening roll, and a victim with a player to tell");
         const M = await import("./murder.mjs");
@@ -4276,7 +4376,7 @@ const SCENARIOS = [
         equal(stableJson([opened?.stage ?? null, failed?.success ?? null, after, to(player(killer)).includes("murder.openingAsk")]),
             stableJson(["openingRoll", false, null, true]),
             `the opening did not fail and close, or the net did not see the roll asked of the killer's player: ${stableJson(sent)}`);
-        equal(stableJson([to(player(victim)), whispered]), stableJson([[], 0]),
+        equal(stableJson([to(player(victim)), whispered]), stableJson([["secret.card"], 0]),
             "the victim's player was sent a packet or a chat card by an opening that failed: "
             + stableJson(whisperedTo.map(m => ({ author: m.author?.id ?? null, speaker: m.speaker?.actor ?? null, rolls: m.rolls?.length ?? 0,
                 flags: Object.keys(m.flags?.[MODULE_ID] ?? {}), text: String(m.content ?? "").replace(/<[^>]+>/g, "").slice(0, 80) }))));
@@ -7729,9 +7829,11 @@ const SCENARIOS = [
             const standing = incidentCast().betrayal;
             const dark = [Boolean(answer?.parked), left - actionsLeft(third), row?.betrayal?.killerId ?? null, row?.note ?? null,
                 standing ? `${standing.thirdId}>${standing.killerId}` : null, M.murderState()?.stage ?? null, unanswered];
-            await E.endEclipse({ advance: false });
-            await settle();
-            if (M.murderState()?.stage === "openingRoll") await M.resolveKillerOpening({ total: 24, isCritical: false, withHope: true });
+            /* The opening's roll landed as before (24, with Hope), now while the lights wait for it (2.0 line T1 D2-28). */
+            await throwingOpenings(async () => {
+                await E.endEclipse({ advance: false });
+                await settle();
+            }, { total: 24, withHope: true });
             await settle();
             const state = M.murderState();
             const now = M.blackenedIds();
@@ -7781,7 +7883,8 @@ const SCENARIOS = [
         let closes = 0, other = null, lights = false;
         const closed = Hooks.on("drpgIncidentClosed", () => {
             closes++;
-            if (lights && !other) other = M.openMurder({ killerId: killer.id, victimId: third.id, openingTrait: "body" });
+            // `atLights`: since 2.0 line T1 D2-28 the lights judge in the Eclipse, where only their own open is let through.
+            if (lights && !other) other = M.openMurder({ killerId: killer.id, victimId: third.id, openingTrait: "body", atLights: true });
         });
         try {
             await accompliceAtStageSix(M, killer, victim, third);
@@ -7861,10 +7964,12 @@ const SCENARIOS = [
             await withBetrayalWindows("SUITE E32 C5b declared second", () => rolls.performAction(third, "directMurder"));
             await settle();
             const parked = Boolean(S.pendingMurderStore.get(third.id)?.betrayal);
-            const sent = await wordsSent(async () => {
+            /* Its opening thrown and landed (2.0 line T1 D2-28: the lights wait for it), 8 or more, so the incident stands
+               as the betrayal is judged after it, as it stood at its opening before D2-28. */
+            const sent = await wordsSent(() => throwingOpenings(async () => {
                 await E.endEclipse({ advance: false });
                 await settle();
-            });
+            }, { total: 20 }));
             const state = M.murderState();
             const offer = incidentCast().betrayal ?? null;
             const told = sent.filter(w => w.to.includes(player(third).id) && w.html.includes(refused)).length;
@@ -7916,8 +8021,12 @@ const SCENARIOS = [
             let answer = null;
             await withBetrayalWindows("SUITE fix r1-G2 declared at Night", async () => { answer = await rolls.performAction(third, "directMurder"); });
             await settle();
-            await E.endEclipse();
-            await settle();
+            /* Since 2.0 line T1 D2-28 the betrayal's opening is rolled in the Eclipse, before the clock moves into the morning;
+               thrown and landed here, 8 or more, so the incident stands into the morning as it stood at its opening before. */
+            await throwingOpenings(async () => {
+                await E.endEclipse();
+                await settle();
+            }, { total: 20 });
             const state = M.murderState();
             equal(stableJson([Boolean(answer?.parked), (getClock()?.day ?? 0) - dark, getClock()?.timeOfDay ?? null, state?.killerId ?? null,
                 state?.victimId ?? null, incidentCast().betrayal ?? null, S.pendingMurderStore.has(third.id)]),
@@ -7977,8 +8086,11 @@ const SCENARIOS = [
             await withBetrayalWindows("SUITE fix r1-G2 declared twice", async () => { answers.push(await rolls.performAction(third, "directMurder")); });
             await settle();
             const twice = [stamp() === before, once[1] - actionsLeft(third), S.pendingMurderStore.get(third.id)?.note ?? null, M.betrayalTarget(third)?.id ?? null];
-            await E.endEclipse();
-            await settle();
+            // Its opening thrown and landed, 8 or more (2.0 line T1 D2-28: the lights wait for it), so the incident stands.
+            await throwingOpenings(async () => {
+                await E.endEclipse();
+                await settle();
+            }, { total: 20 });
             const lights = [stamp() > before, M.murderState()?.killerId ?? null, incidentCast().betrayal ?? null];
             equal(stableJson([Boolean(answers[0]?.parked), once[0], answers[1] ?? null, ...twice, ...lights]),
                 stableJson([true, true, null, true, 0, NOTE, killer.id, true, third.id, null]),
@@ -10092,11 +10204,12 @@ const SCENARIOS = [
             await c3Incident(clock);
             await settle();
         }
-        equal(stableJson(read), stableJson({ silenceAtOpen: true, toolNamed: true, silenceAfter: false }),
+        // Since 2.0 line T1 MURDER-03 there is nothing to silence (the dead leave the room at death): no Silence now drawn.
+        equal(stableJson(read), stableJson({ silenceAtOpen: false, toolNamed: true, silenceAfter: false }),
             "{Silence now on the first copy, the readied tool named on the open tracker, Silence now after another GM's press}");
     }],
 
-    ["1.2.128 S0-MASKLEFT - the killer comes out from behind the \"?\" when the murder's incident ends, whoever died, and when they leave its room (scripts/murder-rules.mjs `closeIncident`; mask-gm.mjs `endMasksAtClose`, `maskLeftRoom`, `endMask`; the owner, 23.11.2026: \"Zawsze zdejmujemy maske na koniec incydentu morderstwa (po sprzataniu) lub po opuszczeniu pokoju\"): a masked fight the GM ends with the victim alive, and one closed after the kill, leave no mask, no masked token and no mute, and tell the killer's player; a masked killer whose token is carried out of the crime room is unmasked while the fight still runs", async () => {
+    ["1.2.128 S0-MASKLEFT - the killer comes out from behind the \"?\" when the murder's incident ends with its victim dead (since 2.0 line T1 D2-06: not while the victim lives), and when they leave its room (scripts/murder-rules.mjs `closeIncident`; mask-gm.mjs `endMasksAtClose`, `maskLeftRoom`, `endMask`; the owner, 23.11.2026: \"Zawsze zdejmujemy maske na koniec incydentu morderstwa (po sprzataniu) lub po opuszczeniu pokoju\"): a masked fight the GM ends with the victim alive, and one closed after the kill, leave no mask, no masked token and no mute, and tell the killer's player; a masked killer whose token is carried out of the crime room is unmasked while the fight still runs", async () => {
         /*
          * 1.2.128 (E129), the owner's note of the table of 22.11.2026: after a murder was broken off, its killer still wore
          * the "?" and the mute, and the GM revealed them by hand. The mask ended only at a reveal, a new time of day, a lost
@@ -10106,7 +10219,8 @@ const SCENARIOS = [
          * the killer's token teleported to another named room while it runs. The words this GM sends the killer's player
          * are read (`wordsSent`). Read for each: the mask's row, the killer's masked tokens, the killer's player muted by the
          * mask (`maskMutedIds`), the line told; for (c) whether the fight still runs. Put back: the incident, the masks, the
-         * token, the clock. Red at 2e28785a: the mask stood in all three.
+         * token, the clock. Red at 2e28785a: the mask stood in all three. Since 2.0 line T1 (MURDER-02; the owner's D2-06,
+         * 26.11.2026) road (a) keeps the mask: the victim lived ("T1 D2-06" reads how it ends then).
          */
         needs(env.primaryGm(), "the mask is the primary's");
         needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim with players");
@@ -10143,6 +10257,8 @@ const SCENARIOS = [
             await fightOpen(M, killer, victim);
             must(MG.maskStands(killer.id) && masked() > 0, "the fight opened on Hope put up no mask - this would measure nothing");
             read.alive = reading(await wordsSent(async () => { await M.endMurder({ followUp: false }); await settle(); }));
+            // Since 2.0 line T1 MURDER-02 (the owner's D2-06) the victim lived, so the mask stands after the close.
+            read.alive.masked = read.alive.masked > 0;
             await reset();
             await fightOpen(M, killer, victim);
             await turnFor(M, killer, "finishingBlow");
@@ -10167,7 +10283,7 @@ const SCENARIOS = [
             await stood?.back();
         }
         equal(stableJson(read), stableJson({
-            alive: { row: false, masked: 0, muted: false, told: "incident" },
+            alive: { row: true, masked: true, muted: true, told: null },
             dead: { row: false, masked: 0, muted: false, told: "incident" },
             left: { row: false, masked: 0, muted: false, told: "room", running: true }
         }), "{each road: the mask's row, the killer's tokens masked, muted by the mask, the line told; the fight still running after the killer left}");
@@ -10367,12 +10483,14 @@ const SCENARIOS = [
             for (const [at, killer, room] of [[1, first, stood[0].room], [2, second, stood[1].room]]) {
                 await S.pendingMurderStore.patch(killer.id, { room, note: "SUITE E06 C4 declared in the dark", at, approved: null, eclipse: id });
             }
-            words = await wordsSent(async () => {
+            /* The first's opening thrown and landed, 8 or more (2.0 line T1 D2-28: the lights wait for it), so its incident
+               stands as the second is judged, as it stood at its opening before D2-28. */
+            words = await wordsSent(() => throwingOpenings(async () => {
                 for (const killer of [first, second]) equal(await E.ruleOnParkedMurder(killer.id, true), true, `the GM could not allow ${killer.name}'s declaration`);
                 await settle();
                 await E.endEclipse({ advance: false });
                 await settle();
-            });
+            }, { total: 20 }));
         } finally {
             if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
             if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
@@ -10426,12 +10544,14 @@ const SCENARIOS = [
             for (const [at, killer, room] of [[1, first, stood[0].room], [2, second, stood[1].room]]) {
                 await S.pendingMurderStore.patch(killer.id, { room, note: "SUITE C19b declared in the dark", at, approved: null, eclipse: id });
             }
-            words = await wordsSent(async () => {
+            /* The pair's opening thrown and landed, 8 or more (2.0 line T1 D2-28: the lights wait for it), so the incident
+               is open as the lone killer is judged after it - the case this test is named for. */
+            words = await wordsSent(() => throwingOpenings(async () => {
                 for (const killer of [first, second]) equal(await E.ruleOnParkedMurder(killer.id, true), true, `the GM could not allow ${killer.name}'s declaration`);
                 await settle();
                 await E.endEclipse({ advance: false });
                 await settle();
-            });
+            }, { total: 20 }));
             opened = M.murderState()?.killerId ?? null;
         } finally {
             if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
@@ -14241,11 +14361,11 @@ const SCENARIOS = [
             + "unseen roll's payment, or a payment handed back still pays, or a second draw of the action is judged while the first is "
             + "under way (each draw in turn; the two at once; the tickets left)");
     }],
-    ["1.2.128 S0-PALM - Palm in the Class Trial frisks and nothing else: its Frisk unseen, asked and forced on the hall as one room, paid with Hope when no action is left and its card saying so, its Steal and Plant refused (allowed-now.mjs `TRIAL_OPEN_PERSON`, frisk.mjs `personActionRefusal` with `frisk`, `personPlace`, `roomWitnessesOnGm`, roll-draw.mjs `CHAIN_OF`; the owner, 23.11.2026: \"z palm w trialu ma byc dostepne tylko przeszukanie - ukradkiem, consensual lub silowe\")", async () => {
+    ["1.2.128 S0-PALM - Palm in the Class Trial frisks and nothing else: its Frisk unseen, asked and forced on the hall as one room, paid with Hope when no action and no room for Sanity is left and its card saying so (D2-22: Sanity before Hope), its Steal and Plant refused (allowed-now.mjs `TRIAL_OPEN_PERSON`, frisk.mjs `personActionRefusal` with `frisk`, `personPlace`, `roomWitnessesOnGm`, roll-draw.mjs `CHAIN_OF`; the owner, 23.11.2026: \"z palm w trialu ma byc dostepne tylko przeszukanie - ukradkiem, consensual lub silowe\")", async () => {
         /* On this GM, as a player's roll and ask are judged (`drawnForPlayer`, `G.judge` with the player's id; a payment
-           written as the player's browser writes it, `PAID_AS_PLAYER`). (1) In a trial, no actions and Hope: the price quoted is
-           Hope, the unseen Frisk's cover drawn on a Hope paid and its hand riding it; outside the trial the same Hope buys no
-           cover. (2) The chain's receipt and its card's line, and Sanity once Hope is gone. (3) A hall of the suite's own
+           written as the player's browser writes it, `PAID_AS_PLAYER`). (1) In a trial, no actions, Hope and the Sanity track full (D2-22, 2.0 line T5,
+           27.11.2026: an action, then Sanity, then Hope - until 1.2.129 this stood at Sanity 0): the price quoted is Hope, the unseen Frisk's cover drawn on a Hope paid and its hand riding it; outside the trial the same Hope buys no
+           cover. (2) The chain's receipts in D2-22's order: the last Sanity mark first, its card's line, then Hope. (3) A hall of the suite's own
            linked, the two students' tokens and a third's on it: the Frisk's gate lets them through, a Steal's and a Plant's
            say the trial (and the primary's steal refuses), the target's token hidden is not in that room, the searcher with no
            token has none; the Frisk's place is the hall and its witnesses the third. (4) The open ask on the hall, paid with
@@ -14290,8 +14410,9 @@ const SCENARIOS = [
             await settle();
             return out;
         };
+        const SAN_FULL = Number(theirs.system.resources.stress?.max) || 6;
         const payHope = async () => {
-            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 2, [SAN]: 0 }, { reason: "gmRuling" });
+            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 2, [SAN]: SAN_FULL }, { reason: "gmRuling" });
             D.forgetPayments?.(theirs.id);
             await trustedWrite(theirs, { [HOPE]: 1 }, { reason: "gmRuling", ...asPlayer });
         };
@@ -14303,7 +14424,7 @@ const SCENARIOS = [
             if (force !== null) await game.settings.set(MODULE_ID, "friskForce", true);
             // (1) the chain, the unseen Frisk's two rolls on one Hope.
             await setClock({ ...clock, phase: "classTrial" });
-            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 2, [SAN]: 0 }, { reason: "gmRuling" });
+            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 2, [SAN]: SAN_FULL }, { reason: "gmRuling" });
             D.forgetPayments?.(theirs.id);
             read.quote = P.quotePrice(theirs, "palm").pay;
             await trustedWrite(theirs, { [HOPE]: 1 }, { reason: "gmRuling", ...asPlayer });
@@ -14314,10 +14435,10 @@ const SCENARIOS = [
             // (2) the receipts.
             await setClock({ ...clock, phase: "classTrial" });
             D.forgetPayments?.(theirs.id);
-            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 1, [SAN]: 0 }, { reason: "gmRuling" });
-            const hopeReceipt = await P.payPrice(theirs, "palm", { quiet: true });
+            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 1, [SAN]: SAN_FULL - 1 }, { reason: "gmRuling" });
             const stressReceipt = await P.payPrice(theirs, "palm", { quiet: true });
-            read.receipts = [hopeReceipt?.pay ?? null, P.paidLine(hopeReceipt) === game.i18n.format("DRPG.Price.paid.hope.one", { n: 1 }), stressReceipt?.pay ?? null, res(theirs).hope, res(theirs).san];
+            const hopeReceipt = await P.payPrice(theirs, "palm", { quiet: true });
+            read.receipts = [stressReceipt?.pay ?? null, P.paidLine(stressReceipt) === game.i18n.format("DRPG.Price.paid.stress.one", { n: 1 }), hopeReceipt?.pay ?? null, res(theirs).hope, res(theirs).san === SAN_FULL];
             // (3) the hall, the three on it.
             hall = await Scene.create({ name: "SUITE S0-PALM hall", width: 1000, height: 1000, grid: { size: 100 }, active: false, navigation: false });
             const [mine, theirsTok] = await hall.createEmbeddedDocuments("Token", [
@@ -14337,6 +14458,8 @@ const SCENARIOS = [
             const { performAction } = await import("./action-rolls.mjs");
             const warned = [], warn = ui.notifications.warn;
             ui.notifications.warn = (text, ...rest) => { warned.push(String(text)); return null; };
+            // A price Palm can still pay with the Sanity track full from (2): 1 Hope (D2-22), so "nothing paid" reads the Hope.
+            await trustedWrite(theirs, { [ACT]: 0, [HOPE]: 1, [SAN]: SAN_FULL }, { reason: "gmRuling" });
             const hopeBefore = res(theirs).hope;
             let rows = null;
             try {
@@ -14393,7 +14516,7 @@ const SCENARIOS = [
         }
         equal(stableJson(read), stableJson({
             quote: "hope", trialDraw: [true, true], dayDraw: "notPaid",
-            receipts: ["hope", true, "stress", 0, 1],
+            receipts: ["stress", true, "hope", 0, true],
             gate: { frisk: null, palm: "that waits until the Class Trial is over", steal: "that waits until the Class Trial is over",
                 plant: "that waits until the Class Trial is over", place: [true, true], witnesses: true },
             // `asked`: nothing sent yet - an ask answers its asker when it ends (`askToFrisk`'s `reply`); the row is its proof.
@@ -14401,7 +14524,7 @@ const SCENARIOS = [
             press: { rows: [[true, true, false], [true, true, false], [true, false, true]], refused: true, paid: 0 },
             unseen: ["done", true],
             hidden: "the character is not in that room", noToken: "the character has no token on a scene"
-        }), "{quote; trialDraw: [the unseen Frisk's cover on a Hope paid, its hand riding it]; dayDraw: the cover on a Hope outside the trial; receipts: [step, its card line, the next step, Hope, Sanity]; gate: [the Frisk's, a Palm's Steal-Plant key, the primary's steal and Plant, the Frisk's place the hall, the third its witness]; ask: [asked, marked as asked in the trial, its room (the hall's), the target's no, a force open, the force drawn on the Hope, the follow after the trial's end]; unseen: [the judgement, its cards]; hidden; noToken}");
+        }), "{quote; trialDraw: [the unseen Frisk's cover on a Hope paid, its hand riding it]; dayDraw: the cover on a Hope outside the trial; receipts: [the first step (the last mark), its card line, the next step, Hope, Sanity full]; gate: [the Frisk's, a Palm's Steal-Plant key, the primary's steal and Plant, the Frisk's place the hall, the third its witness]; ask: [asked, marked as asked in the trial, its room (the hall's), the target's no, a force open, the force drawn on the Hope, the follow after the trial's end]; unseen: [the judgement, its cards]; hidden; noToken}");
     }],
     ["a Frisk's rolls ride a Palm's one payment (A11-4): the hand after the cover and never first, never beside a Take's hand; a Search and a Call's Hope keep payments of their own; an ask's ticket carries one force, only while the GMs leave that searcher a force open", async () => {
         /*
@@ -20028,14 +20151,15 @@ const SCENARIOS = [
         // What a token made from the prototype looks like with no mask: its name and picture (`getTokenDocument`).
         const protoBefore = (d => [d.name ?? null, d.texture?.src ?? null])((await killer.getTokenDocument({ x: first.x, y: first.y })).toObject());
         try {
-            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" }));
+            // Opened at the lights (`atLights`): since 2.0 line T1 MURDER-01 the opening's veil stands for such an incident alone (R8920).
+            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", atLights: true }));
             await K.settleVeils();
             const veiled = await fromPrototype();
             read.veil = [Boolean(veiled?._source?.hidden) === false, flags(veiled).veiled === true];
             await M.endMurder({ reason: "test", followUp: false });
             await settle();
             read.veilBack = [Boolean(veiled?._source?.hidden) === false, flags(veiled).veiled ?? null];
-            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" }));
+            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", atLights: true }));
             await M.resolveKillerOpening({ total: 20, isCritical: false, withHope: true });
             await settle();
             must(K.maskStands(killer.id), "the opening on Hope put up no mask - this would measure nothing");
@@ -20270,7 +20394,9 @@ const SCENARIOS = [
          * one other and is refused by the GM at the lights (its window answered "no"); the second's stands alone. The Eclipse
          * ends; read on this GM, in order, each write of the veil's flag to either killer's tokens and each card sent to
          * either killer's player (`secret.card`). The veil's own work - a killer the lights open is veiled and the opening
-         * takes the row over - is E112's test above.
+         * takes the row over - is E112's test above. Since 2.0 line T1 (EXP-PL-02, 27.11.2026) the lights judge before they
+         * come up: the GM's refusal is answered while the Eclipse stands, so the refused killer is never veiled at all (read
+         * on 94af3e9: veiled, then lifted, then told).
          */
         needs(env.primaryGm(), "the veil is the primary GM's");
         needs(world.atLeast("studentsWithConnectedPlayer", 2), "two killers whose players are sent the lights' answers");
@@ -20337,7 +20463,8 @@ const SCENARIOS = [
         const n = tokensOf(first).length;
         must(n > 0, `${first.name} has no token - this would measure nothing`);
         equal(stableJson([asked, events, [first, second].map(a => tokensOf(a).some(t => t._source.flags?.[MODULE_ID]?.veiled))]),
-            stableJson([1, [...Array(n).fill("first:veiled"), ...Array(n).fill("first:lifted"), "first:told", "second:told"], [false, false]]),
+            // Since 2.0 line T1 EXP-PL-02 the GM's refusal comes before the lights: the refused killer is never veiled.
+            stableJson([1, ["first:told", "second:told"], [false, false]]),
             "the lights veiled a killer the room alone cancels, or lifted one they cancelled only after judging the next (the GM's windows asked; "
             + "in order, each write of the veil to either killer's tokens and each card to either killer's player; a veil left on either)");
     }],
@@ -20643,7 +20770,8 @@ const SCENARIOS = [
         try {
             ({ back } = await aloneTogether(killer, victim));
             await S.veilStore.whenHydrated();
-            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+            // Opened at the lights (`atLights`): since 2.0 line T1 MURDER-01 the opening's veil stands for such an incident alone (R8920).
+            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", atLights: true });
             await K.settleVeils();
             must(S.veilStore.has(killer.id), "the opening did not veil the killer - this would measure nothing");
             read.veiled = await use(victim, vp, killer);
@@ -20730,7 +20858,8 @@ const SCENARIOS = [
                 }
             }
             await S.veilStore.whenHydrated();
-            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+            // Opened at the lights (`atLights`): since 2.0 line T1 MURDER-01 the opening's veil stands for such an incident alone (R8920).
+            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", atLights: true });
             await K.settleVeils();
             must(S.veilStore.has(killer.id), "the opening did not veil the killer - this would measure nothing");
             const drawnHere = await asVictim(async () => K.veiledFromHere(killer));
@@ -20920,7 +21049,8 @@ const SCENARIOS = [
                 && S.veilStore.get(killer.id)?.hides === "module",
             K.veilMutedIds().has(kp.id), Boolean(S.trialMuteStore.get(kp.id)?.wrote)];
         const cleared = expected => [stableJson(looks()) === stableJson(expected ?? before), S.veilStore.has(killer.id), K.veilMutedIds().has(kp.id)];
-        const open = extra => heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", ...extra }));
+        // Opened at the lights (`atLights`): since 2.0 line T1 MURDER-01 the opening's veil stands for such an incident alone (R8920).
+        const open = extra => heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", atLights: true, ...extra }));
         const close = async () => { if (M.murderState()) await M.endMurder({ reason: "test", followUp: false }); };
         const read = {};
         const hiddenBefore = tokens()[0];
@@ -20964,7 +21094,7 @@ const SCENARIOS = [
             await K.settleVeils();
             read.trap = S.veilStore.has(killer.id) || S.veilStore.has(victim.id);
             await close();
-            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: killer.id, openingTrait: "body" }));
+            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: killer.id, openingTrait: "body", atLights: true }));
             await K.settleVeils();
             read.self = S.veilStore.has(killer.id);
             await close();
@@ -21054,7 +21184,8 @@ const SCENARIOS = [
         try {
             await S.veilStore.whenHydrated();
             // (A) The opening still waits: converted.
-            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" }));
+            // Opened at the lights (`atLights`): since 2.0 line T1 MURDER-01 the opening's veil stands for such an incident alone (R8920).
+            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body", atLights: true }));
             await K.settleVeils();
             await asLegacy(M.murderState()?.openedAt ?? null);
             const held = looks();
@@ -31420,7 +31551,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             for (const [i, userId] of voters.entries()) {
                 await ballotStore.patch(userId, { chapter: progress.chapter, round: vote.round, actorId: a.id, choice: choices[i], at: Date.now() });
             }
-            await V.closeVote();
+            await V.closeVote({ preview: false });
             await settle();
             const after = V.trialProgress();
             equal(stableJson([after.voteClosed, after.noMajority, after.tied, after.accusedIds, after.majority, after.total,
@@ -31428,6 +31559,9 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             stableJson([true, true, true, [], 4, 6, [`${a.id}:4`, `${b.id}:2`, `${c.id}:1`, `${d.id}:1`].sort()]),
             "the count accused a second name short of the majority (4 of 6), or did not record that the room has no majority");
 
+            // the count's card goes to the table at the GMs' Announce since 2.0 line T3 EXP-GM-04, not at the close
+            if (typeof V.announceVote === "function") await V.announceVote();
+            await settle();
             const banner = game.i18n.localize("DRPG.Vote.resultBanner");
             const card = game.messages.find(m => !before.has(m.id) && String(m.content ?? "").includes(banner));
             const el = document.createElement("div");
@@ -32337,15 +32471,29 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         try {
             await withVerdictOpen(async () => {
                 await V.setTrialProgress({ voteClosed: true });
+                /* Road 1 since 2.0 line T3 TRIAL-03 (27.11.2026): this GM's press, its own verdict, takes the verdict on the
+                   primary first (verdict.mjs `claimVerdict`, `verdict.finish`); the stand-in primary has no browser to grant
+                   it, so the press is read as asked of it, nothing run here. Until then the runner ran it here, answered
+                   lines and the stage read "done" with one summary. Scenario 58 TRIAL-03 drives the grant on a real primary. */
                 await stoppedBy(me);
                 game.users.set(primary.id, primary);
                 const seen = await trialConsole(primary.name);
-                const answer = await press(primary);
+                const asked = [], emit = game.socket.emit;
+                game.socket.emit = function (event, packet, options, ...rest) {
+                    if (packet?.action === "verdict.finish") asked.push((options?.recipients ?? []).includes(primary.id));
+                    return emit.call(this, event, packet, options, ...rest);
+                };
+                let answer = "unanswered";
+                try {
+                    answer = await V.finishVerdict();
+                } finally {
+                    game.socket.emit = emit;
+                    game.users.delete(primary.id);
+                }
                 await settle();
-                equal(stableJson([seen, Array.isArray(answer), V.trialProgress().verdict?.stage ?? null, await summaries(),
-                    warned.filter(line => line.includes(primary.name))]),
-                    stableJson([[false, true, true, false], true, "done", 1, []]),
-                    "a GM who is not the primary, whose page reloaded inside the verdict they gave, was not offered Finish or could not finish it (console: lead names the primary, Finish, its default, End's default; answered, stage, summaries, warnings)");
+                equal(stableJson([seen, answer ?? null, V.trialProgress().verdict?.stage ?? null, await summaries(), asked]),
+                    stableJson([[false, true, true, false], null, "applying", 0, [true]]),
+                    "a GM who is not the primary, whose page reloaded inside the verdict they gave, was not offered Finish or ran it without taking it on the primary (console: lead names the primary, Finish, its default, End's default; answer, stage, summaries, asked the primary)");
 
                 await stoppedBy(other.id);
                 game.users.set(other.id, other);
@@ -32362,8 +32510,9 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 const gone = await trialConsole(other.name);
                 const finished = await press(other);
                 await settle();
+                // Since 2.0 line T3 TRIAL-05: a full GM finishes another GM's stopped verdict, so its console leads to Finish, the default.
                 equal(stableJson([failedThere, gone, Array.isArray(finished), V.trialProgress().verdict?.stage ?? null, await summaries()]),
-                    stableJson([[true, true, false, false], [false, true, true, false], true, "done", 2]),
+                    stableJson([[false, true, true, false], [false, true, true, false], true, "done", 1]),
                     "after a step failed on another GM's verdict, this GM's console made Finish the default or did not name that GM, or once that GM was gone this GM, the primary, could not finish it (console there, console after, answered, stage, summaries)");
             });
         } finally {
@@ -33274,8 +33423,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 && !S.pendingMurderStore.has(victim.id),
                 "the refusal's card is not veiled - its document names the one refused - or it was not posted, or the refused row stands");
 
-            await E.endEclipse({ advance: false });
-            await settle();
+            // Its opening thrown and landed, 8 or more (2.0 line T1 D2-28: the lights wait for it), so the incident stands.
+            await throwingOpenings(async () => {
+                await E.endEclipse({ advance: false });
+                await settle();
+            }, { total: 20 });
             const state = murder.murderState();
             equal(stableJson([state?.killerId ?? null, state?.victimId ?? null]), stableJson([killer.id, victim.id]),
                 "the lights did not open the allowed declaration between the two who stood alone");
@@ -33336,8 +33488,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const row = S.pendingMurderStore.get(killer.id);
             equal(stableJson([row?.approved ?? null, row?.trait ?? null, row?.proposed ?? null]), stableJson([true, "hand", "hand"]),
                 "the allowance did not keep the statistic the card named (approved, trait, proposed)");
-            await E.endEclipse({ advance: false });
-            await settle();
+            // Its opening thrown and landed, 8 or more (2.0 line T1 D2-28: the lights wait for it), so the incident stands.
+            await throwingOpenings(async () => {
+                await E.endEclipse({ advance: false });
+                await settle();
+            }, { total: 20 });
             await until(() => murder.murderState()?.openingTrait, 5000);
             const state = murder.murderState();
             equal(stableJson([state?.killerId ?? null, state?.victimId ?? null, state?.openingTrait ?? null, windows.asked]),
@@ -37798,9 +37953,12 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         await settle();
     }],
 
-    ["a price walks action, then Hope, then Sanity, and then stops", async () => {
+    ["a price walks action, then Sanity, then Hope, and then stops", async () => {
         /*
-         * T-1's whole rule, in one actor. The chain is walked from the top every
+         * T-1's whole rule, in one actor, in D2-22's order (2.0 line T5, 27.11.2026: the owner's "akcja, potem Sanity, na
+         * koncu Hope"; until 1.2.129 this test was "a price walks action, then Hope, then Sanity, and then stops" and walked
+         * Hope second). Sanity is a reverse track, so its step is paid while a mark is left - the last one a Breakdown - and
+         * Hope only once the track is full. The chain is walked from the top every
          * time it is asked, so what a player can pay decides what they pay - and
          * when they can pay nothing, the refusal says WHICH kind of nothing it is,
          * because C5 offers a free Present for one of them and not for the other.
@@ -37838,29 +37996,32 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             equal(burst.pay, "action", "a banked Burst did not cover the action step");
             ok(burst.grant, "the quote did not say the Burst is what pays");
 
-            // No actions, no Burst, two Hope: the second step.
+            // No actions, no Burst, two Hope and room for Sanity: the second step is Sanity, and the Hope stays (D2-22).
             await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, 0);
             await settle();
-            const hope = P.quotePrice(who, "objection");
-            equal(hope.pay, "hope", "an Objection with no actions did not fall through to Hope");
-            equal(hope.held, 2, "the quote did not say how much Hope is held");
+            const second = P.quotePrice(who, "objection");
+            equal(second.pay, "stress", "an Objection with no actions did not fall through to Sanity");
+            ok(!second.lastSanity, "a first mark was quoted as the last");
 
-            // No actions, no Hope, one point of Sanity left: the last step, and it
-            // is the last mark.
-            await who.update({
-                "system.resources.hope.value": 0,
-                "system.resources.stress.value": sanityMax - 1
-            });
+            // One point of Sanity left: still the Sanity step, and it is the last mark.
+            await who.update({ "system.resources.stress.value": sanityMax - 1 });
             await settle();
             const sanity = P.quotePrice(who, "objection");
-            equal(sanity.pay, "stress", "an Objection with no actions and no Hope did not reach Sanity");
+            equal(sanity.pay, "stress", "an Objection with one Sanity mark left did not take it before Hope");
             ok(sanity.lastSanity, "the quote did not warn that this is the last mark");
             ok(P.priceLine(who, sanity).includes(
                 game.i18n.localize("DRPG.Price.will.breakdown")),
                 "the sentence does not say that paying it breaks them down");
 
-            // Nothing at all left.
+            // The Sanity track full: the last step, Hope.
             await who.update({ "system.resources.stress.value": sanityMax });
+            await settle();
+            const hope = P.quotePrice(who, "objection");
+            equal(hope.pay, "hope", "an Objection with no actions and a full Sanity track did not fall through to Hope");
+            equal(hope.held, 2, "the quote did not say how much Hope is held");
+
+            // Nothing at all left.
+            await who.update({ "system.resources.hope.value": 0 });
             await settle();
             const stuck = P.quotePrice(who, "objection");
             equal(stuck.pay, null, "a full Sanity track still quoted a price");
@@ -37897,8 +38058,12 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                out on the way in; that is its own scenario. */
             await who.update({ "system.resources.actions.value": 0 });
             await settle();
+            equal(P.quotePrice(who, "analyze").pay, "stress",
+                "Analyze inside a trial did not fall through to Sanity");
+            await who.update({ "system.resources.stress.value": sanityMax });
+            await settle();
             equal(P.quotePrice(who, "analyze").pay, "hope",
-                "Analyze inside a trial did not fall through to Hope");
+                "Analyze inside a trial with the Sanity track full did not fall through to Hope");
         } finally {
             await setClock(clock);
             await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, before.grants);
@@ -37943,28 +38108,34 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await settle();
             equal(who.system.resources.actions.value, 2, "the action did not come back");
 
-            // The Hope step.
+            // The Sanity step, second since D2-22 (2.0 line T5, 27.11.2026; until 1.2.129 Hope was second). Paying ADDS
+            // a mark; the refund lifts that same mark, and the Hope is not touched either way.
             await who.update({ "system.resources.actions.value": 0 });
-            await settle();
-            const paidHope = await P.payPrice(who, "objection");
-            await settle();
-            equal(paidHope?.pay, "hope", "the Hope step did not pay");
-            equal(who.system.resources.hope.value, 2, "the Hope was not spent");
-            equal(who.system.resources.stress.value, 1, "paying Hope marked Sanity");
-            ok(await P.refundPrice(who, paidHope), "the Hope refund refused");
-            await settle();
-            equal(who.system.resources.hope.value, 3, "the Hope did not come back");
-
-            // The Sanity step. Paying ADDS a mark; the refund lifts that same mark.
-            await who.update({ "system.resources.hope.value": 0 });
             await settle();
             const paidSanity = await P.payPrice(who, "objection");
             await settle();
             equal(paidSanity?.pay, "stress", "the Sanity step did not pay");
             equal(who.system.resources.stress.value, 2, "the Sanity mark was not made");
+            equal(who.system.resources.hope.value, 3, "paying Sanity moved the Hope");
             ok(await P.refundPrice(who, paidSanity), "the Sanity refund refused");
             await settle();
             equal(who.system.resources.stress.value, 1, "the Sanity mark was not lifted");
+            equal(who.system.resources.hope.value, 3, "the Sanity refund moved the Hope");
+
+            // The Hope step, last: only with the Sanity track full.
+            const full = who.system.resources.stress.max;
+            await who.update({ "system.resources.stress.value": full });
+            await settle();
+            const paidHope = await P.payPrice(who, "objection");
+            await settle();
+            equal(paidHope?.pay, "hope", "the Hope step did not pay");
+            equal(who.system.resources.hope.value, 2, "the Hope was not spent");
+            equal(who.system.resources.stress.value, full, "paying Hope marked Sanity");
+            ok(await P.refundPrice(who, paidHope), "the Hope refund refused");
+            await settle();
+            equal(who.system.resources.hope.value, 3, "the Hope did not come back");
+            await who.update({ "system.resources.stress.value": 1 });
+            await settle();
 
             /*
              * A BURST COMES BACK AS A BURST (trap 98), which is the whole reason the
@@ -41487,9 +41658,10 @@ equal(read.added, 3, "three additions to a purse at once lost one");
     ["a motive counts down a time of day at a time, and a rewind gives it back", async () => {
         const { setMotive, motive, tickMotive, untickMotive } = await import("./rules.mjs");
 
+        // 2.0 line T5 (D2-23): a Monokuma Motive with a deadline - the deadline is optional now, and the penalty a text.
         const record = await setMotive({
             text: "Suite fixture. Nobody has to do anything.",
-            consequence: "Nothing.",
+            penalty: "Nothing.",
             timesOfDay: 3
         });
         ok(record, "the motive was not written");
@@ -41518,6 +41690,12 @@ equal(read.added, 3, "three additions to a purse at once lost one");
 
         await tickMotive();
         equal(motive()?.remaining, 0, "the deadline went negative");
+
+        // 2.0 line T5 (D2-23 #5): one with no deadline does not count down and never comes due.
+        await setMotive({ text: "Suite fixture with no deadline.", timesOfDay: null });
+        await tickMotive();
+        equal(stableJson([motive()?.deadline, motive()?.remaining ?? null, motive()?.due]), stableJson([false, null, false]),
+            "a Monokuma Motive with no deadline counted down or came due");
 
         await setMotive(null);
         ok(!motive(), "the motive could not be withdrawn");
@@ -45032,7 +45210,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             for (const message of created) await message.delete().catch(() => {});
             await settle();
         }
-        const busy = game.i18n.format("DRPG.Bridge.claimBusy", { gm: game.user.name });
+        // The second click is this GM's own other copy: told so since 2.0 (line T2, CALLS-12), not "busy" in its own name.
+        const busy = game.i18n.localize("DRPG.Bridge.claimOwnOpen");
         const ruled = game.i18n.format("DRPG.Bridge.alreadyRuled", { gm: game.user.name });
         equal(stableJson(read), stableJson([[1, true, [busy]], [1, [busy, ruled], game.user.id], false]),
             "[after the player's claim and the two clicks: thread lines, the card ended, what this GM was told], [after the reopened card's click: thread lines, what was told, the row's GM], the row after the card is deleted - a card was ruled twice, a player's claim held it, the second click was not told who is ruling, or the reopened card's click was not told who ruled");
@@ -49963,6 +50142,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const made = [];
         let room = null;
         const read = [];
+        // A GM listened throughout (2.0 line T5, TRIAL-09): the lapse below keeps its price only when the primary listened
+        // since before the pick began, and its seconds are written 31 s back - so the listening mark is set before any
+        // of it, and put back after.
+        const listenedWas = trial.listeningSince?.() ?? null;
+        trial.noteListening?.(1);
         try {
             await setClock({ ...clock, phase: "classTrial" });
             if (floorMod.trialFloor()) await floorMod.endFloor();
@@ -50007,6 +50191,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                     Boolean(second?.getFlag(MODULE_ID, TRIAL_FLAGS.pending)), second?.getFlag(MODULE_ID, TRIAL_FLAGS.item) === mine.id);
             }
         } finally {
+            if (listenedWas !== null) trial.noteListening(listenedWas);
             room?.restore();
             await clearObjections(floorMod, seen);
             for (const item of made) { try { await item?.delete(); } catch { /* already gone */ } }
@@ -50069,6 +50254,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             return [cards.length, entries.length, body.includes(pending), body.includes(name), body.includes(text), body.includes(withdrawn),
                 entries.some(entry => String(entry.text ?? "").includes(body.includes(withdrawn) ? withdrawn : body.includes(name) ? name : pending))];
         };
+        // A GM listened throughout (2.0 line T5, TRIAL-09): the lapse below keeps its price only when the primary listened
+        // since before the pick began, and its seconds are written 31 s back - so the listening mark is set before any
+        // of it, and put back after.
+        const listenedWas = trial.listeningSince?.() ?? null;
+        trial.noteListening?.(1);
         try {
             await setClock({ ...clock, phase: "classTrial" });
             if (floorMod.trialFloor()) await floorMod.endFloor();
@@ -50119,6 +50309,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await until(() => onTable(lapsed)[5] && onTable(lapsed)[6], 5000);
             read.push(onTable(lapsed));
         } finally {
+            if (listenedWas !== null) trial.noteListening(listenedWas);
             room?.restore();
             await clearObjections(floorMod, seen);
             try { await item?.delete(); } catch { /* already gone */ }
@@ -61766,6 +61957,17 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 gone: (report, key) => !S.foundDoneStore.has(key),
                 back: key => stableJson([S.foundDoneStore.get(key)?.name, S.foundDoneStore.get(key)?.room]) === stableJson(["SUITE backed-up finished card", "SUITE PV room"])
             },
+            // A Remnant erased at a clean-up, through its store (2.0 line T3 EXP-GM-10; `backup: true`, the case's record).
+            // A row of a trace no scene holds: the Investigation window lists it, nothing else reads it.
+            erasedRemnants: {
+                seed: async () => {
+                    await S.erasedRemnantStore.patch("SUITET3ERASED000", { name: "SUITE backed-up erased trace", type: "incident", visibility: "evident",
+                        room: "SUITE erased room", sceneId: "SUITET3SCENE0000", chapter: 99, day: 1, timeOfDay: "night", at: 1, by: null, byName: "", attempt: "SUITEATTEMPT" });
+                    return "SUITET3ERASED000";
+                },
+                gone: (report, key) => !S.erasedRemnantStore.has(key),
+                back: key => stableJson([S.erasedRemnantStore.get(key)?.name, S.erasedRemnantStore.get(key)?.room]) === stableJson(["SUITE backed-up erased trace", "SUITE erased room"])
+            },
             // A Logic Dive set, through its store (E73 C4; backed up with the case, `backup: true`). Backed up with no
             // fixture here from 5101742, and this test failed naming it (CI 12.11, run 43164772167, shard 7). A set no
             // floor plays: no card is posted and nobody is sent it.
@@ -61778,6 +61980,19 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 },
                 gone: (report, key) => !S.diveSetStore.has(key),
                 back: key => stableJson([S.diveSetStore.get(key)?.name, S.diveSetStore.get(key)?.questions?.[0]?.truth]) === stableJson(["SUITE backed-up set", "b"])
+            },
+            // A student's motives, through their store (2.0 line T5, D2-23; `backup: true`). Backed up with no fixture here
+            // from 0432888, and this test failed naming it (CI 28.11.2026, run 46082639954, shard 5). A row of chapter 99 of
+            // another season (`epoch` -1): no reader takes it as this chapter's (motives.mjs `currentRow`), and nobody is sent
+            // it while tier 2 holds the stores; tier 2's restore takes it back.
+            motives: {
+                seed: async () => {
+                    await S.motiveStore.patch(holder.id, { actorId: holder.id, chapter: 99, epoch: -1,
+                        personal: { text: "SUITE backed-up motive", status: "open", report: "", reason: "", at: 1, by: game.user.id }, relationship: null });
+                    return holder.id;
+                },
+                gone: (report, key) => !S.motiveStore.get(key)?.personal,
+                back: key => S.motiveStore.get(key)?.personal?.text === "SUITE backed-up motive" && S.motiveStore.get(key)?.chapter === 99
             },
             // A listener's eavesdrop, through its store (E69 C6; `backup: true`). Backed up with no fixture here from the merge
             // of fix-113o (ad89e657), and this test failed naming it (14.11.2026, 6dd02975). An ended row with no user
@@ -65247,7 +65462,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
          * back (`refundPrice`), Despair turned into Hope (despair.mjs `convertDespairToHope`), an item's effect a GM
          * grants (use-items.mjs `grantItemEffect`), a Despair Call's Hope (call-effects.mjs, Fuel a Monocub), a Hope Call
          * a GM buys on the sheet (calls.mjs `spendHopeCall`, a Sprint at 2) and a rest a GM gives (rest.mjs `takeRest`,
-         * Breath; paid with an action since 1.2.112, when a Relief's free rest stopped giving Breath). Each from 2 Hope the GMs hold, the console's 5 refused its put-back (`inConsoleWindow`). Read: the
+         * Breath; paid with an action since 1.2.112, when a Relief's free rest stopped giving Breath). Each from 2 Hope the GMs hold, the console's 5 refused its put-back (`inConsoleWindow`); the Objection's with the Sanity track full, since D2-22 (2.0 line T5, 27.11.2026) puts the Sanity step before the Hope one. Read: the
          * Hope, on the sheet and in the GMs' mark. At 85fdf9d (06.10.2026, e29run/r2h24red) each road wrote from the
          * console's 5, on the sheet and in the mark alike: the Objection left 4 (1 since), the refund, the conversion, the
          * ruling, the Call and the rest 6 (3 since), the Sprint 3 (0 since).
@@ -65275,15 +65490,15 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         must(donor, "no Monokuma's pool to convert from - this would measure nothing");
         must(!overflowBlocksHope(), "the Despair darkening holds Hope down - this would measure nothing");
         must(resourceMax(student, "hope") === STARTING.hopeMax, `${student.name}'s Hope maximum is not ${STARTING.hopeMax}: ${resourceMax(student, "hope")}`);
-        const R = "system.resources", HOPE = `${R}.hope.value`, ACTS = `${R}.actions.value`;
+        const R = "system.resources", HOPE = `${R}.hope.value`, ACTS = `${R}.actions.value`, SAN = `${R}.stress.value`;
         const GRANTS = `flags.${MODULE_ID}.${FLAGS.freeActionGrants}`, MOVES = `flags.${MODULE_ID}.${FLAGS.freeMoveGrants}`;
-        const putBack = sheetAsFound(student, [HOPE, ACTS, GRANTS, MOVES]);
+        const putBack = sheetAsFound(student, [HOPE, ACTS, GRANTS, MOVES, SAN]);
         const despairWas = D.getDespair(donor.id);
         const Dialog = foundry.applications.api.DialogV2, ownWait = Object.getOwnPropertyDescriptor(Dialog, "wait");
         const inWindow = road => inConsoleWindow(student, player(student), { honest: { [HOPE]: 2 }, forged: { [HOPE]: 5 }, paths: [HOPE] }, road);
         const read = {};
         try {
-            await trustedWrite(student, { [ACTS]: 0, [GRANTS]: 0 }, { reason: "gmRuling" });
+            await trustedWrite(student, { [ACTS]: 0, [GRANTS]: 0, [SAN]: resourceMax(student, "stress") }, { reason: "gmRuling" });
             read.objection = await inWindow(() => payPrice(student, "objection", { quiet: true }));
             read.refund = await inWindow(() => refundPrice(student, { key: "objection", pay: "hope", amount: 1, grant: false }, { quiet: true }));
             await despairOwedStore.drop(donor.id);
@@ -69015,7 +69230,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await discoverBody({ room: ROOM, victim, scene: canvas.scene });
             await settle();
             const after = await read();
-            equal(stableJson([before, after]), stableJson([[false, false], [true, true]]),
+            // Since 2.0 line T1 MURDER-03 the voice is gone at the death, before the body is found too.
+            equal(stableJson([before, after]), stableJson([[false, true], [true, true]]),
                 "a death kept by the GMs read as known before its body was found, or still unknown after - the dead student "
                 + "talks to the room after the discovery, or leaves it before (before: announced, voice gone; after: the same)");
         } finally {
@@ -92511,7 +92727,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const banner = game.i18n.localize("DRPG.Motive.dueBanner");
         const text = "SUITE E17-T10 a motive that comes due in an incident";
         const was = foundry.utils.deepClone(getClock());
-        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
         const bodyWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {});
         const warn = ui.notifications.warn, told = [];
         const dueCards = async since => {
@@ -92529,7 +92745,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await setClock({ phase: "dailyLife" });
             // A body's hold is refused first, with its own words (`startEclipse`): none here.
             await game.settings.set(MODULE_ID, SETTINGS.bodyFound, {});
-            await R.setMotive({ text, consequence: "", timesOfDay: 1 });
+            await R.setMotive({ text, penalty: "", timesOfDay: 1 });
             await fightOpen(M, killer, victim);
             const atOpen = foundry.utils.deepClone(getClock());
             read.atOpen = getClock().clockAtOpen?.timeOfDay === atOpen.timeOfDay;
@@ -92575,7 +92791,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             ui.notifications.warn = warn;
             if (M.murderState()) await M.endMurder({ reason: "closed", followUp: false });
             if (isEclipse()) await E.endEclipse({ advance: false });
-            await game.settings.set(MODULE_ID, SETTINGS.motive, motiveWas);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, motiveWas);
             await game.settings.set(MODULE_ID, SETTINGS.bodyFound, bodyWas);
             await setClock(was);
             await settle();
@@ -92626,7 +92842,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const actionsWas = { value: actionsLeft(student), max: student.system?.resources?.actions?.max ?? null };
         const sealedWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.sealedRooms) ?? []);
         const restrictionsWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.restrictions) ?? {});
-        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
         const tokensWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.searchTokens) ?? {});
         const bodyWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {});
         const DialogV2 = foundry.applications.api.DialogV2;
@@ -92708,7 +92924,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 ...(actionsWas.max === null ? {} : { "system.resources.actions.max": actionsWas.max }) });
             await game.settings.set(MODULE_ID, SETTINGS.sealedRooms, sealedWas);
             await game.settings.set(MODULE_ID, SETTINGS.restrictions, restrictionsWas);
-            await game.settings.set(MODULE_ID, SETTINGS.motive, motiveWas);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, motiveWas);
             await game.settings.set(MODULE_ID, SETTINGS.searchTokens, tokensWas);
             await game.settings.set(MODULE_ID, SETTINGS.bodyFound, bodyWas);
             await settle();
@@ -92753,7 +92969,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             .map(f => [f, student.getFlag(MODULE_ID, f) ?? null]));
         const sealedWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.sealedRooms) ?? []);
         const restrictionsWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.restrictions) ?? {});
-        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
         const tokensWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.searchTokens) ?? {});
         const bodyWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {});
         const age = async () => {
@@ -92816,7 +93032,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             for (const [f, v] of Object.entries(flagsWas)) if (v === null && student.getFlag(MODULE_ID, f) !== undefined) await student.unsetFlag(MODULE_ID, f);
             await game.settings.set(MODULE_ID, SETTINGS.sealedRooms, sealedWas);
             await game.settings.set(MODULE_ID, SETTINGS.restrictions, restrictionsWas);
-            await game.settings.set(MODULE_ID, SETTINGS.motive, motiveWas);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, motiveWas);
             await game.settings.set(MODULE_ID, SETTINGS.searchTokens, tokensWas);
             await game.settings.set(MODULE_ID, SETTINGS.bodyFound, bodyWas);
             await settle();
@@ -92997,17 +93213,18 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const R = await import("./rules.mjs");
         ok(typeof R.motiveSection === "function" && typeof R.wireMotiveWithdraw === "function", "rules.mjs motiveSection or wireMotiveWithdraw is missing");
         if (typeof R.motiveSection !== "function" || typeof R.wireMotiveWithdraw !== "function") return;
-        const was = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+        const was = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
         const chatWas = new Set(game.messages.map(m => m.id));
         const withdrawn = game.i18n.localize("DRPG.Motive.withdrawn");
         let read = null;
         try {
-            await R.setMotive({ text: "E20-T5 demand", timesOfDay: 3, consequence: "E20-T5 price" });
+            await R.setMotive({ text: "E20-T5 demand", timesOfDay: 3, penalty: "E20-T5 price" });
             await settle();
             const root = document.createElement("div");
             root.innerHTML = R.motiveSection(R.motive());
             const shown = root.textContent.includes("E20-T5 demand");
-            const wired = R.wireMotiveWithdraw(root);
+            // 2.0 line T5 (D2-24): Withdraw asks first whether it was passed - answered "no" here, as the GM would.
+            const wired = R.wireMotiveWithdraw(root, { ask: async () => false });
             root.querySelector("[data-drpg-motive-withdraw]")?.click();
             await wired?.done?.();
             await settle();
@@ -93015,7 +93232,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const told = game.messages.filter(m => !chatWas.has(m.id)).some(m => String(m.content ?? "").includes(withdrawn));
             read = [shown, R.motive(), told];
         } finally {
-            await game.settings.set(MODULE_ID, SETTINGS.motive, was);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, was);
             const posted = game.messages.filter(m => !chatWas.has(m.id)).map(m => m.id);
             if (posted.length) await ChatMessage.deleteDocuments(posted);
             await settle();
@@ -94166,17 +94383,19 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         equal(stableJson(read), stableJson({ name: true, roles: true, told: true }),
             "{name: the campaign name typed is written; roles: the scene roles unchanged; told: the GM warned of the one scene for both} - a held scenes part drops itself alone");
     }],
-    ["E101-T12 - the next morning's line typed in Season setup is kept by its Save, as Edit campaign's Apply keeps it (E101 item 1): on the drawn window, a line typed in the Edit campaign block's next morning's field is this browser's `morningLineDraft` after Save, the line drawn again when Season setup opens next", async () => {
+    ["E101-T12 - the next morning's line typed in Season setup is kept by its Save, as Edit campaign's Apply keeps it (E101 item 1): on the drawn window, a line typed in the Edit campaign block's next morning's field is the GMs' next morning's line after Save (gm-stores.mjs `morningLine` since 1.2.130, 2.0 line T2b DAY-01; this browser's `morningLineDraft` until then), the line drawn again when Season setup opens next", async () => {
         /*
          * E101 item 1, 13.11.2026 (the GM screens' review, #2). As the GM: Season setup drawn, the field filled, Save pressed;
          * read the setting, then the field of the window opened again (closed unsaved). The draft is put back. Red at eb0cd30a:
-         * Season setup has no such field (the first `must`).
+         * Season setup has no such field (the first `must`). Since 1.2.130 (2.0 line T2b, DAY-01) the line is the GMs' store's,
+         * read and put back there.
          */
         needs(env.dialogs(), "Season setup is drawn and pressed");
         must(game.user.isGM, "Season setup is a GM's");
         const SS = await import("./season-setup.mjs");
         const LINE = "SUITE E101-T12 the gym opens at noon";
-        const draftWas = game.settings.get(MODULE_ID, SETTINGS.morningLineDraft) ?? "";
+        const S = await import("./gm-stores.mjs"), { RECORD } = await import("./gm-store.mjs");
+        const recordWas = foundry.utils.deepClone(S.morningLineStore.record() ?? {});
         const clockBefore = foundry.utils.deepClone(getClock());
         const of = cls => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.classes?.includes(cls));
         must(!of("drpg-window-season").length, "Season setup stands open already");
@@ -94193,19 +94412,19 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await until(() => !of("drpg-window-season").length, 6000);
             if (answer) await Promise.race([answer, wait(6000)]);
             await settle();
-            read.kept = game.settings.get(MODULE_ID, SETTINGS.morningLineDraft) === LINE;
+            read.kept = S.morningLine().text === LINE;
             answer = Promise.resolve().then(() => SS.openSeasonSetup()).catch(err => `threw: ${err.message}`);
             await until(() => of("drpg-window-season")[0]?.element?.querySelector('[name="morningLine"]'), 6000);
             read.shown = of("drpg-window-season")[0]?.element?.querySelector('[name="morningLine"]')?.value === LINE;
         } finally {
             for (const app of of("drpg-window-season")) await app.close().catch(() => {});
             if (answer) await Promise.race([answer, wait(3000)]);
-            await game.settings.set(MODULE_ID, SETTINGS.morningLineDraft, draftWas);
+            await S.morningLineStore.patch(RECORD, { text: recordWas.text ?? "", by: recordWas.by ?? null, at: recordWas.at ?? null });
             await game.settings.set(MODULE_ID, SETTINGS.clock, clockBefore);
             await settle();
         }
         equal(stableJson(read), stableJson({ kept: true, shown: true }),
-            "{kept: the line is this browser's draft after Save; shown: the window opened again draws it}");
+            "{kept: the line is the GMs' line after Save; shown: the window opened again draws it}");
     }],
     ["E50-T2 - the primary follows a mapping change from any GM: musicMap's write is followed MAP_SETTLE_MS (1500 ms) and the settle after it by one apply, three writes in 200 ms give one, and a change that leaves the current state's playlist as it is restarts nothing (E50 C3; S11-34, E50-22, Q-E50-3)", async () => {
         /*
@@ -95311,9 +95530,9 @@ equal(read.added, 3, "three additions to a purse at once lost one");
          * at Botan three times on the GM's card road (`presentBullet`, objection): (1) the card names an item she does
          * not hold - refused before the price; (2) with her actions, the floor's write of her Objection swallowed
          * (the world's settings refusing that one value, as a write that never lands), so the floor stays the debate and
-         * the action comes back; (3) with no action and 2 Hope, the same, and her Hope write held back once more for the
+         * the action comes back; (3) with no action, 2 Hope and her Sanity track full (D2-22, 2.0 line T5, 27.11.2026: Hope is the step after Sanity; until 1.2.129 her Sanity stood as the cast left it), the same, and her Hope write held back once more for the
          * refund (her document's update refusing a rise), so the refund does not land. Each whisper's words read with
-         * `contentOf`. Everything put back: the settings' and the document's writers, her actions, Hope, grants and
+         * `contentOf`. Everything put back: the settings' and the document's writers, her actions, Hope, Sanity, grants and
          * bullet, the floor, the queue, the clock and every message posted. Red at C6's parent: (2) and (3) whisper
          * "Nothing was taken from you".
          *
@@ -95340,7 +95559,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const queue = foundry.utils.deepClone(getSetting(SETTINGS.trialQueue) ?? {});
         const overflowWas = foundry.utils.deepClone(getSetting(SETTINGS.overflow) ?? {});
         const before = { actions: who.system.resources.actions.value, max: who.system.resources.actions.max, hope: who.system.resources.hope.value,
-            grants: who.getFlag(MODULE_ID, FLAGS.freeActionGrants) };
+            stress: who.system.resources.stress.value, grants: who.getFlag(MODULE_ID, FLAGS.freeActionGrants) };
         const seen = new Set(game.messages.map(m => m.id));
         const settings = game.settings;
         const ownSet = Object.getOwnPropertyDescriptor(settings, "set"), realSet = settings.set;
@@ -95400,7 +95619,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             read.action = [posted2, words2.some(t => t.includes(expect.action)), words2.some(t => t.includes(expect.nothing)),
                 who.system.resources.actions.value, F.trialFloor()?.mode ?? null];
 
-            await who.update({ "system.resources.actions.value": 0 });
+            await who.update({ "system.resources.actions.value": 0, "system.resources.stress.value": who.system.resources.stress.max });
             await sheetAuditIdle();
             const hopeBefore = who.system.resources.hope.value;
             who.update = async function (data, ...rest) {
@@ -95437,7 +95656,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await game.settings.set(MODULE_ID, SETTINGS.overflow, overflowWas);
             if (before.grants === undefined) await who.unsetFlag(MODULE_ID, FLAGS.freeActionGrants);
             else await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, before.grants);
-            await who.update({ "system.resources.actions.max": before.max, "system.resources.actions.value": before.actions, "system.resources.hope.value": before.hope });
+            await who.update({ "system.resources.actions.max": before.max, "system.resources.actions.value": before.actions, "system.resources.hope.value": before.hope,
+                "system.resources.stress.value": before.stress });
             await sheetAuditIdle();
             await settle();
         }
@@ -95525,7 +95745,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
          */
         const R = await import("./rules.mjs");
         const rulesWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.killingGameRules) ?? []);
-        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
         const seen = new Set(game.messages.map(m => m.id));
         const title = game.i18n.localize("DRPG.Rules.announceTitle");
         const addedLabel = game.i18n.localize("DRPG.Rules.announceAdded");
@@ -95581,17 +95801,17 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             refuse = false;
             read.refused = [refused.texts, refused.cards.length, refused.said.some(([k, m]) => k === "error" && m === game.i18n.localize("DRPG.Rules.saveFailed")),
                 refused.said.some(([k]) => k === "info")];
-            await R.setMotive({ text: "SUITE E51-T20 a motive", consequence: "", timesOfDay: 3 });
+            await R.setMotive({ text: "SUITE E51-T20 a motive", penalty: "", timesOfDay: 3 });
             await R.tickMotive();
-            const ticks = "due" in (game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+            const ticks = "due" in (game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
             await R.untickMotive();
-            read.due = [ticks, "due" in (game.settings.get(MODULE_ID, SETTINGS.motive) ?? {}), R.motive()?.remaining ?? null];
+            read.due = [ticks, "due" in (game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {}), R.motive()?.remaining ?? null];
         } finally {
             refuse = false;
             if (setOwn) Object.defineProperty(settings, "set", setOwn); else delete settings.set;
             for (const k of kinds) { if (own[k]) Object.defineProperty(N, k, own[k]); else delete N[k]; }
             await game.settings.set(MODULE_ID, SETTINGS.killingGameRules, rulesWas);
-            await game.settings.set(MODULE_ID, SETTINGS.motive, motiveWas);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, motiveWas);
             for (const m of game.messages.filter(m => !seen.has(m.id))) { try { await m.delete(); } catch { /* already gone */ } }
             await settle();
         }
@@ -98555,7 +98775,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             finished: ["done", [], 1, LEVEL_UP.reinforced.picks, false, true, null],
             again: [null, 1, true],
             cards: [1, 0],
-            names: [["at", "by", "done", "failed", "final", "sentencePending", "stage"], []]
+            // `claimedAt` since 2.0 line T3 TRIAL-03: the Finish takes the verdict on the primary first (verdict.mjs `claimVerdict`), a time.
+            names: [["at", "by", "claimedAt", "done", "failed", "final", "sentencePending", "stage"], []]
         }), "a Final verdict stopped in its Level Ups was not offered Finish, its Finish did not give what waited once, or its record names somebody "
             + "(stopped: stage, failed, done, the stopped steps named, Y's offers, Y's waiting row, the console's Finish and its default; finished: stage, "
             + "failed, Y's offers, the waited picks in them, Y's waiting row, the GMs' store names Y given, stopped; again: a second Finish's answer, Y's offers, "
@@ -98894,17 +99115,19 @@ equal(read.added, 3, "three additions to a purse at once lost one");
          * card and the error it posted, the three other groups' settings and the motive group's cut on the clock. The
          * settings, the clock and the remembered exceptions are put back, and the card deleted. Red before C3: the
          * walker has no registry (season-reset.mjs absent), so a planted entry is never run.
+         * 2.0 line T5 (D2-23): the group is "motives" now, and it holds a GM store (the store `motives`, gm-stores.mjs), whose
+         * cut tier 2's hold of the stores puts back at its end (`gmStoreHold`); the cut read is that group's.
          */
         const { isPrimaryGm } = await import("./utils.mjs");
         must(isPrimaryGm(), "a season reset is the primary GM's, and this browser is not it - this would measure nothing");
         const R = await import("./season-reset.mjs").catch(() => null);
-        const entry = R?.seasonStateFor?.("motive") ?? null;
+        const entry = R?.seasonStateFor?.("motives") ?? null;
         must(typeof entry?.clear === "function", "the reset has no registry of season state with an entry for the motive group (season-reset.mjs `seasonStateFor`) - a planted entry would never run");
         const { resetSeason } = await import("./season-setup.mjs");
         const { groupLabel } = await import("./season-exceptions.mjs");
         const { contentOf } = await import("./secret.mjs");
         // E42 C4: the reset's record (`seasonReset`) too - this reset does not finish, and the next window would read it.
-        const KEYS = [SETTINGS.motive, SETTINGS.killingGameRules, SETTINGS.pendingGather, SETTINGS.bodyFound, SETTINGS.bodiesFound, SETTINGS.seasonExceptions,
+        const KEYS = [SETTINGS.motive, SETTINGS.monokumaMotive, SETTINGS.killingGameRules, SETTINGS.pendingGather, SETTINGS.bodyFound, SETTINGS.bodiesFound, SETTINGS.seasonExceptions,
             SETTINGS.seasonReset].filter(Boolean);
         const held = Object.fromEntries(KEYS.map(key => [key, foundry.utils.deepClone(getSetting(key))]));
         const clock = getClock();
@@ -98919,7 +99142,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             throw new Error("E42-T6: the planted entry's clear throws");
         };
         D.wait = async cfg => (cfg?.classes ?? []).includes("drpg-window-season-reset")
-            ? { word, ticked: ["bodyFound", "motive", "rules", "assembly"], cast: { to: "stay" } } : null;
+            ? { word, ticked: ["bodyFound", "motives", "rules", "assembly"], cast: { to: "stay" } } : null;
         notify.error = (message, ...rest) => {
             errors.push(String(message));
             return heldError.call(notify, message, ...rest);
@@ -98931,11 +99154,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const E = foundry.utils.escapeHTML;
             read = {
                 planted, cleared: result?.cleared ?? null, failed: result?.failed ?? null, notRun: result?.notRun ?? null, kept: result?.kept?.length ?? null,
-                card: cards.filter(c => c.includes(E(game.i18n.format("DRPG.Season.reportCard.failed", { groups: groupLabel("motive") })))).length,
-                error: errors.some(e => e.includes(game.i18n.format("DRPG.Season.failed", { groups: groupLabel("motive") }))),
+                card: cards.filter(c => c.includes(E(game.i18n.format("DRPG.Season.reportCard.failed", { groups: groupLabel("motives") })))).length,
+                error: errors.some(e => e.includes(game.i18n.format("DRPG.Season.failed", { groups: groupLabel("motives") }))),
                 emptied: [getSetting(SETTINGS.killingGameRules), getSetting(SETTINGS.pendingGather), getSetting(SETTINGS.bodyFound), getSetting(SETTINGS.bodiesFound)]
                     .map(value => stableJson(value)),
-                cut: Number.isFinite(getClock().resetCuts?.motive) && getClock().resetCuts.motive !== clock.resetCuts?.motive
+                cut: Number.isFinite(getClock().resetCuts?.motives) && getClock().resetCuts.motives !== clock.resetCuts?.motives
             };
         } finally {
             entry.clear = clear;
@@ -98949,10 +99172,10 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         }
         equal(stableJson(read), stableJson({
             // E42 C4: 26 kept - the thirtieth group, `assignments` (D36 = 2).
-            planted: 1, cleared: ["bodyFound", "rules", "assembly"], failed: ["motive"], notRun: [], kept: 26, card: 1, error: true,
+            planted: 1, cleared: ["bodyFound", "rules", "assembly"], failed: ["motives"], notRun: [], kept: 26, card: 1, error: true,
             emptied: [stableJson([]), stableJson({}), stableJson({}), stableJson({})], cut: true
         }), "a reset with a planted entry whose clear throws did not run it once, stopped another group, did not name it failed on the GMs' card and in its error, "
-            + "or lost the cut (planted: the clear's runs; cleared, failed, notRun, kept: the answer; card, error: the words; emptied: rules, assembly, bodyFound, bodiesFound; cut: motive's)");
+            + "or lost the cut (planted: the clear's runs; cleared, failed, notRun, kept: the answer; card, error: the words; emptied: rules, assembly, bodyFound, bodiesFound; cut: motives')");
     }],
     ["a season reset while a mask stands gives the killer's tokens their look and their player's microphone back, and leaves no mask", async () => {
         /*
@@ -99109,11 +99332,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const { isPrimaryGm, listOf } = await import("./utils.mjs");
         must(isPrimaryGm(), "a season reset is the primary GM's, and this browser is not it - this would measure nothing");
         const R = await import("./season-reset.mjs");
-        const entry = R.seasonStateFor("motive");
+        const entry = R.seasonStateFor("motives");
         must(typeof entry?.clear === "function", "the reset's registry has no entry for the motive group - nothing to plant");
         const { resetSeason } = await import("./season-setup.mjs");
         const { groupLabel } = await import("./season-exceptions.mjs");
-        const KEYS = [SETTINGS.motive, SETTINGS.killingGameRules, SETTINGS.seasonExceptions, SETTINGS.seasonReset].filter(Boolean);
+        const KEYS = [SETTINGS.motive, SETTINGS.monokumaMotive, SETTINGS.killingGameRules, SETTINGS.seasonExceptions, SETTINGS.seasonReset].filter(Boolean);
         const held = Object.fromEntries(KEYS.map(key => [key, foundry.utils.deepClone(getSetting(key))]));
         const clock = getClock();
         const word = game.i18n.localize("DRPG.Season.resetWord");
@@ -99140,7 +99363,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             entry.clear = async function plantedClear() {
                 throw new Error("E42-T8: the planted entry's clear throws");
             };
-            answer(["motive", "rules"]);
+            answer(["motives", "rules"]);
             const first = await resetSeason();
             await gmStoresIdle();
             entry.clear = clear;
@@ -99153,7 +99376,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const rememberedAfter = stableJson(getSetting(SETTINGS.seasonExceptions) ?? []);
             answer("cancel");
             await resetSeason();
-            const line = game.i18n.format("DRPG.Season.resetUnfinished", { groups: listOf([groupLabel("motive")]) });
+            const line = game.i18n.format("DRPG.Season.resetUnfinished", { groups: listOf([groupLabel("motives")]) });
             const note = game.i18n.localize("DRPG.Season.resetGroupsNote");
             read = {
                 first: [first?.failed ?? null, afterFirst],
@@ -99171,9 +99394,9 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await setClock(clock);
         }
         equal(stableJson(read), stableJson({
-            first: [["motive"], ["applying", ["motive", "rules"], ["rules"], ["motive"]]],
-            second: [["motive"], true, ["motive"], ["done", ["motive"], ["motive"], []], true, false],
-            third: [["motive", "rules"], false, true]
+            first: [["motives"], ["applying", ["motives", "rules"], ["rules"], ["motives"]]],
+            second: [["motives"], true, ["motives"], ["done", ["motives"], ["motives"], []], true, false],
+            third: [["motives", "rules"], false, true]
         }), "a reset that stopped left no unfinished record, the next window did not name it, ticked more than the group that did not finish or wrote the remembered exceptions, "
             + "said the choice is remembered, its reset did not write its record done, or the window after it did not open on the remembered exceptions (first: failed and "
             + "the record; second: ticks, line, cleared, record, exceptions unchanged, the remembered-choice note; third: ticks, line, the note)");
@@ -99578,17 +99801,17 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const { isPrimaryGm, listOf } = await import("./utils.mjs");
         must(isPrimaryGm(), "a season reset is the primary GM's, and this browser is not it - this would measure nothing");
         const R = await import("./season-reset.mjs");
-        const entry = R.seasonStateFor("motive");
+        const entry = R.seasonStateFor("motives");
         must(typeof entry?.clear === "function", "the reset's registry has no entry for the motive group - nothing to plant");
         const { resetSeason } = await import("./season-setup.mjs");
         const { groupLabel, RESET_GROUPS } = await import("./season-exceptions.mjs");
         const { TIMES_OF_DAY } = await import("./config.mjs");
-        const KEYS = [SETTINGS.motive, SETTINGS.killingGameRules, SETTINGS.seasonExceptions, SETTINGS.seasonReset, SETTINGS.readyRound,
+        const KEYS = [SETTINGS.motive, SETTINGS.monokumaMotive, SETTINGS.killingGameRules, SETTINGS.seasonExceptions, SETTINGS.seasonReset, SETTINGS.readyRound,
             SETTINGS.chapterEnd].filter(Boolean);
         const held = Object.fromEntries(KEYS.map(key => [key, foundry.utils.deepClone(getSetting(key))]));
         const clock = getClock();
         const word = game.i18n.localize("DRPG.Season.resetWord");
-        const line = game.i18n.format("DRPG.Season.resetUnfinished", { groups: listOf([groupLabel("motive")]) });
+        const line = game.i18n.format("DRPG.Season.resetUnfinished", { groups: listOf([groupLabel("motives")]) });
         const D = foundry.applications.api.DialogV2, heldWait = Object.getOwnPropertyDescriptor(D, "wait");
         const cardsBefore = new Set(game.messages.map(m => m.id));
         const windows = [];
@@ -99610,7 +99833,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 throw new Error("E42-T13: the planted entry's clear throws");
             };
             const season = getClock().season ?? 1;
-            answer(["motive", "clock"]);
+            answer(["motives", "clock"]);
             const reset = await resetSeason();
             await gmStoresIdle();
             entry.clear = clear;
@@ -99641,10 +99864,10 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         }
         must(read.normal.length > 1, "the remembered exceptions leave one group ticked or none - the moved window would measure nothing");
         equal(stableJson({ first: read.first, resumed: read.resumed, moved: read.moved, back: read.back }), stableJson({
-            first: [["clock"], ["motive"], ["applying", ["motive"], true], 1],
-            resumed: { ticked: ["motive"], named: true },
+            first: [["clock"], ["motives"], ["applying", ["motives"], true], 1],
+            resumed: { ticked: ["motives"], named: true },
             moved: { ticked: read.normal, named: false },
-            back: { ticked: ["motive"], named: true }
+            back: { ticked: ["motives"], named: true }
         }), "a reset's record did not name the clock's position it left, its next window did not resume it there, a time of day later it still opened "
             + "the window on what it left, or with the time of day put back it did not resume (first: cleared, failed, the record [stage, failed, its "
             + "season, chapter, session, day and time of day the clock's], seasons on; resumed, moved and back: the window's ticks, whether it names the "
@@ -102873,7 +103096,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             return { before, first, written: Boolean(S.castStore.record()?.silencedDead?.[student.id]), after, again, living,
                 inCopy: Object.hasOwn(copy ?? {}, "silencedDead") };
         });
-        equal(stableJson(read), stableJson({ before: false, first: true, written: true, after: true, again: false, living: false, inCopy: false }),
+        // `before` true since 2.0 line T1 MURDER-03: the voice has left at the death; the press still writes its field.
+        equal(stableJson(read), stableJson({ before: true, first: true, written: true, after: true, again: false, living: false, inCopy: false }),
             "Silence now does not move a kept death's voice ([deathVoiceGone before, the write, the cast's field, deathVoiceGone after, a second press, "
             + "a living student, the field in the player's copy])");
     }],
@@ -105761,7 +105985,9 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const standing = box.querySelector(".drpg-gmp-standing");
             const tr = box.querySelector(`.drpg-gmp-roster tr[data-drpg-actor="${student.id}"]`);
             if (!tr) return null;
-            return { first: standing?.querySelector(".drpg-gmp-roster") === standing?.querySelector(":scope > :not(.drpg-box)"),
+            // First under the case's warning and the primary GM's line (2.0 line T2, PRIM-01, 27.11.2026: gm-panel.mjs `primaryLineHtml`),
+            // and the list of who is connected under it (2.0 line T2c, EXP-GM-01, 28.11.2026: `connectedListHtml`).
+            return { first: standing?.querySelector(".drpg-gmp-roster") === standing?.querySelector(":scope > :not(.drpg-box):not(.drpg-gmp-primary):not(.drpg-gmp-connected)"),
                 actions: tr.querySelector("[data-drpg-actions]")?.dataset.drpgActions ?? null,
                 free: tr.querySelector("[data-drpg-free-move]")?.dataset.drpgFreeMove ?? null,
                 eclipse: tr.querySelector("[data-drpg-eclipse-moves]")?.dataset.drpgEclipseMoves ?? null };
@@ -106213,7 +106439,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         }), JSON.stringify({ mood: [mood, true], added: [], numbers: [], hits: 0 }),
             "[the clock's mood, one of the three words; a field the write added beside the word; a field holding an input or the share; what the world-secrets rule finds]");
     }],
-    ["E110 day boards A - the curtain clock's Morning Eclipse opens the next day on the start-of-day board, with the GM's morning line, and its end plays none (eclipse.mjs `startEclipse`, `endEclipse`; clock.mjs `openingDayPatch`, `advanceTimeOfDay`; transitions.mjs `boardsOf`; the owner's report at a real table on 1.2.109 and their rule of 13.11.2026): at Night, with a morning line in the GM's draft, the Morning Eclipse is opened - the clock still at Night on the same day, stamped for the day + 1, the line on it and the draft emptied, and this browser plays the start-of-day board of the day + 1 with the line; then ended with the advance, as the clock's right chevron and the panel's Eclipse button do - the clock on the next morning, the stamp and the line kept, and no board", async () => {
+    ["E110 day boards A - the curtain clock's Morning Eclipse opens the next day on the start-of-day board, with the GM's morning line, and its end plays none (eclipse.mjs `startEclipse`, `endEclipse`; clock.mjs `openingDayPatch`, `advanceTimeOfDay`; transitions.mjs `boardsOf`; the owner's report at a real table on 1.2.109 and their rule of 13.11.2026): at Night, with the GMs' morning line written (their store since 1.2.130, 2.0 line T2b DAY-01; the GM's draft before), the Morning Eclipse is opened - the clock still at Night on the same day, stamped for the day + 1, the line on it and emptied in the store, and this browser plays the start-of-day board of the day + 1 with the line; then ended with the advance, as the clock's right chevron and the panel's Eclipse button do - the clock on the next morning, the stamp and the line kept, and no board", async () => {
         /*
          * 12.11.2026. The owner, at a real table on 1.2.109: the boards never played on the curtain clock. Its road is
          * `endEclipse({ advance: true })`, one write of the Eclipse's end, the morning and the day + 1, which
@@ -106236,8 +106462,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const characters = game.actors.filter(a => a.type === "character");
         const actionsWas = characters.map(a => [a, a.system?.resources?.actions?.value ?? null, a.system?.resources?.actions?.max ?? null]);
         const rowsWas = new Map(actingStudents().map(a => [a.id, foundry.utils.deepClone(S.eclipseMoveStore.get(a.id) ?? null)]));
-        const settingsWas = Object.fromEntries(["sealedRooms", "restrictions", "motive", "searchTokens", "bodyFound", "readyRound", "sequences", "morningLineDraft"]
+        const settingsWas = Object.fromEntries(["sealedRooms", "restrictions", "motive", "searchTokens", "bodyFound", "readyRound", "sequences"]
             .map(key => [key, foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS[key]) ?? null)]));
+        // the GMs' line since 1.2.130 (2.0 line T2b, DAY-01): this browser's client setting `morningLineDraft` until then
+        const { RECORD } = await import("./gm-store.mjs");
+        const lineWas = foundry.utils.deepClone(S.morningLineStore.record() ?? {});
         const popupsWas = new Set(document.querySelectorAll(".drpg-popup"));
         const dismiss = () => {
             for (const card of document.querySelectorAll(".drpg-popup")) {
@@ -106257,13 +106486,13 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             Q.endSequence("cut");
             const night = getClock();
             key = `day:${night.season ?? ""}:${day + 1}:${(Number(night.session) || 0) + 1}`;
-            await game.settings.set(MODULE_ID, SETTINGS.morningLineDraft, "E110 A line");
+            await S.setMorningLine("E110 A line");
             await E.startEclipse();
             await until(() => Q.sequenceNow()?.kind === "dayStart", 6000).catch(() => {});
             const host = document.getElementById(Q.SEQUENCE_HOST_ID);
             read.start = [Q.sequenceNow()?.key ?? null, host?.querySelector(".drpg-seq-announce")?.lastChild?.textContent ?? null];
             const dark = getClock();
-            read.dark = [isEclipse(), dark.timeOfDay, dark.day, dark.dayBoard ?? null, dark.morningLine ?? null, game.settings.get(MODULE_ID, SETTINGS.morningLineDraft)];
+            read.dark = [isEclipse(), dark.timeOfDay, dark.day, dark.dayBoard ?? null, dark.morningLine ?? null, S.morningLine().text];
             Q.endSequence("cut");
             await E.endEclipse({ advance: true });
             await settle(); await new Promise(r => setTimeout(r, 1500));
@@ -106285,6 +106514,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
                 else await S.eclipseMoveStore.drop(id);
             }
             for (const [k, value] of Object.entries(settingsWas)) if (value !== null) await game.settings.set(MODULE_ID, SETTINGS[k], value);
+            await S.morningLineStore.patch(RECORD, { text: lineWas.text ?? "", by: lineWas.by ?? null, at: lineWas.at ?? null });
             await settle();
             Q.endSequence("cut");
             dismiss();
@@ -107076,8 +107306,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const id = E.eclipseId();
             must(E.isEclipse() && id, "the Eclipse did not start");
             await S.pendingMurderStore.patch(killer.id, { room: stood.room, note: "SUITE A113-C2-6 declared", at: 1, approved: true, eclipse: id, betrayal: null });
-            await E.endEclipse();
-            await settle();
+            // Its opening thrown and landed, 8 or more (2.0 line T1 D2-28: the lights wait for it), so the incident stands open.
+            await throwingOpenings(async () => {
+                await E.endEclipse();
+                await settle();
+            }, { total: 20 });
             const state = M.murderState();
             read = [state?.killerId ?? null, state?.victimId ?? null, body() - was, T.timedEffectsOf(killer.id).length];
         } finally {
@@ -109290,7 +109523,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             return send.call(this, event, packet, ...rest);
         };
         const read = {};
-        let stood = null;
+        let stood = null, ending = null;
         try {
             stood = await aloneTogether(killer, victim);
             await setClock({ timeOfDay: "noon" });
@@ -109303,7 +109536,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             read.inTheDark = W.openingHindrance("killer", { victimId: victim.id });
             await S.pendingMurderStore.patch(killer.id, { room: stood.room, note: "SUITE 1.2.121 STG-01 declared in the dark", at: Date.now(),
                 approved: true, trait: "body", eclipse: id, betrayal: null });
-            await E.endEclipse({ advance: false });
+            /* WHILE THE LIGHTS WAIT (2.0 line T1 D2-28): the lights wait for the opening's result before the clock, so the
+               reads below are taken once the invitation is caught and the watch's end let run, the incident at its opening;
+               the opening is then failed on this GM, as a roll below 8 lands, and the lights go on. */
+            ending = E.endEclipse({ advance: false });
+            must(await until(() => sent.length > 0, 20000), "no invitation went at the lights - this would measure nothing");
             await settle();
             if (S.watchStore.get(victim.id)) await W.endWatches();
             await settle();
@@ -109325,12 +109562,16 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const copyOf = a => { const u = owner(a); const c = u ? castFor(u.id, gmCast, state) ?? {} : null;
                 return c && { holds: Object.keys(c).length > 0, die: Object.hasOwn(c, "watchDie") ? c.watchDie : "absent" }; };
             read.copy = { gm: gmCast.watchDie ?? null, killer: copyOf(killer), victim: copyOf(victim) };
+            await M.resolveKillerOpening({ total: 1, isCritical: false, withHope: false });
+            await ending;
+            await settle();
         } finally {
             if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
             if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
             if (S.pendingMurderStore.has(killer.id)) await S.pendingMurderStore.drop(killer.id);
             for (const a of [killer, victim]) if (S.watchStore.get(a.id)) await S.watchStore.drop(a.id);
             await c3Incident(clock);
+            if (ending) await ending.catch(() => null);
             if (stood) await stood.back();
             for (const m of game.messages.filter(m => !seenIds.has(m.id))) await m.delete();
             await settle();
@@ -110130,7 +110371,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         needs(env.dialogs(), "the rules manager is drawn and its Save and Withdraw pressed");
         const R = await import("./rules.mjs");
         const rulesWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.killingGameRules) ?? []);
-        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.motive) ?? {});
+        const motiveWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.monokumaMotive) ?? {});
         const seen = new Set(game.messages.map(m => m.id));
         const title = game.i18n.localize("DRPG.Rules.manageTitle");
         const drawn = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element && a.options?.window?.title === title) ?? null;
@@ -110153,6 +110394,10 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const el = drawn().element;
             read.section = el.querySelector(".drpg-rules-motive")?.textContent.includes("SUITE 122 motive second") ?? null;
             el.querySelector("[data-drpg-motive-withdraw]")?.click();
+            // 2.0 line T5 (D2-24): Withdraw asks first whether the Monokuma Motive was passed; answered "No", as a GM would.
+            const asked = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList?.contains("drpg-window-motive-passed")) ?? null;
+            must(await until(() => Boolean(asked()), 4000), "Withdraw did not ask whether the Monokuma Motive was passed");
+            asked().element.querySelector('button[data-action="no"]')?.click();
             await settle();
             await settle();
             read.withdrawn = R.motive()?.text ?? null;
@@ -110165,7 +110410,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         } finally {
             if (drawn()) await drawn().close();
             await game.settings.set(MODULE_ID, SETTINGS.killingGameRules, rulesWas);
-            await game.settings.set(MODULE_ID, SETTINGS.motive, motiveWas);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, motiveWas);
             for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete();
             await settle();
         }
@@ -114578,7 +114823,17 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             answer = await Promise.race([pending, wait(5000).then(() => "timeout")]);
             took = Date.now() - at;
             await settle();
-            for (const doc of made) if ((doc.whisper ?? []).length) whispers.push([...doc.whisper]);
+            /* The 'waits on a screen' card alone: since 2.0 line T3 INV-05 (27.11.2026) the window running out also whispers
+               every GM, this one too, at its end (a GM's card, `gmPopup`), and since INV-03 the finder's owners and the GMs are
+               told the GM is describing it as it opens (`DRPG.Observe.describing`) - those items' cards, not this test's. The
+               'waits' card itself is whispered to the other GM alone, so this browser does not hold its words to read. */
+            const { wordsOf, cardFlag } = await import("./secret.mjs");
+            const describing = game.i18n.localize("DRPG.Observe.describing");
+            for (const doc of made) {
+                if (!(doc.whisper ?? []).length || cardFlag(doc, "gmPopup")) continue;
+                if (String(await wordsOf(doc, 1000) ?? "").includes(describing)) continue;
+                whispers.push([...doc.whisper]);
+            }
         } finally {
             Hooks.off("createChatMessage", hook);
             for (const doc of made) await doc.delete?.().catch(() => {});
@@ -118697,6 +118952,5235 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         }
         equal(stableJson(read), stableJson({ told: [false, null, false], revealed: [true, "gm", true] }),
             "{told: after the leaver's own copy alone; revealed: after the GM's Reveal} x [the row's first find, its road, the ref's found]");
+    }],
+    // T4 voice-ui-text-infra-tests (2.0 line T4, E134, 27.11.2026: docs/dev/v2/LINE-T4.md). The line's tests stand in this block.
+    ["E134 D2-13 - a 1.9 build in a world without qa in its name migrates nothing and says so: the whole forced pass, every clause offered, with 1.9.x installed in a world whose id and title have no \"qa\", answers skipped, leaves the stamp and every module setting as they were, and warns the GM to stay up", async () => {
+        /*
+         * The owner's D2-13 (2.0 line T4, 27.11.2026). R9246 measures the gate on stand-ins with no clause offered; this is
+         * the pass as a GM's console calls it, `game.drpg.migrate({ force: true })`, with nothing stood in but the version,
+         * the world's name and the warning. Red before the line: the forced pass ran every clause and stamped the 1.9 build.
+         */
+        must(game.user.isGM, "the migration is a GM's");
+        const mod = game.modules.get(MODULE_ID);
+        needs(env.replaceable(game, "world", "game.world"));
+        needs(env.replaceable(mod, "version", "the module's version"));
+        const version = `1.9.${(Date.now() % 100000) + 1}`;
+        const before = stableJson(Object.fromEntries(moduleSettingValues()));
+        const fakeWorld = Object.create(game.world, { id: { value: "e134-campaign" }, title: { value: "E134 Campaign" } });
+        const warns = [];
+        const back = [standIn(game, "world", fakeWorld), standIn(mod, "version", version),
+            standIn(ui.notifications, "warn", (text, options) => { warns.push([String(text), Boolean(options?.permanent)]); })];
+        let report;
+        try {
+            report = await game.drpg.migrate({ force: true });
+        } finally {
+            for (const put of back.reverse()) put();
+        }
+        await settle();
+        const after = stableJson(Object.fromEntries(moduleSettingValues()));
+        equal(JSON.stringify({ skipped: report?.skipped ?? null, changed: report?.changed ?? null, settings: after === before, warns: warns.map(([text, permanent]) => [text.includes(version), permanent]) }),
+            JSON.stringify({ skipped: "testBuild", changed: 0, settings: true, warns: [[true, true]] }),
+            "{skipped; changed; settings: every module setting as before; warns: [names the version, stays up]}");
+    }],
+    ["E134 VOICE-04 - a GM unblocks a player's microphone from the Students window while the player is in another room: the player's own block written, the window opened as the GM panel opens it, the Microphone cell of that player's student pressed - the block is lifted and the cell says Block again; the permission put back after", async () => {
+        /*
+         * 2.0 line T4, VOICE-04 (27.11.2026). The list "Who you hear" reached only the GM's own channel; the Students window's
+         * cell reaches every player. "Another room" needs no move: the cell asks nothing of a channel or a room, and the GM's
+         * list is not opened. Headless there is no avclient-livekit client (lib/livekit.mjs installs one only for scenario
+         * 75), so the field the module reads for it is stood in for the window's life when it is absent, and so is
+         * Foundry's `AVSettings#getUser` - whose `canBroadcastAudio` answers the user's permission (from memory of v13, not
+         * read in v14's source; the harness's settings hold no such row) - read off the user's own BROADCAST_AUDIO; at a
+         * table both are the real ones. Written and put back: the player's BROADCAST_AUDIO. Red before the line: no
+         * Microphone cell.
+         */
+        must(game.user.isGM, "the Students window is a GM's");
+        needs(world.atLeast("playersWithCharacter", 1), "a player whose character is a student");
+        const GP = await import("./gm-panel.mjs");
+        const { forcedDeletion } = await import("./utils.mjs");
+        const { studentActors } = await import("./monokuma.mjs");
+        const students = new Set(studentActors().map(a => a.id));
+        const player = game.users.find(u => !u.isGM && u.character && students.has(u.character.id));
+        must(player, "no player plays a student - the cell has no row to stand in");
+        must(getClock()?.phase !== "classTrial", "the clock stands in a Class Trial - the trial holds microphones its own way");
+        const permsWere = foundry.utils.deepClone(player._source?.permissions ?? {});
+        const alive = () => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.classes?.includes("drpg-window-alive"));
+        const rtc = game.webrtc?.client;
+        const av = game.webrtc?.settings;
+        const backs = [rtc && !rtc._liveKitClient ? standIn(rtc, "_liveKitClient", { r134: "stand-in" }) : null,
+            av && typeof av.getUser !== "function" ? standIn(av, "getUser", id => ({ canBroadcastAudio: game.users.get(id)?._source?.permissions?.BROADCAST_AUDIO !== false })) : null]
+            .filter(Boolean);
+        const back = () => { for (const put of backs.reverse()) put(); };
+        const read = {};
+        try {
+            await player.update({ "permissions.BROADCAST_AUDIO": false });
+            await settle();
+            void Promise.resolve().then(() => GP.openWhoIsAliveDialog()).catch(() => null);
+            const cellOf = () => alive()[0]?.element?.querySelector(`tr[data-actor="${CSS.escape(player.character.id)}"] [data-drpg-mic]`) ?? null;
+            must(await until(() => cellOf(), 6000), "the Students window drew no Microphone cell on the player's row - this would measure nothing");
+            read.before = [cellOf().getAttribute("aria-pressed"), cellOf().disabled];
+            cellOf().click();
+            await until(() => game.users.get(player.id)._source?.permissions?.BROADCAST_AUDIO !== false && cellOf()?.getAttribute("aria-pressed") === "false", 4000);
+            const own = game.users.get(player.id)._source?.permissions ?? {};
+            read.after = [Object.hasOwn(own, "BROADCAST_AUDIO") ? own.BROADCAST_AUDIO : "none", cellOf()?.getAttribute("aria-pressed") ?? null, cellOf()?.textContent ?? null];
+        } finally {
+            for (const a of alive()) await a.close().catch(() => {});
+            back();
+            await player.update({ "permissions.BROADCAST_AUDIO": Object.hasOwn(permsWere, "BROADCAST_AUDIO") ? permsWere.BROADCAST_AUDIO : (forcedDeletion() ?? true) });
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ before: ["true", false], after: [forcedDeletion() ? "none" : true, "false", game.i18n.localize("DRPG.Voice.micBlock")] }),
+            "{before: the cell's aria-pressed and greyed with the player's block; after the press: the player's own BROADCAST_AUDIO, the cell's aria-pressed and word}");
+    }],
+    ["E134 PANEL-01 - a repair pressed from Diagnostics asks first and runs the console's function: the Repairs window opened as its tile opens it, Draw the fog again pressed - a Cancel runs nothing, a Yes runs game.drpg.repaintFog once on this browser and tells the GM", async () => {
+        /*
+         * 2.0 line T4, PANEL-01 (27.11.2026). The row is the fog's because it writes nothing to the world: repaintFog draws
+         * this browser's layer again. `game.drpg.repaintFog` is stood in by a counter that calls the real one through, and
+         * `ui.notifications.info` by a recorder for the window's life; both are put back. Each question is answered by
+         * its own buttons, pressed as a GM would. Red before the line: no Repairs window.
+         */
+        must(game.user.isGM, "the Repairs window is a GM's");
+        const R = await import("./repair-window.mjs");
+        must(typeof R.openRepairs === "function", "repair-window.mjs has no openRepairs - Diagnostics has no Repairs window");
+        const windows = cls => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.classes?.includes(cls));
+        const question = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector?.('button[data-action="yes"]')) ?? null;
+        const real = game.drpg.repaintFog;
+        let runs = 0;
+        const told = [];
+        const backs = [standIn(game.drpg, "repaintFog", (...args) => { runs++; return real(...args); }),
+            standIn(ui.notifications, "info", text => { told.push(String(text)); })];
+        const read = {};
+        try {
+            void Promise.resolve().then(() => R.openRepairs()).catch(() => null);
+            const button = () => windows("drpg-window-repairs")[0]?.element?.querySelector('[data-drpg-repair="fog"]') ?? null;
+            must(await until(() => button(), 6000), "the Repairs window drew no fog row - this would measure nothing");
+            button().click();
+            must(await until(() => question(), 4000), "the fog row asked nothing");
+            question().element.querySelector('button[data-action="no"]').click();
+            await until(() => !question(), 4000);
+            await settle();
+            read.cancel = runs;
+            button().click();
+            must(await until(() => question(), 4000), "the fog row asked nothing the second time");
+            question().element.querySelector('button[data-action="yes"]').click();
+            await until(() => runs > 0 && told.length > 0, 4000);
+            read.yes = [runs, told.filter(t => t === game.i18n.localize("DRPG.Repair.fog.done") || t === game.i18n.localize("DRPG.Repair.fog.stood")).length];
+        } finally {
+            for (const a of windows("drpg-window-repairs")) await a.close().catch(() => {});
+            const q = question();
+            if (q) await q.close().catch(() => {});
+            for (const put of backs.reverse()) put();
+        }
+        equal(JSON.stringify(read), JSON.stringify({ cancel: 0, yes: [1, 1] }),
+            "{cancel: repaintFog's runs after a Cancel; yes: [its runs after a Yes, the GM told what it answered]}");
+    }],
+    ["E134 EXP-GM-08 - Monokuma's announcement to a room reaches that room's students and nobody else: game.drpg.announce to the room a player's student stands in posts one card, in that player's thread, whispered to that player and the GMs alone; a second player's student moved out of the room first gets nothing; the cards deleted after", async () => {
+        /*
+         * 2.0 line T4, EXP-GM-08 (27.11.2026). The real road: the API, the GMs' documents for where the students stand,
+         * messenger.mjs `postToThread`. Written and put back: the second student's token, moved one room's width and
+         * moved back, and the cards the announcement posted, deleted. Red before the line: no game.drpg.announce.
+         */
+        must(game.user.isGM, "announcing is a GM's");
+        must(typeof game.drpg.announce === "function", "no game.drpg.announce - Monokuma cannot announce");
+        needs(world.atLeast("playersWithCharacter", 2), "two players whose characters are students");
+        const { locateActor } = await import("./movement.mjs");
+        const { isDeadForGm } = await import("./settings.mjs");
+        const { isSpectator } = await import("./monokuma.mjs");
+        const players = game.users.filter(u => !u.isGM && u.character && !isDeadForGm(u.character) && !isSpectator(u.character) && locateActor(u.character)?.room);
+        must(players.length >= 2, "fewer than two living students stand in a room - this would measure nothing");
+        const [first, second] = players;
+        const at = locateActor(first.character);
+        const before = new Set(game.messages.map(m => m.id));
+        const tag = `E134 GM-08 ${Date.now()}`;
+        let moved = null;
+        const read = {};
+        try {
+            const there = locateActor(second.character);
+            if (there?.room === at.room) {
+                // Out of the room: a step past the room's edge to an empty spot, read back by the room it lands in.
+                const doc = there.tokenDoc;
+                moved = { doc, x: doc.x, y: doc.y };
+                const size = (canvas?.dimensions?.size ?? 100);
+                for (const dx of [10, -10, 20, -20]) {
+                    await doc.update({ x: moved.x + dx * size }, { animate: false });
+                    await settle();
+                    if (locateActor(second.character)?.room !== at.room) break;
+                }
+                must(locateActor(second.character)?.room !== at.room, "the second student could not be stepped out of the room");
+            }
+            const answer = await game.drpg.announce({ to: "room", room: at.room, text: tag });
+            await settle();
+            const made = game.messages.filter(m => !before.has(m.id));
+            read.answer = answer;
+            read.cards = made.map(m => [m.getFlag(MODULE_ID, "thread") ?? null, [...(m.whisper ?? [])].sort().join()]);
+        } finally {
+            for (const m of game.messages.filter(m => !before.has(m.id))) await m.delete().catch(() => {});
+            if (moved) await moved.doc.update({ x: moved.x, y: moved.y }, { animate: false });
+            await settle();
+        }
+        const gms = game.users.filter(u => u.isGM).map(u => u.id);
+        const reached = game.users.filter(u => !u.isGM && u.character && !isDeadForGm(u.character) && !isSpectator(u.character) && u.id !== second.id).length;
+        must(reached >= 1, "no player stands reached");
+        equal(JSON.stringify({ to: read.cards?.map(c => c[0]).includes(first.id), notSecond: !read.cards?.some(c => c[0] === second.id),
+            whispers: read.cards?.every(c => c[1] === [c[0], ...gms].sort().join()), sent: read.answer?.sent === read.cards?.length }),
+        JSON.stringify({ to: true, notSecond: true, whispers: true, sent: true }),
+        "{to: the first player's thread holds a card; notSecond: none in the second's; whispers: each card to its player and the GMs alone; sent: the answer counts the cards}");
+    }],
+    ["E134 EXP-PL-01 - the checklist takes every role's pointer and the players' pings off and leaves the rest of the permissions as they were: with SHOW_CURSOR and PING_CANVAS given to every role, the cursor row's fix and the pings row's fix run as their buttons run them - SHOW_CURSOR empty, PING_CANVAS the GM roles', every other permission as it stood; the permissions put back after", async () => {
+        /*
+         * 2.0 line T4, EXP-PL-01 (27.11.2026). Written and put back: Foundry's `core.permissions`, read first and written
+         * back whole in `finally`. The rows are the checklist's own (`steps()`), their `fix` what the window's button calls.
+         * Red before the line: the cursor's fix left the player roles, and there was no pings row.
+         */
+        must(game.user.isGM, "the checklist is a GM's");
+        const SS = await import("./season-setup.mjs");
+        const R = CONST.USER_ROLES;
+        const was = foundry.utils.deepClone(game.settings.get("core", "permissions") ?? {});
+        const all = [R.PLAYER, R.TRUSTED, R.ASSISTANT, R.GAMEMASTER];
+        const read = {};
+        try {
+            await game.settings.set("core", "permissions", { ...foundry.utils.deepClone(was), SHOW_CURSOR: all, PING_CANVAS: all });
+            await settle();
+            const rows = () => Object.fromEntries(SS.steps({ roomScene: null }).filter(s => ["cursor", "pings"].includes(s.key)).map(s => [s.key, s]));
+            const before = rows();
+            must(before.cursor && before.pings, "the checklist has no cursor or pings row - this would measure nothing");
+            read.before = [before.cursor.done, before.pings.done];
+            read.fixed = [await before.cursor.fix(), await before.pings.fix()];
+            await settle();
+            const now = game.settings.get("core", "permissions") ?? {};
+            const rest = obj => JSON.stringify(Object.fromEntries(Object.entries(obj).filter(([k]) => !["SHOW_CURSOR", "PING_CANVAS"].includes(k)).sort()));
+            read.after = [now.SHOW_CURSOR, now.PING_CANVAS, rest(now) === rest(was)];
+            const after = rows();
+            read.done = [after.cursor.done, after.pings.done];
+        } finally {
+            await game.settings.set("core", "permissions", was);
+            await settle();
+        }
+        equal(JSON.stringify(read), JSON.stringify({ before: [false, false], fixed: [4, 2], after: [[], [R.ASSISTANT, R.GAMEMASTER], true], done: [true, true] }),
+            "{before: [cursor done, pings done]; fixed: [roles off the cursor, player roles off the pings]; after: [SHOW_CURSOR, PING_CANVAS, every other permission as it was]; done: the two rows after}");
+    }],
+    // T2 rulings-bridge-secondgm
+    ["E132 PRIM-03 - while the reloading primary loads, the other GM answers for the table: a full Gamemaster who sorts first, seen connecting and not yet ready, leaves this GM the primary; its `bridge.gmReady` makes it the primary here, told once by `drpgPrimaryChanged`, and this GM is the primary again once it is gone (scripts/utils.mjs `primaryGmId`, gm-bridge.mjs `onGmReady`, `notePrimary`; 2.0 line T2, PRIM-03, 27.11.2026)", async () => {
+        /*
+         * F1-infra PRIM-03 and F3 S3 C1 (17.1 s on Forge with no primary listening after the primary's F5). A stand-in
+         * Gamemaster whose id sorts before every user here (tests-kit `standInUser`), put in this browser's user list and
+         * announced the way Foundry announces a socket that comes up (`userConnected` with true); then its world's
+         * signal handed to the bridge's own listener (`onGmReady`), as the socket hands it. Read: who is the primary here
+         * and whether this GM is, and the changes this browser's observer told. The stand-in is taken out of the list and
+         * the registry, and the observer asked again, in the `finally`. Red at 31d5812: the stand-in was the primary the
+         * moment it connected, and nothing was told.
+         */
+        needs(env.primaryGm());
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const me = game.user.id;
+        const back = standInUser({ name: "E132 PRIM-03 reloading primary", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const who = id => (id === me ? "me" : id === back.id ? "back" : id ?? null);
+        const changes = [];
+        const hook = Hooks.on("drpgPrimaryChanged", change => changes.push([who(change?.from), who(change?.to)]));
+        const read = {};
+        game.users.set(back.id, back);
+        try {
+            Hooks.callAll("userConnected", back, true);
+            read.loading = [who(U.primaryGmId()), U.isPrimaryGm()];
+            Br.onGmReady?.({ action: ACTION_GM_READY }, back.id);
+            read.ready = [who(U.primaryGmId()), U.isPrimaryGm()];
+        } finally {
+            game.users.delete(back.id);
+            U.markGmReady?.(back.id);
+            Br.notePrimary?.();
+            Hooks.off("drpgPrimaryChanged", hook);
+        }
+        read.after = [who(U.primaryGmId()), U.isPrimaryGm()];
+        read.changes = changes;
+        equal(stableJson(read), stableJson({ loading: ["me", true], ready: ["back", false], after: ["me", true], changes: [["me", "back"], ["back", "me"]] }),
+            "{loading: after the stand-in connected; ready: after its bridge.gmReady; after: once it is gone} x [the primary here, this GM is it]; changes: what drpgPrimaryChanged told, [from, to]");
+    }],
+    ["E132 PRIM-02 - the GM who takes the table over is told, and so is the one who hands it back: a full Gamemaster who sorts first connects and loads with nothing told here; its `bridge.gmReady` makes it the primary, and this GM reads `DRPG.Panel.primaryBack` naming it in a notice once; gone again, this GM is the primary and reads `DRPG.Panel.primaryNowYou` once; the panel's line names the primary each time (gm-bridge.mjs `notePrimary`, `tellPrimaryChange`; gm-panel.mjs `primaryLineHtml`; 2.0 line T2, PRIM-01, PRIM-02, 27.11.2026)", async () => {
+        /*
+         * F1-infra PRIM-02 and F3 S3 D1 (on Forge the GM who took over the table was told nothing). E132 PRIM-03's
+         * stand-in (tests-kit `standInUser`, sorts first), announced as Foundry announces a socket that comes up, then its
+         * world's signal handed to the bridge's own listener (`onGmReady`). Read: the notices this page drew in the
+         * corner (`.drpg-popup`, each kept with its words as it is added) after each step, and the panel's primary line
+         * (`primaryLineHtml`, the id it names). The stand-in is taken out of the list and the registry, and the observer
+         * asked again, in the `finally` - which is the step that makes this GM the primary again. Red at 8bd6278: no
+         * notice at either change, and no line.
+         */
+        needs(env.primaryGm());
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const P = await import("./gm-panel.mjs");
+        const { ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const me = game.user.id;
+        const back = standInUser({ name: "E132 PRIM-02 first GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const seen = [];
+        const watch = new MutationObserver(records => {
+            for (const r of records) for (const n of r.addedNodes) {
+                if (n instanceof Element && n.matches(".drpg-popup")) seen.push(n.textContent.replace(/\s+/g, " ").trim());
+            }
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+        const settle = () => new Promise(r => setTimeout(r, 600));
+        const lineId = () => {
+            const root = document.createElement("div");
+            root.innerHTML = typeof P.primaryLineHtml === "function" ? P.primaryLineHtml() : "";
+            const id = root.querySelector("p.drpg-gmp-primary")?.dataset.drpgPrimary ?? null;
+            return id === me ? "me" : id === back.id ? "back" : id;
+        };
+        const told = (from, words) => seen.slice(from).filter(t => t.includes(words)).length;
+        const handBack = game.i18n.format("DRPG.Panel.primaryBack", { name: back.name });
+        const nowYou = game.i18n.localize("DRPG.Panel.primaryNowYou");
+        const read = {};
+        game.users.set(back.id, back);
+        try {
+            Hooks.callAll("userConnected", back, true);
+            await settle();
+            read.loading = { line: lineId(), notices: seen.length };
+            const at = seen.length;
+            Br.onGmReady?.({ action: ACTION_GM_READY }, back.id);
+            await settle();
+            read.ready = { line: lineId(), handBack: told(at, handBack), nowYou: told(at, nowYou) };
+        } finally {
+            game.users.delete(back.id);
+            U.markGmReady?.(back.id);
+            const at = seen.length;
+            Br.notePrimary?.();
+            await settle();
+            read.after = { line: lineId(), handBack: told(at, handBack), nowYou: told(at, nowYou) };
+            watch.disconnect();
+        }
+        equal(stableJson(read), stableJson({ loading: { line: "me", notices: 0 }, ready: { line: "back", handBack: 1, nowYou: 0 }, after: { line: "me", handBack: 0, nowYou: 1 } }),
+            "{loading: after the stand-in connected; ready: after its bridge.gmReady; after: once it is gone} x {line: whom the panel's line names; notices: drawn here; handBack: primaryBack naming it; nowYou: primaryNowYou}");
+    }],
+    ["E132 CALLS-02 - the only GM's own claim left by a reload is let go at ready: a pending row of this GM in the GMs' `ruledCardStore`, as a reload with a ruling's window open leaves it, holds a player's ask card busy in this GM's own name and keeps its asker's expiry waiting; `releaseOwnClaims` - what `registerGmBridge` runs at a GM's ready - takes the row off, the card ends as expired, another GM's pending row stays, and on a second GM's road the row goes by the claim's \"drop\" and the card can be taken again (call-gm.mjs `releaseOwnClaims`, `claimOnPrimary`; 2.0 line T2, CALLS-02, 27.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-02, F1-verify (confirmed) and F3 S3 D5 (on Forge the card stayed "GM2 is ruling on this card right
+         * now" in the reloaded GM's own name; the scenario deleted it). Read on this primary, each player's packet handed to
+         * the bridge's runner with the user Foundry names: a player's Dynamic ask puts its card up; a pending row of this GM
+         * is written into the store, a minute old, as a reload finds it (nothing held in this primary's memory); this GM's
+         * take of it; the asker's expiry; then `releaseOwnClaims()` as the bridge's ready runs it. A second card with a
+         * pending row of another GM, and a third with this GM's, let go on the second GM's road (`primary: false`: the
+         * claim's "drop", here run on this primary as the bridge runs a GM's own ask). Read: the takes, whether the first
+         * card ended before and after, and the rows left. The cards are deleted after, their rows with them. Red at
+         * 2ecf4f6: there is no `releaseOwnClaims`; the take answered "busy" by this GM, and the card never ended.
+         */
+        needs(env.primaryGm());
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "the ask is a player's, and Foundry names only a connected one");
+        const { player, theirs } = playerAndCharacters();
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { serverNow } = await import("./utils.mjs");
+        const { cardFlag } = await import("./secret.mjs");
+        const me = game.user.id, away = foundry.utils.randomID(16);
+        const judged = (action, fields, from, requestId = null) =>
+            G.judge(B.BRIDGE_ACTIONS, { action, ...(requestId ? { requestId } : {}), ...fields }, from, { send: () => {} });
+        const row = id => { const r = S.ruledCardStore.get(id); return r ? [r.by === me ? "me" : r.by === away ? "away" : r.by, Boolean(r.pending)] : null; };
+        const take = async id => { const t = await C.claimOnPrimary(id, "take", me); return [t?.taken ?? null, t?.why ?? null, t?.by === me]; };
+        const seen = new Set(game.messages.map(m => m.id));
+        const created = [];
+        const hook = Hooks.on("createChatMessage", m => { if (!seen.has(m.id)) created.push(m); });
+        const read = {};
+        let ask = null;
+        try {
+            const release = opts => (typeof C.releaseOwnClaims === "function" ? C.releaseOwnClaims(opts) : null);
+            const rid = foundry.utils.randomID(16);
+            await judged("dynamic.difficulty", { actorId: theirs.id, description: "E132 CALLS-02 a card held by a reload", actorName: theirs.name, room: null }, player.id, rid);
+            must(await until(() => created.length > 0, 5000), "the ask put no card up - this would measure nothing");
+            ask = game.messages.get(created[0].id);
+            const theirsCard = await ChatMessage.create({ content: "<p>E132 CALLS-02 another GM's claim</p>", whisper: [me] });
+            const second = await ChatMessage.create({ content: "<p>E132 CALLS-02 a second GM's road</p>", whisper: [me] });
+            must(theirsCard && second, "the cards were not posted - this would measure nothing");
+            created.push(theirsCard, second);
+            const ended = () => Boolean(cardFlag(game.messages.get(ask.id), "settled"));
+            const old = serverNow() - 60000;
+            await S.ruledCardStore.patch(ask.id, { by: me, at: old, pending: true });
+            await S.ruledCardStore.patch(theirsCard.id, { by: away, at: old, pending: true });
+            read.held = await take(ask.id);
+            await judged("ruling.expired", { rid }, player.id);
+            await settle(500);
+            read.endedHeld = ended();
+            const freed = await release();
+            read.freed = (freed ?? []).map(id => (id === ask.id ? "ask" : id));
+            read.endedFreed = await until(ended, 3000);
+            read.rows = [row(ask.id), row(theirsCard.id)];
+            await S.ruledCardStore.patch(second.id, { by: me, at: old, pending: true });
+            const viaDrop = await release({ primary: false });
+            read.second = [(viaDrop ?? []).map(id => (id === second.id ? "second" : id)), row(second.id), row(theirsCard.id), await take(second.id)];
+            await C.claimOnPrimary(second.id, "drop", me);
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            for (const message of created) await message.delete().catch(() => {});
+            await settle(300);
+            for (const message of created) if (S.ruledCardStore.has(message.id)) await S.ruledCardStore.drop(message.id);
+        }
+        equal(stableJson(read), stableJson({
+            held: [false, "busy", true], endedHeld: false, freed: ["ask"], endedFreed: true, rows: [null, ["away", true]],
+            second: [["second"], null, ["away", true], [true, null, true]]
+        }), "{held: this GM's take of the card its own row holds [taken, why, by this GM]; endedHeld: the card ended after its asker's expiry; freed: what releaseOwnClaims let go; endedFreed: the card ended after; rows: [the card's, another GM's card's]; second: [what the second GM's road let go, its row, another GM's row, this GM's take after]}");
+    }],
+    ["E132 CALLS-01 - a card held open by one GM is taken over by another and ruled once: a player's Dynamic ask's card that another Gamemaster has claimed carries, on this GM's second copy, `DRPG.Bridge.claimedBy` naming that GM; a press on the first copy asks whether to take it over, and Take over runs this GM's difficulty window at once; the other GM's ruling meanwhile is refused on the primary, the difficulty this GM sets is the one kept on the card, the sign leaves both copies, and the other GM's end after writes nothing (call-gm.mjs `claimOnPrimary`, `dynamicOnPrimary`; bridge-asks.mjs `claimCard`; messenger-app.mjs `wireCallActions`; 2.0 line T2, CALLS-01, EXP-GM-05, 27.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-01 (F1-verify: confirmed) and F3 S2 B (on Forge the second GM read "is ruling on this card right
+         * now" every 20 s for 150 s, and the player "Nobody answered in time"), with EXP-GM-05 (F1-blind-gm: the second GM
+         * learnt it only from the refusal). Read on this primary: a player's Dynamic ask handed to the bridge's runner with
+         * the user Foundry names puts its card up; a stand-in Gamemaster who sorts after this GM (tests-kit `standInUser`,
+         * in this browser's user list and connected, so this GM stays the primary) claims it through the bridge, as a
+         * second GM's press does (`card.claim` "take"). Two copies of the card are drawn here as the log and the messenger
+         * draw them (`wireCallActions`, in the page so a store change redraws them). The first copy's Set difficulty is
+         * pressed: the take-over question is answered Take over; inside the difficulty window that opens, the stand-in's
+         * own ruling is asked of the primary (`dynamicOnPrimary` by the stand-in), and this GM's difficulty 2 is answered.
+         * Read: the sign on the second copy before, the question's words, the stand-in's ruling, the card's kept ruling
+         * and row after, the signs after, and the stand-in's "done" after. The card is deleted after, its row with it, and
+         * the stand-in taken out of the list. Red at 7832a4d: no sign, and the press told "busy" and opened no window.
+         */
+        needs(env.primaryGm());
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "the ask is a player's, and Foundry names only a connected one");
+        const { player, theirs } = playerAndCharacters();
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { wireCallActions } = await import("./messenger-app.mjs");
+        const { contentOf, cardFlag } = await import("./secret.mjs");
+        const me = game.user.id;
+        const other = standInUser({ name: "E132 CALLS-01 other GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const sent = [];
+        const judged = (action, fields, from, requestId = null) =>
+            G.judge(B.BRIDGE_ACTIONS, { action, ...(requestId ? { requestId } : {}), ...fields }, from, { send: (to, packet) => sent.push(packet) });
+        const who = id => (id === me ? "me" : id === other.id ? "other" : id ?? null);
+        const seen = new Set(game.messages.map(m => m.id));
+        const created = [];
+        const hook = Hooks.on("createChatMessage", m => { if (!seen.has(m.id)) created.push(m); });
+        const holder = document.createElement("div");
+        document.body.append(holder);
+        const copies = [];
+        const draw = message => {
+            const body = document.createElement("div");
+            body.innerHTML = contentOf(message);
+            holder.append(body);
+            wireCallActions(body, message);
+            copies.push(body);
+            return body;
+        };
+        const sign = body => {
+            const s = body.querySelector(".drpg-call-claim");
+            return s ? [who(s.dataset.drpgClaimBy), s.querySelector("p")?.textContent ?? null, Boolean(s.querySelector("button[data-drpg-claim-take]"))] : null;
+        };
+        const read = {};
+        let card = null;
+        game.users.set(other.id, other);
+        try {
+            const rid = foundry.utils.randomID(16);
+            await judged("dynamic.difficulty", { actorId: theirs.id, description: "E132 CALLS-01 a card held open", actorName: theirs.name, room: null }, player.id, rid);
+            must(await until(() => created.length > 0, 5000), "the ask put no card up - this would measure nothing");
+            card = game.messages.get(created[0].id);
+            await judged("card.claim", { messageId: card.id, step: "take" }, other.id);
+            must(S.ruledCardStore.get(card.id)?.by === other.id, "the stand-in's claim was not kept - this would measure nothing");
+            const first = draw(card), second = draw(card);
+            await until(() => Boolean(sign(second)), 3000);
+            const row0 = S.ruledCardStore.get(card.id);
+            const { localeFormat } = await import("./utils.mjs");
+            read.signBefore = sign(second);
+            read.signWords = read.signBefore?.[1] === game.i18n.format("DRPG.Bridge.claimedBy", { gm: other.name, time: localeFormat("time", row0.at, { hour: "2-digit", minute: "2-digit" }) });
+            const button = first.querySelector('[data-drpg-call="setDifficulty"]');
+            must(button, "the card's copy carries no Set difficulty - this would measure nothing");
+            globalThis.__dialogAnswers.push(config => {
+                const words = String(config?.content?.outerHTML ?? config?.content ?? "");
+                read.question = [words.includes(other.name), (config?.buttons ?? []).map(b => [b.action, Boolean(b.default)])];
+                return "take";
+            });
+            globalThis.__dialogAnswers.push(async () => {
+                read.during = { held: who(C.claimsInProgress.get(card.id)), row: who(S.ruledCardStore.get(card.id)?.by), from: who(S.ruledCardStore.get(card.id)?.from) };
+                read.otherRuling = await C.dynamicOnPrimary(rid, player.id, { tier: 0, trait: "agility" }, other.id, card.id);
+                return { tier: 2, trait: "agility" };
+            });
+            button.click();
+            await until(() => cardFlag(game.messages.get(card.id), "ruling")?.tier !== undefined && S.ruledCardStore.get(card.id)?.pending === false, 8000);
+            await settle(500);
+            const ruled = game.messages.get(card.id);
+            read.kept = [cardFlag(ruled, "ruling")?.tier ?? null, who(cardFlag(ruled, "sentOn")?.by)];
+            const row1 = S.ruledCardStore.get(card.id);
+            read.row = [who(row1?.by), Boolean(row1?.pending)];
+            read.signAfter = copies.map(sign);
+            sent.length = 0;
+            await judged("card.claim", { messageId: card.id, step: "done" }, other.id);
+            const row2 = S.ruledCardStore.get(card.id);
+            read.otherDone = [who(row2?.by), Boolean(row2?.pending), row2?.at === row1?.at];
+            read.left = globalThis.__dialogAnswers.length;
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            if (Array.isArray(globalThis.__dialogAnswers)) globalThis.__dialogAnswers.length = 0;
+            holder.remove();
+            for (const message of created) await message.delete().catch(() => {});
+            await settle(300);
+            for (const message of created) if (S.ruledCardStore.has(message.id)) await S.ruledCardStore.drop(message.id);
+            C.claimsInProgress.delete(card?.id ?? "");
+            game.users.delete(other.id);
+        }
+        equal(stableJson(read), stableJson({
+            signBefore: ["other", read.signBefore?.[1] ?? null, true], signWords: true,
+            question: [true, [["take", false], ["cancel", true]]],
+            during: { held: "me", row: "me", from: "other" }, otherRuling: false,
+            kept: [2, "me"], row: ["me", false], signAfter: [null, null], otherDone: ["me", false, true], left: 0
+        }), "{signBefore: the second copy's sign [the GM it names, its words, Take over]; signWords: its words name the other GM and the claim's time; question: [it names the other GM, its buttons [action, default]]; during: inside this GM's window [the claim held here, the row's GM, taken from]; otherRuling: the other GM's ruling meanwhile kept; kept: [the difficulty on the card, who sent it on]; row: [its GM, pending]; signAfter: both copies; otherDone: the other GM's end after [row's GM, pending, unchanged]; left: answers no window took}");
+    }],
+    ["E132 CALLS-14 - the player was no longer waiting is the GMs' note: a Refuse pressed on a player's Dynamic ask's card for an ask the primary no longer holds ends the card \"Nobody answered in time. You can ask again.\" in the asker's copy and in the GMs', with \"The player was no longer waiting.\" in the GMs' copy alone, as the primary's own end of such a card writes it (messenger-app.mjs `askNotHeld`, `pressCard`; call-gm.mjs `settleCall`; 2.0 line T2, CALLS-14, 27.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-14 (its scene A11): the GM handbook (6.3) says such a card ends "Nobody answered in time. You can
+         * ask again." for everyone and "The player was no longer waiting." for the GMs; `askNotHeld` wrote the GMs' line
+         * as the card's own, so the player read about themselves in the third person in their thread. Read on this
+         * primary: a player's Dynamic ask handed to the bridge's runner with the user Foundry names puts its card up in
+         * that player's thread; Refuse is pressed on it through `pressCard` (the road the valve and a click take) with an
+         * ask id nobody holds, as after the player reloaded and asked again. Read: the press's answer, and the card's
+         * closing lines in the GMs' copy and in the asker's (`wordsFor`), each [the line for everyone, the GMs' own]. The
+         * real ask is let go with its asker's expiry, which finds the card ended, and the card is deleted after. Red at
+         * 9fbf34c: the GMs' sentence was the line for everyone, in the asker's copy too, and there was no note.
+         */
+        needs(env.primaryGm());
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "the ask is a player's, and Foundry names only a connected one");
+        const { player, theirs } = playerAndCharacters();
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const { pressCard } = await import("./messenger-app.mjs");
+        const { contentOf, cardFlag, wordsFor } = await import("./secret.mjs");
+        const judged = (action, fields, from, requestId = null) =>
+            G.judge(B.BRIDGE_ACTIONS, { action, ...(requestId ? { requestId } : {}), ...fields }, from, { send: () => {} });
+        const lines = html => {
+            const wrap = document.createElement("template");
+            wrap.innerHTML = html;
+            const all = [...wrap.content.querySelectorAll(".drpg-call-settled")];
+            return [all.filter(el => !el.closest(".drpg-gm-only")).map(el => el.textContent).join(" | ") || null,
+                all.filter(el => el.closest(".drpg-gm-only")).map(el => el.textContent).join(" | ") || null];
+        };
+        const seen = new Set(game.messages.map(m => m.id));
+        const created = [];
+        const hook = Hooks.on("createChatMessage", m => { if (!seen.has(m.id)) created.push(m); });
+        const warns = [], realWarn = ui.notifications.warn;
+        const rid = foundry.utils.randomID(16);
+        const read = {};
+        try {
+            await judged("dynamic.difficulty", { actorId: theirs.id, description: "E132 CALLS-14 an ask nobody waits on", actorName: theirs.name, room: null }, player.id, rid);
+            must(await until(() => created.length > 0, 5000), "the ask put no card up - this would measure nothing");
+            const card = game.messages.get(created[0].id);
+            ui.notifications.warn = text => { warns.push(String(text)); };
+            const out = await pressCard(card, "refuseDynamic", { rid: foundry.utils.randomID(16), asker: player.id });
+            ui.notifications.warn = realWarn;
+            read.out = [out?.settled?.key ?? out?.settled ?? null, out?.gmNote?.key ?? null];
+            read.ended = await until(() => Boolean(cardFlag(game.messages.get(card.id), "settled")), 3000);
+            const words = contentOf(game.messages.get(card.id));
+            read.gm = lines(words);
+            read.asker = lines(wordsFor(player.id, words));
+            read.told = warns.filter(w => w === game.i18n.localize("DRPG.Bridge.askNotHeld")).length;
+            await judged("ruling.expired", { rid }, player.id);
+            await settle(300);
+        } finally {
+            ui.notifications.warn = realWarn;
+            Hooks.off("createChatMessage", hook);
+            for (const node of [...document.querySelectorAll(".drpg-popup")]) node.dispatchEvent(new CustomEvent("drpg-dismiss"));
+            for (const message of created) await message.delete().catch(() => {});
+            await settle(300);
+            const S = await import("./gm-stores.mjs");
+            for (const message of created) if (S.ruledCardStore.has(message.id)) await S.ruledCardStore.drop(message.id);
+        }
+        const EXPIRED = game.i18n.localize("DRPG.Bridge.settledExpired"), GONE = game.i18n.localize("DRPG.Bridge.settledGone");
+        equal(stableJson(read), stableJson({
+            out: ["DRPG.Bridge.settledExpired", "DRPG.Bridge.settledGone"], ended: true, gm: [EXPIRED, GONE], asker: [EXPIRED, null], told: 1
+        }), "{out: [the card's line, the GMs' note] the press answered; ended: the card settled; gm, asker: the card's closing lines in the GMs' copy and the asker's [for everyone, the GMs' own]; told: this GM's notice that the player is no longer waiting}");
+    }],
+    ["E132 CALLS-05 - a statistic's pick says unconfirmed until the player's receipt: a GM's pick on a player's statistic card goes to the asker and ends the card \"Answered by {name}, but nothing confirms that the answer arrived.\" in the GMs' copy and the asker's; the asker's receipt has the primary write it \"Answered by {name}.\", also when the receipt reaches the primary before the pick's line does; a receipt from another user changes nothing, and with none the line stays (messenger-app.mjs `rulePickTrait`; call-gm.mjs `receivedOnPrimary`; pick-receipt.mjs `pickReceived`, `pickWordsStored`; 2.0 line T2, CALLS-05, 28.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-05: a pick went from the GM who pressed it straight to its asker (bridge-asks.mjs
+         * `answerTraitRuling`) and its card said "Answered by {name}." at once, also when the player's browser was no
+         * longer waiting (a reload), so the GM read that the player had answered when nothing had arrived. Read on this
+         * primary, each packet handed to the bridge's runner with the user Foundry names: three asks of a connected
+         * player's statistic for a Search (kind `action`, the one action that lists several), each card pressed through
+         * `pressCard` with its first statistic's button data, the answers held here (read, not sent). Card A: the line
+         * after the pick, then after the asker's `ruling.received`. Card B: the receipt handed to the runner as the answer
+         * leaves, before the pick's line is written (the order two browsers can bring them in). Card C: a receipt from
+         * another user, then none. Each line read in the GMs' copy and the asker's (`wordsFor`): [its key, its name].
+         * The asks are let go with their asker's expiry and the cards deleted after. Red at 42f0cee: every line was
+         * "Answered by" from the pick on, receipt or not.
+         */
+        needs(env.primaryGm());
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "the ask is a player's, and Foundry names only a connected one");
+        const { player, theirs } = playerAndCharacters();
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const { pressCard } = await import("./messenger-app.mjs");
+        const { contentOf, cardFlag, wordsFor } = await import("./secret.mjs");
+        const judged = (action, fields, from, requestId = null) =>
+            G.judge(B.BRIDGE_ACTIONS, { action, ...(requestId ? { requestId } : {}), ...fields }, from, { send: () => {} });
+        const lineOf = html => {
+            const wrap = document.createElement("template");
+            wrap.innerHTML = html ?? "";
+            return [...wrap.content.querySelectorAll(".drpg-call-settled")].filter(el => !el.closest(".drpg-gm-only"))
+                .map(el => [el.dataset.drpgLine ?? el.textContent, el.dataset.drpgName ?? null]);
+        };
+        const copies = id => {
+            const words = contentOf(game.messages.get(id));
+            return [lineOf(words), lineOf(wordsFor(player.id, words))];
+        };
+        const other = game.users.find(u => u.id !== player.id && u.id !== game.user.id) ?? game.user;
+        const seen = new Set(game.messages.map(m => m.id));
+        const created = [];
+        const hook = Hooks.on("createChatMessage", m => { if (!seen.has(m.id)) created.push(m); });
+        const socket = game.socket, own = Object.getOwnPropertyDescriptor(socket, "emit"), send = socket.emit;
+        const rids = { A: foundry.utils.randomID(16), B: foundry.utils.randomID(16), C: foundry.utils.randomID(16) };
+        const done = [];
+        let early = null;
+        socket.emit = function (event, packet, options, ...rest) {
+            if (packet?.action === "bridge.done" && Object.values(rids).includes(packet.requestId)) {
+                done.push([Object.keys(rids).find(k => rids[k] === packet.requestId), options?.recipients ?? [], typeof packet.value]);
+                if (packet.requestId === rids.B) early = judged("ruling.received", { rid: rids.B }, player.id);
+                return undefined;
+            }
+            return send.call(this, event, packet, options, ...rest);
+        };
+        const read = {};
+        try {
+            const ask = async key => {
+                const before = created.length;
+                await judged("trait.ruling", { actorId: theirs.id, kind: "action", key: "search", variant: null }, player.id, rids[key]);
+                must(await until(() => created.length > before, 5000), `ask ${key} put no card up - this would measure nothing`);
+                const card = game.messages.get(created[before].id);
+                const wrap = document.createElement("template");
+                wrap.innerHTML = contentOf(card);
+                const button = wrap.content.querySelector('[data-drpg-call="pickTrait"]');
+                must(button, `card ${key} carries no statistic's button - this would measure nothing`);
+                const out = await pressCard(card, "pickTrait", { ...button.dataset });
+                must(out?.settled, `the pick on card ${key} was not ruled - this would measure nothing`);
+                await until(() => Boolean(cardFlag(game.messages.get(card.id), "settled")), 3000);
+                return card.id;
+            };
+            const a = await ask("A");
+            read.A = [copies(a)];
+            await judged("ruling.received", { rid: rids.A }, player.id);
+            await settle(500);
+            read.A.push(copies(a));
+            const b = await ask("B");
+            await early;
+            await settle(800);
+            read.B = copies(b);
+            const c = await ask("C");
+            await judged("ruling.received", { rid: rids.C }, other.id);
+            await settle(800);
+            read.C = copies(c);
+            read.done = done;
+        } finally {
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+            Hooks.off("createChatMessage", hook);
+            for (const rid of Object.values(rids)) await judged("ruling.expired", { rid }, player.id).catch(() => {});
+            await settle(300);
+            for (const node of [...document.querySelectorAll(".drpg-popup")]) node.dispatchEvent(new CustomEvent("drpg-dismiss"));
+            for (const message of created) await message.delete().catch(() => {});
+            await settle(300);
+            const S = await import("./gm-stores.mjs");
+            for (const message of created) if (S.ruledCardStore.has(message.id)) await S.ruledCardStore.drop(message.id);
+        }
+        const me = game.user.name;
+        const UNC = [["DRPG.Bridge.settledUnconfirmed", me]], ANS = [["DRPG.Bridge.settledAnswered", me]];
+        equal(stableJson(read), stableJson({
+            A: [[UNC, UNC], [ANS, ANS]], B: [ANS, ANS], C: [UNC, UNC],
+            done: [["A", [player.id], "string"], ["B", [player.id], "string"], ["C", [player.id], "string"]]
+        }), "{A: [after the pick, after the asker's receipt] each [the GMs' copy's line, the asker's]; B: the receipt before the pick's line, after both; C: after another user's receipt; done: the answers [card, to, value's type]}");
+    }],
+    ["E132 CALLS-03 - a Dynamic description that ran out is offered again: a player's Dynamic Action whose ask no GM answers before its time ends unanswered, and the next Dynamic window of that character starts with the description and the statistic the player wrote; one of another character starts empty (action-dynamic.mjs `performDynamic`; trait-ruling.mjs `keepWords`, `keptWords`; call-gm.mjs `askForRequest` `value`; 2.0 line T2, CALLS-03, 28.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-03: an ask that ran out ("Nobody answered in time. You can ask again.") cost the player their
+         * words - the next window started empty. Driven on this GM as a player's browser: `game.user.isGM` reads false for
+         * the whole road (tests-tier2 `judgedOnRoad`'s `whole`), a stand-in Gamemaster (tests-kit `standInUser`) is the GM
+         * connected that the bridge asks, every packet to it is held here (read, not sent), and the ask's clock
+         * (`TIMING.rulingMs`) is set to 300 ms for the road. The windows are DialogV2.wait answered here: the first types
+         * the words and proposes the second listed statistic and sends; the next two are read at their open and closed.
+         * The stand-in is taken out and the clock put back in the `finally`; nothing is written. Red at 0f9bbe1: the
+         * second window started empty, on the first statistic.
+         */
+        // A character whose words are kept and one whose are not.
+        const [actor, other] = cast(2);
+        const { performDynamic, dynamicDef } = await import("./action-dynamic.mjs");
+        const { TIMING } = await import("./config.mjs");
+        const traits = dynamicDef().traits;
+        must(traits.length > 1, "the Dynamic Action lists one statistic here - this would measure nothing");
+        const WORDS = "E132 CALLS-03 I pick the lock of the storeroom";
+        const D = foundry.applications.api.DialogV2;
+        const own = Object.getOwnPropertyDescriptor(D, "wait");
+        const socket = game.socket, ownEmit = Object.getOwnPropertyDescriptor(socket, "emit"), send = socket.emit;
+        const gm = standInUser({ name: "E132 CALLS-03 GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const held = [];
+        let answers = [];
+        const opened = [];
+        const clock = TIMING.rulingMs;
+        const read = {};
+        game.users.set(gm.id, gm);
+        try {
+            socket.emit = function (event, packet, options, ...rest) {
+                if ((options?.recipients ?? []).includes(gm.id)) { held.push(packet?.action ?? null); return undefined; }
+                return send.call(this, event, packet, options, ...rest);
+            };
+            D.wait = async cfg => {
+                const root = document.createElement("div");
+                if (cfg?.content instanceof HTMLElement) root.append(cfg.content);
+                else root.innerHTML = String(cfg?.content ?? "");
+                const field = root.querySelector("[name=request]");
+                const stat = root.querySelector("[name=proposed]");
+                if (field) opened.push([field.value, stat?.value ?? null]);
+                const next = answers.shift() ?? { close: true };
+                if (next.close || !field) return null;
+                field.value = next.text;
+                if (stat) stat.value = next.proposed;
+                const button = (cfg?.buttons ?? []).find(b => b.action === "send");
+                return button?.callback ? button.callback(null, null, { element: root }) : null;
+            };
+            TIMING.rulingMs = 300;
+            const asPlayer = async run => {
+                Object.defineProperty(game.user, "isGM", { value: false, configurable: true });
+                try { return await run(); } finally { delete game.user.isGM; }
+            };
+            answers = [{ text: WORDS, proposed: traits[1] }];
+            read.first = await asPlayer(() => performDynamic(actor, { free: true }));
+            read.held = [...new Set(held)];
+            answers = [{ close: true }];
+            await asPlayer(() => performDynamic(actor, { free: true }));
+            answers = [{ close: true }];
+            await asPlayer(() => performDynamic(other, { free: true }));
+            read.opened = opened;
+        } finally {
+            TIMING.rulingMs = clock;
+            delete game.user.isGM;
+            if (own) Object.defineProperty(D, "wait", own); else delete D.wait;
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            game.users.delete(gm.id);
+            const T = await import("./trait-ruling.mjs");
+            for (const a of [actor, other]) T.keepWords?.(a.id, { kind: "action", key: "dynamic" }, {}, true);
+            await settle(300);
+            for (const node of [...document.querySelectorAll(".drpg-popup")]) node.dispatchEvent(new CustomEvent("drpg-dismiss", { detail: { instant: true } }));
+        }
+        must(read.held?.includes("dynamic.difficulty"), "the ask did not go to the stand-in GM - this would measure nothing");
+        equal(stableJson({ first: read.first, opened: read.opened }), stableJson({
+            first: null, opened: [["", traits[0]], [WORDS, traits[1]], ["", traits[0]]]
+        }), "{first: what the unanswered action answered; opened: each Dynamic window at its open [the description, the statistic proposed] - the first, the same character's next, another character's}");
+    }],
+    ["E132 EXP-PL-12 - a player sees a GM ruling, the time left, and withdraws for free: on a player's browser the waiting card of a Call, of a Dynamic Action and of a statistic shows the time its request stays open and Withdraw, and reads \"A GM is reading your request.\" while a GM rules; Withdraw ends each road with nothing spent - Hope, the actions and Sanity as they were - says `DRPG.Bridge.withdrawn` once and sends `ask.withdraw` naming the request; on the primary a GM's take of the ask's card tells its asker `ruling` and the drop `waiting`, naming no GM, a withdrawal from another user ends nothing, the asker's own ends the card \"Request withdrawn.\" for everyone, and a GM's difficulty after it is not sent on (popup.mjs `showWaiting`; ask-withdraw.mjs `withdrawAsk`, `paintAskState`, `withdrawnOnPrimary`; call-gm.mjs `tellAskState`; bridge-guards.mjs `cancelRequest`; 2.0 line T2, EXP-PL-12, CALLS-09, DAY-07, 28.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-09, F1-daily DAY-07, F1-blind-player EXP-PL-12 (E-PL-105, 118): the player waiting on a GM saw
+         * "Waiting on the GM..." with no time, never learnt that a GM had taken the card, and could not withdraw - up to 180
+         * s, a Call 300 s. Two halves, read on this primary.
+         *
+         * The player's. Driven on this GM as a player's browser, as E132 CALLS-03 drives it: `game.user.isGM` reads false
+         * for each road, a stand-in Gamemaster (tests-kit `standInUser`) is the GM connected that the bridge asks, and every
+         * packet to it is held here (read, not sent). Three roads: an Experience Call (calls.mjs `spendHopeCall`), a
+         * Dynamic Action that costs its action (action-dynamic.mjs `performDynamic`, its window a DialogV2.wait answered
+         * here), and the statistic of a Search proposed off Eye (trait-ruling.mjs `traitFor`). On each the waiting card is
+         * read once it is up, the state a primary's packet brings is painted on it (`paintAskState`, what the waiter hands
+         * an `ask.state` from the primary: R9030 holds that hand-off), and Withdraw is pressed. Hope is set to 3 for the
+         * Call where it was lower, and one action given where none was left, and both put back.
+         *
+         * The primary's. A connected player's Dynamic ask handed to the bridge's runner with the user Foundry names puts
+         * its card up; the packets this browser sends are read as they leave; this GM's take of the card and its drop; a
+         * withdrawal of that ask from this GM's own user, who did not ask it; the asker's own; then a GM's difficulty for
+         * it. The card is deleted after, its row with it. Red at 577c96f: no time, no Withdraw, no state.
+         */
+        needs(env.primaryGm());
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "the ask of the primary's half is a player's, and Foundry names only a connected one");
+        const [actor] = cast(1);
+        const { ACTIONS } = await import("./config.mjs");
+        const { spendHopeCall } = await import("./calls.mjs");
+        const { performDynamic } = await import("./action-dynamic.mjs");
+        const T = await import("./trait-ruling.mjs");
+        const W = await import("./ask-withdraw.mjs").catch(() => null);
+        const { actionsLeft, canPayFor, setActions } = await import("./actions.mjs");
+        const searchTraits = ACTIONS.search.traits ?? [];
+        must(searchTraits.length > 1 && searchTraits.includes("eye"), "Search lists one statistic here - this would measure nothing");
+        const off = searchTraits.find(t => t !== "eye");
+        const D = foundry.applications.api.DialogV2;
+        const own = Object.getOwnPropertyDescriptor(D, "wait");
+        const socket = game.socket, ownEmit = Object.getOwnPropertyDescriptor(socket, "emit"), send = socket.emit;
+        const notes = ui.notifications, ownInfo = Object.getOwnPropertyDescriptor(notes, "info"), info = notes.info;
+        const gm = standInUser({ name: "E132 EXP-PL-12 GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const held = [], told = [];
+        const hopeWas = actor.system.resources.hope.value, actionsWas = actionsLeft(actor);
+        const read = { roads: {} };
+        const waitingCard = () => [...document.querySelectorAll(".drpg-popup")].find(c => c.querySelector("button[data-drpg-withdraw]") && !c.classList.contains("leaving")) ?? null;
+        const resources = () => [actor.system.resources.hope.value, actionsLeft(actor), actor.system.resources.stress.value];
+        game.users.set(gm.id, gm);
+        try {
+            if (hopeWas < 3) await actor.update({ "system.resources.hope.value": 3 });
+            if (!canPayFor(actor, 1)) await setActions(actor, 1);
+            socket.emit = function (event, packet, options, ...rest) {
+                if ((options?.recipients ?? []).includes(gm.id)) { held.push(packet); return undefined; }
+                return send.call(this, event, packet, options, ...rest);
+            };
+            notes.info = function (text, ...rest) { told.push(String(text)); return info.call(this, text, ...rest); };
+            D.wait = async cfg => {
+                const root = document.createElement("div");
+                if (cfg?.content instanceof HTMLElement) root.append(cfg.content);
+                else root.innerHTML = String(cfg?.content ?? "");
+                const field = root.querySelector("[name=request]");
+                if (!field) return null;
+                field.value = "E132 EXP-PL-12 I climb out of the window";
+                const button = (cfg?.buttons ?? []).find(b => b.action === "send");
+                return button?.callback ? button.callback(null, null, { element: root }) : null;
+            };
+            const road = async (name, run) => {
+                const before = resources();
+                const heldBefore = held.length, toldBefore = told.length;
+                Object.defineProperty(game.user, "isGM", { value: false, configurable: true });
+                let answer;
+                try {
+                    const going = run();
+                    const up = await until(() => Boolean(waitingCard()), 5000);
+                    const card = waitingCard();
+                    const rid = card?.querySelector("button[data-drpg-withdraw]")?.dataset.drpgWithdraw ?? null;
+                    const line = () => card?.querySelector("[data-drpg-ask]")?.textContent.trim() ?? null;
+                    const timer = card?.querySelector("[role=timer][data-drpg-expires]")?.textContent.trim() ?? "";
+                    const waitingWords = line();
+                    W?.paintAskState?.(rid, "ruling");
+                    const ruling = line();
+                    W?.paintAskState?.(rid, "waiting");
+                    const back = line() === waitingWords;
+                    card?.querySelector("button[data-drpg-withdraw]")?.click();
+                    answer = await Promise.race([going, new Promise(r => setTimeout(() => r("still waiting"), 8000))]);
+                    const asked = held.slice(heldBefore);
+                    read.roads[name] = {
+                        up, time: /\d+:\d\d/.test(timer), ruling, back,
+                        sentUnder: asked.filter(p => p?.action !== "ask.withdraw").some(p => p?.requestId === rid && rid !== null),
+                        withdrawn: asked.filter(p => p?.action === "ask.withdraw").map(p => p.rid === rid),
+                        told: told.slice(toldBefore).filter(t => t === game.i18n.localize("DRPG.Bridge.withdrawn")).length,
+                        answer: answer ?? null, same: stableJson(resources()) === stableJson(before), gone: !waitingCard()
+                    };
+                } finally {
+                    delete game.user.isGM;
+                }
+                await settle(300);
+            };
+            await road("call", () => spendHopeCall(actor, "experience", { note: "E132 EXP-PL-12 a Call withdrawn" }));
+            await road("dynamic", () => performDynamic(actor, { free: false }));
+            await road("statistic", () => T.traitFor(actor, { kind: "action", key: "search" }, { proposed: off, note: "E132 EXP-PL-12 how", isGm: false }));
+        } finally {
+            delete game.user.isGM;
+            if (own) Object.defineProperty(D, "wait", own); else delete D.wait;
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            if (ownInfo) Object.defineProperty(notes, "info", ownInfo); else delete notes.info;
+            game.users.delete(gm.id);
+            T.keepWords?.(actor.id, { kind: "action", key: "dynamic" }, {}, true);
+            T.keepWords?.(actor.id, { kind: "action", key: "search" }, {}, true);
+            if (actor.system.resources.hope.value !== hopeWas) await actor.update({ "system.resources.hope.value": hopeWas });
+            if (actionsLeft(actor) !== actionsWas) await setActions(actor, actionsWas);
+            await settle(300);
+            for (const node of [...document.querySelectorAll(".drpg-popup")]) node.dispatchEvent(new CustomEvent("drpg-dismiss", { detail: { instant: true } }));
+        }
+        const RULING = game.i18n.localize("DRPG.Bridge.askRuling");
+        const road = { up: true, time: true, ruling: RULING, back: true, sentUnder: true, withdrawn: [true], told: 1, answer: null, same: true, gone: true };
+        equal(stableJson(read.roads), stableJson({ call: road, dynamic: road, statistic: road }),
+            "{each road: up: its waiting card came; time: it shows m:ss; ruling: its line while a GM rules; back: its words again after; sentUnder: the ask went under the card's id; withdrawn: the ask.withdraw packets [naming that id]; told: DRPG.Bridge.withdrawn said; answer: what the road answered; same: Hope, actions and Sanity as before; gone: the card closed}");
+
+        const { player, theirs } = playerAndCharacters();
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { cardFlag, contentOf } = await import("./secret.mjs");
+        const me = game.user.id;
+        const judged = (action, fields, from, requestId = null) =>
+            G.judge(B.BRIDGE_ACTIONS, { action, ...(requestId ? { requestId } : {}), ...fields }, from, { send: () => {} });
+        const seen = new Set(game.messages.map(m => m.id));
+        const created = [], states = [];
+        const hook = Hooks.on("createChatMessage", m => { if (!seen.has(m.id)) created.push(m); });
+        const primary = {};
+        try {
+            socket.emit = function (event, packet, options, ...rest) {
+                if (packet?.action === "ask.state") states.push([packet.rid, packet.state, packet.userId === player.id, stableJson(options?.recipients ?? []) === stableJson([player.id]), Object.keys(packet).sort().join()]);
+                return send.call(this, event, packet, options, ...rest);
+            };
+            const rid = foundry.utils.randomID(16);
+            await judged("dynamic.difficulty", { actorId: theirs.id, description: "E132 EXP-PL-12 a card withdrawn", actorName: theirs.name, room: null }, player.id, rid);
+            must(await until(() => created.length > 0, 5000), "the ask put no card up - this would measure nothing");
+            const card = created[0];
+            await C.claimOnPrimary(card.id, "take", me);
+            await C.claimOnPrimary(card.id, "drop", me);
+            primary.states = states.map(([id, state, ...rest]) => [id === rid, state, ...rest]);
+            const settled = () => Boolean(cardFlag(game.messages.get(card.id), "settled"));
+            await judged("ask.withdraw", { rid }, me);
+            await settle(500);
+            primary.forged = settled();
+            await judged("ask.withdraw", { rid }, player.id);
+            primary.own = await until(settled, 3000);
+            primary.line = [...contentOf(game.messages.get(card.id)).matchAll(/data-drpg-line="([^"]+)"/g)].map(m => m[1]);
+            primary.after = await B.answerDynamic(rid, player.id, { tier: 1, trait: "eye" }, card.id);
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            for (const message of created) await message.delete().catch(() => {});
+            await settle(300);
+            for (const message of created) if (S.ruledCardStore.has(message.id)) await S.ruledCardStore.drop(message.id);
+        }
+        equal(stableJson(primary), stableJson({
+            states: [[true, "ruling", true, true, "action,rid,state,userId"], [true, "waiting", true, true, "action,rid,state,userId"]],
+            forged: false, own: true, line: ["DRPG.Bridge.settledWithdrawn"], after: false
+        }), "{states: the ask.state packets this primary sent [for that ask, the state, to its asker, to the asker alone, its fields] at the take and the drop; forged: the card ended after another user's withdrawal; own: it ended after the asker's; line: its lines by key; after: a GM's difficulty sent on after it}");
+    }],
+    ["E132 CALLS-04 - a player's reload ends their old asks' cards: a player's Dynamic ask's card, signed for the GMs alone when its asker leaves (`DRPG.Bridge.askerLeft`, in the GMs' copy, not the asker's), stands live through a resend under the same id - a waiter that outlived a short break of the network - and through a `bridge.playerReady` from a GM; the asker's own `bridge.playerReady` ends it \"The page was reloaded ...\" for everyone with \"The player was no longer waiting.\" for the GMs, takes its buttons off and lets go of the ask, so a difficulty after it goes nowhere (ask-withdraw.mjs `askerLeftOnPrimary`, `askerReloadedOnPrimary`; gm-bridge.mjs `onPlayerReady`; 2.0 line T2, CALLS-04, 28.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-04, F3 S3 B (B1, B4 red on Forge): a player who reloaded mid-ask left the GMs' card live to its time,
+         * 3 or 5 minutes, while their new browser had no such request. Read on this primary: the ask handed to the bridge's
+         * runner with the user Foundry names puts its card up in that player's thread. The leave is the hook's call itself
+         * (`askerLeftOnPrimary(player)`), not a `userConnected` of a player who is still here; the reload's packet is the
+         * listener's call with the sender Foundry would name. Read after each step: the card settled, its lines by key, the
+         * sign in the GMs' copy and the asker's (`wordsFor`), its buttons, whether the ask is held, and what a difficulty
+         * sent on after the end answers. The card is deleted after. Red at 0d3d4f2: no sign, and the card stood live.
+         */
+        needs(env.primaryGm());
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "the ask is a player's, and Foundry names only a connected one");
+        const { player, theirs } = playerAndCharacters();
+        const G = await import("./bridge-guards.mjs");
+        const B = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const W = await import("./ask-withdraw.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { cardFlag, contentOf, wordsFor } = await import("./secret.mjs");
+        const me = game.user.id;
+        const judged = (action, fields, from, requestId = null) =>
+            G.judge(B.BRIDGE_ACTIONS, { action, ...(requestId ? { requestId } : {}), ...fields }, from, { send: () => {} });
+        const seen = new Set(game.messages.map(m => m.id));
+        const created = [];
+        const hook = Hooks.on("createChatMessage", m => { if (!seen.has(m.id)) created.push(m); });
+        const rid = foundry.utils.randomID(16);
+        const ask = { actorId: theirs.id, description: "E132 CALLS-04 a card left by a reload", actorName: theirs.name, room: null };
+        const read = {};
+        try {
+            await judged("dynamic.difficulty", ask, player.id, rid);
+            must(await until(() => created.length > 0, 5000), "the ask put no card up - this would measure nothing");
+            const card = created[0];
+            const state = () => {
+                const words = contentOf(game.messages.get(card.id));
+                const parse = html => { const wrap = document.createElement("template"); wrap.innerHTML = html; return wrap.content; };
+                const gm = parse(words), asker = parse(wordsFor(player.id, words));
+                return { settled: Boolean(cardFlag(game.messages.get(card.id), "settled")), lines: [...words.matchAll(/data-drpg-line="([^"]+)"/g)].map(m => m[1]),
+                    sign: [gm.querySelector(".drpg-gm-only[data-drpg-asker-left]")?.textContent?.includes(player.name) ?? false, Boolean(asker.querySelector("[data-drpg-asker-left]"))],
+                    buttons: gm.querySelectorAll("[data-drpg-call]").length > 0, held: Boolean(C.heldAskOf(rid, player.id)) };
+            };
+            // Earlier tests can leave asks of this player held in this page's memory, their cards deleted: this card is read.
+            read.left = typeof W.askerLeftOnPrimary === "function" ? W.askerLeftOnPrimary(player).includes(card.id) : null;
+            await until(() => state().sign[0], 3000);
+            read.signed = state();
+            await judged("dynamic.difficulty", ask, player.id, rid);
+            await settle(500);
+            read.resent = [created.length, state()];
+            if (typeof B.onPlayerReady === "function") await B.onPlayerReady({ action: "bridge.playerReady" }, me);
+            await settle(300);
+            read.fromGm = state().settled;
+            if (typeof B.onPlayerReady === "function") await B.onPlayerReady({ action: "bridge.playerReady", userId: me }, player.id);
+            await until(() => state().settled, 3000);
+            read.reloaded = state();
+            read.after = await B.answerDynamic(rid, player.id, { tier: 1, trait: "eye" }, card.id);
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            await judged("ruling.expired", { rid }, player.id).catch(() => {});
+            for (const message of created) await message.delete().catch(() => {});
+            await settle(300);
+            for (const message of created) if (S.ruledCardStore.has(message.id)) await S.ruledCardStore.drop(message.id);
+        }
+        equal(stableJson(read), stableJson({
+            left: true,
+            signed: { settled: false, lines: [], sign: [true, false], buttons: true, held: true },
+            resent: [1, { settled: false, lines: [], sign: [true, false], buttons: true, held: true }],
+            fromGm: false,
+            reloaded: { settled: true, lines: ["DRPG.Bridge.settledReloaded", "DRPG.Bridge.settledGone"], sign: [true, false], buttons: false, held: false },
+            after: false
+        }), "{left: askerLeftOnPrimary signed this card; signed, resent[1], reloaded: the card [settled, its lines by key, the sign in the GMs' copy and the asker's, its buttons, the ask held]; resent[0]: cards posted after the resend under the same id; fromGm: settled after a GM's bridge.playerReady; after: a difficulty sent on after the end}");
+    }],
+    // T2b day-clock (split from T2)
+    ["E132 T2b DAY-01 - the morning line one GM wrote is the one the other GM's advance uses, then cleared on both (gm-stores.mjs `morningLineStore`, `setMorningLine`; clock.mjs `advanceTimeOfDay`; gm-campaign.mjs `morningLineRow`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F3 S2 I1 on Forge: sec wrote the line, prim moved Night to Morning, and the clock's line was empty on every
+         * browser. Here the line is written as another user's (`by` - the store keeps who wrote it, and its sync carries the
+         * record to every GM as it carries any record; 97-two-gms reads the same on two GMs' browsers), this GM's old client
+         * draft holds a different line, and this GM moves Night to Morning (`advanceTimeOfDay`, the road the panel's Next
+         * time of day and Skip Eclipse take): the clock carries the store's line, the store is empty after, the old draft is
+         * not read, and Edit campaign's field drew the line and named its writer before. Put back: the clock, the store's
+         * record, the draft, the budgets and the settings the move writes. Red at 0d3d4f2: no store - the clock carried the
+         * draft.
+         */
+        needs(env.primaryGm(), "the clock is moved on the primary GM");
+        const C = await import("./clock.mjs"), G = await import("./gm-campaign.mjs"), Q = await import("./sequence.mjs"), S = await import("./gm-stores.mjs");
+        const { RECORD } = await import("./gm-store.mjs");
+        const { murderState } = await import("./murder.mjs");
+        const { isEclipse, bodyDiscovery } = await import("./settings.mjs");
+        must(!murderState() && !bodyDiscovery() && !isEclipse(), "an incident, a body's hold or an Eclipse is open - this would measure something else");
+        must(typeof S.setMorningLine === "function", "gm-stores.mjs has no setMorningLine - the GMs' line does not exist");
+        const other = game.users.find(u => u.id !== game.user.id);
+        must(other, "this world has no second user to write the line as - this would measure nothing");
+        const was = foundry.utils.deepClone(getClock());
+        const recordWas = foundry.utils.deepClone(S.morningLineStore.record() ?? {});
+        const characters = game.actors.filter(a => a.type === "character");
+        const actionsWas = characters.map(a => [a, a.system?.resources?.actions?.value ?? null, a.system?.resources?.actions?.max ?? null]);
+        const settingsWas = Object.fromEntries(["sealedRooms", "restrictions", "motive", "searchTokens", "bodyFound", "readyRound", "sequences", "morningLineDraft"]
+            .map(key => [key, foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS[key]) ?? null)]));
+        const popupsWas = new Set(document.querySelectorAll(".drpg-popup"));
+        const dismiss = () => {
+            for (const card of document.querySelectorAll(".drpg-popup")) {
+                if (!popupsWas.has(card)) card.dispatchEvent(new CustomEvent("drpg-dismiss", { detail: { instant: true } }));
+            }
+        };
+        const LINE = "E132 DAY-01 the other GM's line", STALE = "E132 DAY-01 this browser's old draft";
+        const day = 8000 + Math.floor(Math.random() * 999);
+        const read = {};
+        try {
+            if (settingsWas.sequences === false) await game.settings.set(MODULE_ID, SETTINGS.sequences, true);
+            Q.endSequence("cut");
+            await setClock({ phase: "dailyLife", timeOfDay: "night", day, refilledFor: null });
+            await settle();
+            Q.endSequence("cut");
+            await game.settings.set(MODULE_ID, SETTINGS.morningLineDraft, STALE);
+            await S.setMorningLine(LINE, { by: other.id });
+            const row = document.createElement("div");
+            row.innerHTML = G.morningLineRow().field;
+            read.field = [row.querySelector('textarea[name="morningLine"]')?.value ?? null, row.textContent.includes(other.name)];
+            await C.advanceTimeOfDay({ resetSearchTokens: false, announce: false });
+            await settle();
+            Q.endSequence("cut");
+            const now = getClock();
+            read.clock = [now.timeOfDay, now.day, now.morningLine ?? null];
+            read.store = S.morningLine().text;
+            read.draft = game.settings.get(MODULE_ID, SETTINGS.morningLineDraft);
+        } finally {
+            Q.endSequence("cut");
+            dismiss();
+            await setClock(was);
+            await S.morningLineStore.patch(RECORD, { text: recordWas.text ?? "", by: recordWas.by ?? null, at: recordWas.at ?? null });
+            for (const [actor, value, max] of actionsWas) {
+                await actor.update({ "system.resources.actions.value": value, ...(max === null ? {} : { "system.resources.actions.max": max }) });
+            }
+            for (const [k, value] of Object.entries(settingsWas)) if (value !== null) await game.settings.set(MODULE_ID, SETTINGS[k], value);
+            await settle();
+            Q.endSequence("cut");
+            dismiss();
+        }
+        equal(stableJson(read), stableJson({ field: [LINE, true], clock: ["morning", day + 1, LINE], store: "", draft: STALE }),
+            "{field: Edit campaign's line and whether it names its writer; the clock after the move: [time of day, day, line]; the store's line after it; this browser's old draft, unread}");
+    }],
+    ["E132 T2b DAY-02 - the rewind asks first and is refused inside an incident before Stage 6 (hud.mjs `pressRewind`; clock.mjs `rewindTimeOfDay`, `rewindQuestion`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-02. Driven on this GM at Noon, with no Eclipse: the chevron's press (`pressRewind`, its question
+         * answered by a stand-in for the window - R9041 holds the window itself): Cancel moves nothing; then a fight opened
+         * between two students with players (`fightOpen`): the press asks nothing and the rewind, pressed and called as
+         * the API calls it, is refused with its words and moves nothing; then, the fight closed, the press answered yes
+         * steps the clock back to Morning. Put back: the clock, the settings a rewind writes (the seals, the motive, the
+         * search tokens), the incident, the victim. Red at 7016da4: no `pressRewind`.
+         */
+        needs(env.primaryGm(), "the clock is moved on the primary GM");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        const H = await import("./hud.mjs"), C = await import("./clock.mjs"), M = await import("./murder.mjs");
+        const { livingStudents, isDeadForGm, reviveCharacter } = await import("./chapter.mjs");
+        const { isEclipse, bodyDiscovery } = await import("./settings.mjs");
+        must(typeof H.pressRewind === "function", "hud.mjs has no pressRewind - the chevron asks nothing");
+        must(!M.murderState() && !bodyDiscovery() && !isEclipse(), "an incident, a body's hold or an Eclipse is open - this would measure something else");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const was = foundry.utils.deepClone(getClock());
+        const settingsWas = Object.fromEntries(["sealedRooms", "restrictions", "motive", "searchTokens"]
+            .map(key => [key, foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS[key]) ?? null)]));
+        const warned = [], warn = ui.notifications.warn;
+        const read = {};
+        try {
+            ui.notifications.warn = (text, ...rest) => { warned.push(String(text)); return warn.call(ui.notifications, text, ...rest); };
+            await setClock({ phase: "dailyLife", timeOfDay: "noon", eclipse: false });
+            await settle();
+            let asked = null;
+            await H.pressRewind({ ask: q => { asked = q; return Promise.resolve(false); } });
+            await settle();
+            read.cancel = [getClock().timeOfDay, asked?.title === game.i18n.localize("DRPG.Clock.rewindAskTitle"), (asked?.effects?.length ?? 0) >= 2];
+            await fightOpen(M, killer, victim);
+            let askedIn = null;
+            await H.pressRewind({ ask: q => { askedIn = q; return Promise.resolve(true); } });
+            const direct = await C.rewindTimeOfDay();
+            await settle();
+            const words = game.i18n.localize("DRPG.Clock.rewindDuringIncident");
+            read.incident = [getClock().timeOfDay, askedIn, direct, warned.filter(w => w === words).length];
+            await M.endMurder({ reason: "test", followUp: false });
+            await settle();
+            await H.pressRewind({ ask: () => Promise.resolve(true) });
+            await settle();
+            read.yes = getClock().timeOfDay;
+        } finally {
+            ui.notifications.warn = warn;
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            if (victim && isDeadForGm(victim)) await reviveCharacter(victim, { quiet: true });
+            await setClock(was);
+            for (const [k, value] of Object.entries(settingsWas)) if (value !== null) await game.settings.set(MODULE_ID, SETTINGS[k], value);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ cancel: ["noon", true, true], incident: ["noon", null, null, 2], yes: "morning" }),
+            "{cancel: [the time of day after Cancel, the question's title, at least two effects]; in a fight: [the time of day, the question asked, the API's answer, the refusal said for the press and the call]; yes: the time of day after the yes}");
+    }],
+    ["E132 T2b EXP-GM-13 - Alive asks with what the revive does, Cancel writes nothing (gm-students.mjs `openWhoIsAliveDialog`, `reviveQuestion`; undo-confirm.mjs `confirmUndo`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-13. On the drawn Students window as the GM panel's tile opens it: one student marked dead
+         * (chapter.mjs `markDeceased`), another living; Alive chosen on the dead row and Dead on the living one, Apply
+         * pressed: the question opens before anything is written, names the student and lists what the revive does;
+         * its Cancel leaves both rows as they were - the death standing, the living student alive. The same Apply again
+         * with the living row left as it is, answered yes: the student is alive. Put back: both alive. Red at 7016da4:
+         * no question - the first Apply wrote both rows at once.
+         */
+        needs(env.dialogs(), "the Students window and its question are drawn and pressed");
+        const C = await import("./chapter.mjs"), MC = await import("./monocub.mjs"), GP = await import("./gm-panel.mjs");
+        const [who, other] = C.livingStudents().filter(a => !MC.isMonocub(a));
+        must(who && other, "two living students who are no Monocub are needed - this would measure nothing");
+        const drawn = cls => [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.classes?.includes(cls));
+        const question = () => drawn("drpg-window-undo");
+        const press = (app, action) => app?.element?.querySelector(`button[data-action="${action}"]`)?.click();
+        const apply = async states => {
+            const answer = Promise.resolve().then(() => GP.openWhoIsAliveDialog()).catch(err => `threw: ${err.message}`);
+            await until(() => drawn("drpg-window-alive")?.element?.querySelector(`[name="state.${who.id}"]`), 6000);
+            const win = drawn("drpg-window-alive");
+            must(win?.element, "the Students window did not open with the student's row - this would measure nothing");
+            for (const [id, state] of Object.entries(states)) {
+                const select = win.element.querySelector(`[name="state.${id}"]`);
+                select.value = state;
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            press(win, "save");
+            return answer;
+        };
+        const read = {};
+        let pending = null;
+        try {
+            must(await C.markDeceased(who), `${who.name}'s death could not be written - this would measure nothing`);
+            await settle();
+            pending = apply({ [who.id]: "alive", [other.id]: "dead" });
+            await until(() => question(), 6000);
+            const asked = question();
+            const text = asked?.element?.textContent ?? "";
+            read.asked = [Boolean(asked), text.includes(who.name), text.includes(game.i18n.localize("DRPG.Panel.reviveFxMark")), text.includes(game.i18n.localize("DRPG.Panel.reviveFxBullets")),
+                C.isDeceased(who), C.isDeceased(other)];
+            press(asked, "no");
+            await pending; pending = null;
+            await settle();
+            read.cancel = [C.isDeceased(who), C.isDeadForGm(other)];
+            pending = apply({ [who.id]: "alive" });
+            await until(() => question(), 6000);
+            press(question(), "yes");
+            await pending; pending = null;
+            await settle();
+            read.yes = [C.isDeceased(who), C.isDeadForGm(other)];
+        } finally {
+            for (const cls of ["drpg-window-undo", "drpg-window-alive"]) for (const a of [...foundry.applications.instances.values()].filter(a => a.options?.classes?.includes(cls))) await a.close().catch(() => {});
+            if (pending) await Promise.race([pending, wait(3000)]);
+            for (const a of [who, other]) if (a && C.isDeadForGm(a)) await C.reviveCharacter(a, { quiet: true });
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ asked: [true, true, true, true, true, false], cancel: [true, false], yes: [false, false] }),
+            "{asked: [the question drawn, naming the student, the mark's line, the Truth Bullets' line, still dead while asked, the other still alive]; after Cancel: [dead, the other dead]; after the yes: [dead, the other dead]}");
+    }],
+    ["E132 T2b DAY-06 - a second GM's press during another kind of round is told whose round and how to join (boundary.mjs `nextTimeOfDay`, `askReadiness`, `openRoundOnPrimary`, `roundOpenLine`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F3 S4 C3 on Forge: gm2 pressed the Eclipse chevron while gm1's round of the next time of day was open, and read
+         * the general refusal. Driven on this primary: a round of the Eclipse's start stands open in the world's record,
+         * as another user's (`by` a connected player of the cast's: a round whose GM is gone is cleared by the next
+         * press instead, FG1), at this clock's boundary; then this GM presses Next time of day (`nextTimeOfDay`, the
+         * panel's button). The press is refused with one message naming that user and the round's kind, the clock does
+         * not move, and the record stays the other round. Put back: the record and the clock. Red at 7016da4: the
+         * message was the general "... was not carried out", naming nobody.
+         */
+        needs(env.primaryGm(), "the readiness round is opened on the primary GM");
+        const B = await import("./boundary.mjs"), C = await import("./clock.mjs"), E = await import("./eclipse.mjs"), { murderState } = await import("./murder.mjs");
+        const { isEclipse, bodyDiscovery } = await import("./settings.mjs");
+        must(!murderState() && !bodyDiscovery() && !isEclipse() && getClock().phase !== "classTrial", "an incident, a body's hold, an Eclipse or a trial is open - no round runs there");
+        const other = game.users.find(u => !u.isGM && u.active && game.actors.some(a => a.type === "character" && a.testUserPermission(u, "OWNER")));
+        must(other, "no connected player owns a character - no round would be asked, and this would measure nothing");
+        const recordWas = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.readyRound) ?? {});
+        const was = foundry.utils.deepClone(getClock());
+        const said = [], warn = ui.notifications.warn, info = ui.notifications.info;
+        const read = {};
+        try {
+            ui.notifications.warn = (text, ...rest) => { said.push(String(text)); return warn.call(ui.notifications, text, ...rest); };
+            ui.notifications.info = (text, ...rest) => { said.push(String(text)); return info.call(ui.notifications, text, ...rest); };
+            const ROUND = { id: "E132T2bDay06Rnd", kind: "eclipseStart", boundary: C.boundaryStamp(getClock()), by: other.id, at: Date.now(), answers: {} };
+            await game.settings.set(MODULE_ID, SETTINGS.readyRound, ROUND);
+            await settle();
+            const before = getClock();
+            const out = await B.nextTimeOfDay();
+            await settle();
+            const kind = E.eclipseLabel(getClock());
+            read.press = [out ?? null, getClock().timeOfDay === before.timeOfDay && getClock().day === before.day, game.settings.get(MODULE_ID, SETTINGS.readyRound)?.id ?? null];
+            read.said = said.filter(t => t.includes(other.name)).length;
+            read.line = said.includes(game.i18n.format("DRPG.Ready.otherRoundOpen", { gm: other.name, kind }));
+            read.general = said.filter(t => t.includes(game.i18n.localize("DRPG.Bridge.why.cannotNow"))).length;
+        } finally {
+            ui.notifications.warn = warn;
+            ui.notifications.info = info;
+            await game.settings.set(MODULE_ID, SETTINGS.readyRound, recordWas);
+            await setClock(was);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ press: [null, true, "E132T2bDay06Rnd"], said: 1, line: true, general: 0 }),
+            "{press: [its answer, the clock unmoved, the round still the other's]; messages naming that user; the round's line said; the general refusal said}");
+    }],
+    ["E132 T2b DAY-05 - a Search that lost the last token's race gets its action back by the after-roll rule (action-search.mjs `performSearch`, `searchUnclaimed`, `unclaimedOutcome`; action-pipeline.mjs `giveBackAfterRoll`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-05. A student stood alone in a room (`standAlone`) searches on this GM's browser, the windows
+         * answered as the player would (something to heal), the room showing a free token; the claim answers as the
+         * primary does when another took the last token first (`SearchTokens.claim` stood in for: `{ ok: false, why:
+         * "empty" }`). Twice: a roll with Fear and a roll with Hope, each given back or kept as the after-roll rule says
+         * (`ROLL_REFUNDS.afterRoll`: "always" as read on 28.11.2026, so both come back; "never" keeps both; any other
+         * keeps a Hope roll, told `DRPG.Action.keptAfterRoll`). Read: the actions each Search kept spent, and the words
+         * said. Put back: the claim, the actions, the room's tokens, the cards. Red at 2686b68: both kept their action.
+         */
+        needs(world.atLeast("studentTokensOnScreen", 1), "a student stood in a room by their token");
+        needs(world.atLeast("namedRooms", 2), "a room is left to the student alone");
+        const rolls = await import("./action-rolls.mjs");
+        const { ACTIONS, ACTIONS_RESOURCE, MODULE_ID } = await import("./config.mjs");
+        const { SETTINGS } = await import("./settings.mjs");
+        const { actionsLeft } = await import("./actions.mjs");
+        const { SearchTokens } = await import("./search-tokens.mjs");
+        const { locateActor } = await import("./movement.mjs");
+        const [student] = cast(1);
+        const ACTS = `system.resources.${ACTIONS_RESOURCE}.value`;
+        const had = foundry.utils.getProperty(student, ACTS);
+        const tokens = foundry.utils.duplicate(game.settings.get(MODULE_ID, SETTINGS.searchTokens) ?? {});
+        const seen = new Set(game.messages.map(m => m.id));
+        const windows = answerWindows((cfg, root) => {
+            const pick = root.querySelector('input[name="variant"][value="healing"]');
+            if (pick) for (const each of root.querySelectorAll('input[name="variant"]')) each.checked = each === pick;
+            return press(cfg, root);
+        });
+        const claim = Object.getOwnPropertyDescriptor(SearchTokens, "claim");
+        const said = [], info = ui.notifications.info;
+        const stood = await standAlone(student);
+        let claimed = 0;
+        const read = [];
+        try {
+            ui.notifications.info = (text, ...rest) => { said.push(String(text)); return info.call(ui.notifications, text, ...rest); };
+            Object.defineProperty(SearchTokens, "claim", { configurable: true, writable: true, value: async () => { claimed++; return { ok: false, why: "empty" }; } });
+            const total = Math.min(...ACTIONS.search.thresholds.map(t => t.min)) + 1;
+            for (const duality of [-1, 1]) {
+                await student.update({ [ACTS]: Math.max(Number(had) || 0, 1) });
+                student.rollTrait = async () => ({ roll: { total, isCritical: false, result: { duality, total }, options: { roll: { trait: "eye" } } } });
+                const where = locateActor(student);
+                must(SearchTokens.left(where?.room ?? null, where?.scene ?? null) > 0, "the room shows no free token - the Search would be refused before its price, and this measures nothing");
+                const before = actionsLeft(student);
+                said.length = 0;
+                await rolls.performAction(student, "search");
+                await settle(300);
+                read.push([duality, before - actionsLeft(student), said.includes(game.i18n.localize("DRPG.Action.keptAfterRoll"))]);
+            }
+        } finally {
+            if (claim) Object.defineProperty(SearchTokens, "claim", claim);
+            else delete SearchTokens.claim;
+            ui.notifications.info = info;
+            windows.restore();
+            delete student.rollTrait;
+            for (const message of game.messages.contents.filter(m => !seen.has(m.id))) await message.delete().catch(() => {});
+            await game.settings.set(MODULE_ID, SETTINGS.searchTokens, tokens);
+            await student.update({ [ACTS]: had });
+            await stood.back();
+        }
+        must(claimed === 2, `the claim was asked ${claimed} time(s), not twice - the Search did not reach its token, and this measures nothing`);
+        const { ROLL_REFUNDS } = await import("./config.mjs");
+        const kept = duality => (ROLL_REFUNDS.afterRoll === "always" ? false : ROLL_REFUNDS.afterRoll === "never" ? true : duality === 1);
+        equal(stableJson(read), stableJson([-1, 1].map(d => [d, kept(d) ? 1 : 0, kept(d)])),
+            "per Search: [the roll's side (Fear, Hope), the actions it kept spent, the kept-after-roll words said]");
+    }],
+    ["E132 T2b DAY-10 - a second GM's unsent specific Search gives the room's token back through the primary (search-tokens.mjs `searchTokens.gmWrite` op \"giveBack\", `giveBackHere`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-10. The primary's half, on this primary: the row's run as the bridge runs it for another GM's ask
+         * (`SEARCH_ACTIONS["searchTokens.gmWrite"].run`, op "giveBack") for a room of the suite's own on a scene id no scene
+         * has, set to 1 first: the counter reads 2, then 3 at the maximum's cap and no further. The second GM's half - that
+         * a GM who is not the primary asks - is 33-bridge-paths A28, with the Assistant GM. Put back: the counters. Red at
+         * 2686b68: the op refused ("no such write of the counters").
+         */
+        needs(env.primaryGm(), "the counters are written on the primary GM");
+        const T = await import("./search-tokens.mjs");
+        const run = T.SEARCH_ACTIONS?.["searchTokens.gmWrite"]?.run;
+        must(typeof run === "function", "search-tokens.mjs has no searchTokens.gmWrite run - this would measure nothing");
+        const tokens = foundry.utils.duplicate(game.settings.get(MODULE_ID, SETTINGS.searchTokens) ?? {});
+        const ROOM = "SUITE E132 DAY-10 room", SCENE = "E132T2bDay10Scn0";
+        const read = [];
+        try {
+            await T.SearchTokens.setFor(ROOM, 1, SCENE);
+            read.push(T.SearchTokens.left(ROOM, SCENE));
+            const max = T.SearchTokens.max;
+            for (let i = 0; i < max; i++) {
+                const out = await run({ op: "giveBack", roomName: ROOM, sceneId: SCENE });
+                read.push(out?.refused ?? out?.reply ?? null);
+            }
+            read.push(T.SearchTokens.left(ROOM, SCENE));
+        } finally {
+            await game.settings.set(MODULE_ID, SETTINGS.searchTokens, tokens);
+            await settle();
+        }
+        const max = T.SearchTokens.max;
+        equal(stableJson(read), stableJson([1, ...Array.from({ length: max }, (_, i) => Math.min(max, 2 + i)), max]),
+            "[the room's count set to 1; each give-back's answer, up to the maximum and held there; the count after]");
+    }],
+    ["E132 T2b DAY-09 - Shut the Door is greyed before its price where a barricade stands (action-listen.mjs `shutShutWhy`; doors-gm.mjs `shutRefusal`; bridge-table.mjs `door.shut`; 2.0 line T2b, 28.11.2026)", async () => {
+        /*
+         * F1-daily DAY-09. As E74-T1 sets it: the player's character stood in a room with one open door. A barricade of
+         * another character put up there (the GMs' row and the public flag, as doors-gm.mjs `shutDoor` writes them): the
+         * row's reason on this GM's browser is the barricade's; the character's own Shut judged as the primary judges the
+         * player's packet is refused `barricadeStands`. The barricade made the character's own: the row is open. Put back:
+         * the records, the messages, the barricades, the doors, the token. Red at 20353d9: the row open over another's
+         * barricade, the refusal `cannotNow`.
+         */
+        const S = await import("./gm-stores.mjs"), G = await import("./bridge-guards.mjs"), M = await import("./movement.mjs");
+        const D = await import("./doors-gm.mjs"), L = await import("./action-listen.mjs");
+        const { INFILTRATE } = await import("./config.mjs");
+        const { BRIDGE_ACTIONS } = await import("./gm-bridge.mjs");
+        needs(world.atLeast("namedRooms", 2), "a room to shut and a room next to it");
+        const { player, actor } = await playerInRoom();
+        const other = game.actors.find(a => a.type === "character" && a.id !== actor.id && !a.testUserPermission(player, "OWNER"));
+        must(other, "no character the player does not own - this would measure nothing");
+        const scene = canvas.scene;
+        const token = scene.tokens.find(t => t.actorId === actor.id);
+        must(token, "the player's character has no token on the scene on screen");
+        const rooms = M.allRooms(scene);
+        const [few, many] = rooms;
+        const doors = { [few]: [many], [many]: [few] };
+        const { roomRegions } = await import("./rooms.mjs");
+        const flagsWere = [];
+        for (const [room, list] of Object.entries(doors)) for (const piece of roomRegions(scene, room)) {
+            flagsWere.push([piece, piece.getFlag(MODULE_ID, M.ROOM_FLAGS.neighbours) ?? null]);
+            await piece.setFlag(MODULE_ID, M.ROOM_FLAGS.neighbours, list.join(", "));
+        }
+        const was = { x: token.x, y: token.y };
+        const PLACE = { teleport: true, movementAction: "displace", animate: false };
+        const made = [], told = [];
+        const ask = async packet => {
+            const from = told.length;
+            await G.judge(BRIDGE_ACTIONS, { action: "door.shut", requestId: `E132D9${foundry.utils.randomID(8)}`, actorId: actor.id, ...packet },
+                player.id, { send: (to, reply) => told.push(reply) });
+            await settle();
+            const reply = told.slice(from).find(r => r?.action === "bridge.done" || r?.action === "bridge.refused") ?? null;
+            return reply?.action === "bridge.refused" ? reply.reason : reply?.value ?? null;
+        };
+        const rollOf = async total => {
+            const { message } = await neutralRoll(actor, { faces: { hope: 6, fear: 3 } });
+            must(message, "no roll was thrown - this would measure nothing");
+            await message.update({ author: player.id });
+            const kept = await recordFor(message, player, actor, "shut", { total });
+            made.push({ message, kept });
+            return message.id;
+        };
+        const key = D.barricadeKey(scene.id, few);
+        const putUp = async by => {
+            await S.barricadeStore.patch(key, { sceneId: scene.id, room: few, authorId: by.id, strength: 9, at: Date.now(), userId: null });
+            await M.setRoomBarricaded(scene, few, true);
+            await settle();
+        };
+        const W = game.i18n.localize("DRPG.Infiltrate.shut.whyBarricaded");
+        const read = {};
+        try {
+            const exits = (await D.openExits(scene, few)).length;
+            must(exits >= 1 && exits <= INFILTRATE.shut.maxExits, `the doors written did not take: ${exits}`);
+            await token.update(M.positionIn(few, token), { ...PLACE });
+            await settle();
+            read.clear = L.shutShutWhy(actor, { eclipse: false });
+            await putUp(other);
+            read.theirs = [M.roomBarricaded(scene, few), L.shutShutWhy(actor, { eclipse: false }) === W];
+            read.refused = await ask({ rollId: await rollOf(14) });
+            await D.endBarricade(key);
+            await putUp(actor);
+            read.own = L.shutShutWhy(actor, { eclipse: false });
+        } finally {
+            const { remnantData } = await import("./remnants.mjs");
+            for (const t of canvas.scene.tokens.filter(t => remnantData(t)?.action === "infiltrate")) await t.delete();
+            for (const { message, kept } of made) { await kept.putBack(); await game.messages.get(message.id)?.delete(); }
+            await D.endBarricade(key);
+            for (const [piece, value] of flagsWere) {
+                if (value === null) await piece.unsetFlag(MODULE_ID, M.ROOM_FLAGS.neighbours);
+                else await piece.setFlag(MODULE_ID, M.ROOM_FLAGS.neighbours, value);
+            }
+            if (scene.tokens.has(token.id)) await token.update(was, { ...PLACE });
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ clear: null, theirs: [true, true], refused: "barricadeStands", own: null }),
+            "{clear: the row with no barricade; theirs: [the public flag, the row grayed with the barricade's words]; refused: the Shut judged over another's barricade; own: the row over the character's own}");
+    }],
+    // T1 murder-death-eclipse
+    ["T1 D2-28 - an opening rolled at the Night Eclipse's lights reads Night, and one ended without advancing reads the time it stays in (2.0 line T1; D2-28; scripts/murder-rules.mjs `atNight`, settings.mjs `lightsTimeOfDay`, eclipse.mjs `endEclipseNow`)", async () => {
+        /*
+         * 2.0 line T1, 28.11.2026 (D2-28). Since the lights wait for an opening's result before the clock, a murder the
+         * lights open is rolled while the clock still reads the Eclipse's time of day; until D2-28 it was rolled after the
+         * clock had moved, so the Eclipse after Evening (the Night Eclipse) opened at Night and the roll had the Night's
+         * advantage. The clock at Evening, an Eclipse opened; read `atNight` (the side's Night die, roll-draw.mjs
+         * `situationReading` reads the same) as the lights hold the time they move to - Night, as `endEclipse()` advances;
+         * Evening, as an End without advancing keeps it - and with none held, as after a reload during the wait (the
+         * time the Eclipse leads into). Put back: the hold, the Eclipse, the clock.
+         */
+        const E = await import("./eclipse.mjs");
+        const M = await import("./murder.mjs");
+        const T = await import("./settings.mjs");
+        must(typeof T.holdLightsTimeOfDay === "function", "settings.mjs has no holdLightsTimeOfDay - the lights hold no time of day");
+        must(!M.murderState() && !E.isEclipse(), "an incident or an Eclipse is running - this would measure something else");
+        const clock = getClock() ?? {};
+        const read = {};
+        try {
+            await setClock({ timeOfDay: "evening" });
+            read.evening = M.atNight();
+            await E.startEclipse();
+            await settle();
+            must(E.isEclipse(), "the Eclipse did not start");
+            T.holdLightsTimeOfDay("night");
+            read.advancing = M.atNight();
+            T.holdLightsTimeOfDay("evening");
+            read.notAdvancing = M.atNight();
+            T.holdLightsTimeOfDay(null);
+            read.noneHeld = M.atNight();
+        } finally {
+            T.holdLightsTimeOfDay(null);
+            if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
+            await setClock({ timeOfDay: clock.timeOfDay ?? "morning" });
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ evening: false, advancing: true, notAdvancing: false, noneHeld: true }),
+            "{evening: atNight before the Eclipse; advancing: in it, the lights holding Night; notAdvancing: holding Evening; noneHeld: none held}");
+    }],
+    ["T1 D2-28 - the lights wait for the opening's result before the clock moves (2.0 line T1; D2-28; scripts/eclipse.mjs `judgePendingMurders`, `awaitOpening`; murder-rules.mjs `openMurder`)", async () => {
+        /*
+         * 2.0 line T1, 28.11.2026 (D2-28, the owner's answer to the line's P1: "rzut otwarcia morderstwa zapada w trakcie
+         * Eclipse, przed pora dnia - swiatla czekaja na rzut"). A declaration in an Eclipse the suite opens, its killer stood
+         * alone with its victim, the lights' window answered Allow; the invitation to the killer's player is held, and as it
+         * goes out the opening is failed on this GM a second later, as a roll below 8 lands. Read: whether the Eclipse still
+         * stood as the invitation went and as the result landed, the GMs' line that the lights wait
+         * (`DRPG.Eclipse.lightsWaitOpening`), and the Eclipse and the incident once the lights are done. Red at d35e338: the
+         * invitation went after the clock had cleared the Eclipse. Red on purpose until E131 builds it (the report, section 6).
+         */
+        needs(env.primaryGm(), "the lights' judgement is the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim");
+        needs(world.atLeast("studentTokensOnScreen", 2), "the two are stood in one room by their tokens");
+        needs(world.atLeast("namedRooms", 2), "one room is left to the two of them");
+        const E = await import("./eclipse.mjs");
+        const S = await import("./gm-stores.mjs");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        must(!M.murderState() && !E.isEclipse(), "an incident or an Eclipse is running - this would measure something else");
+        const socket = game.socket, own = Object.getOwnPropertyDescriptor(socket, "emit"), send = socket.emit;
+        const D = foundry.applications.api.DialogV2, ownWait = Object.getOwnPropertyDescriptor(D, "wait"), wait = D.wait;
+        const title = game.i18n.localize("DRPG.Action.murderOpensTitle");
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        const stood = await aloneTogether(killer, victim, { asked: true });
+        const read = { atInvite: [], atResult: [] };
+        const { lightsTimeOfDay } = await import("./settings.mjs");
+        try {
+            await E.startEclipse();
+            await settle();
+            await S.pendingMurderStore.patch(killer.id, { room: stood.room, note: "SUITE T1 D2-28", at: 1, approved: null, eclipse: E.eclipseId() });
+            socket.emit = function (event, packet, options, ...rest) {
+                if (packet?.action === "murder.openingAsk") {
+                    read.atInvite.push(E.isEclipse());
+                    // The time of day the lights move to, held for the opening's roll: this Eclipse ends without advancing.
+                    read.held = [lightsTimeOfDay(), getClock()?.timeOfDay ?? null];
+                    // Landed a second later, as a player's roll takes its time: the lights are seen waiting meanwhile.
+                    setTimeout(() => { read.atResult.push(E.isEclipse()); void M.resolveKillerOpening({ total: 1, isCritical: false, withHope: false }); }, 1000);
+                    return true;
+                }
+                return send.call(this, event, packet, options, ...rest);
+            };
+            D.wait = async function (config, ...rest) {
+                if (config?.window?.title !== title) return wait.call(this, config, ...rest);
+                return config?.buttons?.find(b => b.action !== "no")?.action ?? "no";
+            };
+            await E.endEclipse({ advance: false });
+            await settle();
+            const { wordsOf } = await import("./secret.mjs");
+            const line = game.i18n.format("DRPG.Eclipse.lightsWaitOpening", { name: killer.name });
+            let told = 0;
+            const textOf = html => { const el = document.createElement("div"); el.innerHTML = html; return el.textContent ?? ""; };
+            for (const id of made) { const m = game.messages.get(id); if (m && textOf(String(await wordsOf(m, 1000) ?? "")).includes(line)) told++; }
+            read.told = told;
+            read.after = { eclipse: E.isEclipse(), incident: Boolean(M.murderState()?.active) };
+        } finally {
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+            if (ownWait) Object.defineProperty(D, "wait", ownWait); else delete D.wait;
+            Hooks.off("createChatMessage", hook);
+            if (S.pendingMurderStore.has(killer.id)) await S.pendingMurderStore.drop(killer.id);
+            if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await stood.back();
+        }
+        const now = getClock()?.timeOfDay ?? null;
+        equal(stableJson(read), stableJson({ atInvite: [true], atResult: [true], held: [now, now], told: 1, after: { eclipse: false, incident: false } }),
+            "{atInvite: the Eclipse standing as each opening's invitation went; atResult: standing a second later, as its result lands; "
+            + "held: the time of day the lights hold for the roll, and the clock's (an End without advancing keeps it); "
+            + "told: the GMs' line that the lights wait; after: the Eclipse and an incident once the lights are done}");
+    }],
+    ["T1 MURDER-09 - the spent-victim question is a row every full GM answers once (2.0 line T1; scripts/murder-rules.mjs `checkVictimSpent`, `raiseQuestion`, `askIncidentQuestion`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-09, the recommendation the owner took: "Pytanie u wszystkich GM-ow; pierwsza odpowiedz
+         * rozstrzyga, pozostalym okno sie zamyka"). As CASE-23 stands it: an accomplice on the killer's side, then the victim
+         * spent; the question is drawn here (`__dialogWindows`). While it stands, another full GM's End now is written on the
+         * cast's question (a stand-in user answers for that GM while the test runs). Read: the windows drawn, whether this one
+         * closed by itself, the line naming who answered, and the stage after. Put back: the incident, the victim, the clock.
+         * Red at 658302a: the window stood, no question on the cast.
+         */
+        needs(env.primaryGm(), "the victim's check is the primary's");
+        needs(env.dialogs(), "the window is drawn here");
+        needs(world.atLeast("studentsWithConnectedPlayer", 3), "a killer, a victim and an accomplice, each with a player");
+        const M = await import("./murder.mjs");
+        const { writeState } = await import("./incident-store.mjs");
+        const { livingStudents, isDeadForGm, reviveCharacter } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim, third] = livingStudents().filter(player);
+        const title = game.i18n.localize("DRPG.Murder.ranOutTitle");
+        const drawn = () => [...foundry.applications.instances.values()].filter(a => a?.rendered && a.element?.isConnected && a.options?.window?.title === title);
+        const ID = "T1MURDER09GM0000";
+        const stand = { id: ID, name: "T1 MURDER-09 GM", active: true, isGM: true, role: CONST.USER_ROLES.GAMEMASTER };
+        const users = game.users, ownGet = Object.getOwnPropertyDescriptor(users, "get"), get = users.get;
+        const info = ui.notifications.info, told = [];
+        const res = victim.system?.resources ?? {};
+        const was = { hp: res.hitPoints?.value ?? 0, stress: res.stress?.value ?? 0 };
+        const clock = getClock();
+        const read = {};
+        try {
+            ui.notifications.info = function (message, ...rest) { told.push(String(message)); return info.call(this, message, ...rest); };
+            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+            if (M.murderState()?.stage === "openingRoll") await M.resolveKillerOpening({ total: 24, isCritical: false, withHope: true });
+            await settle();
+            await M.thirdPartyEnters(third);
+            await M.resolveCrisisAction({ actorId: third.id, key: "crimePartners", total: 20, isCritical: false, withHope: true });
+            await settle();
+            await victim.update({ "system.resources.hitPoints.value": res.hitPoints?.max ?? 0, "system.resources.stress.value": res.stress?.max ?? 0 });
+            must(await until(() => drawn().length > 0, 6000), "the question was not drawn - this would measure nothing");
+            read.windows = drawn().length;
+            users.get = function (id, ...rest) { return id === ID ? stand : get.call(this, id, ...rest); };
+            const now = M.murderState();
+            await writeState({ question: { ...now.question, answeredBy: ID, answer: "end" } }, { expect: { stage: "incident", openedAt: now.openedAt } });
+            read.closed = await until(() => drawn().length === 0, 4000);
+            read.toast = told.includes(game.i18n.format("DRPG.Murder.questionAnswered", { gm: stand.name }));
+            await until(() => M.murderState()?.stage === "resolution", 4000);
+            read.stage = M.murderState()?.stage ?? null;
+        } finally {
+            ui.notifications.info = info;
+            if (ownGet) Object.defineProperty(users, "get", ownGet); else delete users.get;
+            for (const app of drawn()) await app.close().catch(() => {});
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            await victim.update({ "system.resources.hitPoints.value": was.hp, "system.resources.stress.value": was.stress });
+            for (const a of [victim, killer, third]) if (isDeadForGm(a)) await reviveCharacter(a, { quiet: true });
+            await c3Incident(clock);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ windows: 1, closed: true, toast: true, stage: "resolution" }),
+            "{windows: the questions drawn here; closed: this one shut on the other GM's answer; toast: the line naming who answered; stage: after End now}");
+    }],
+    ["T1 MURDER-06 - a participant's disconnect raises one GM card and marks the tracker (2.0 line T1; scripts/murder-ui.mjs `noteParticipantLeft`, `awayLines`; gm-bridge.mjs the `userConnected` hook)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-06, the recommendation the owner took: "Powiadomienie GM-ow i znak w trackerze, ze
+         * uczestnik jest rozlaczony, z podpowiedzia drogi"). A direct murder at its opening, its invitation held; the killer's
+         * player is read as gone (its `active` answered false while the test runs, as Foundry's user reads after the socket
+         * goes) and the hook's call made as gm-bridge.mjs makes it. Read: the GMs' notice cards (`gmPopup`) and whether the
+         * first names the killer and the way on, and the tracker's warning. Red at 658302a: no `noteParticipantLeft`.
+         */
+        needs(env.primaryGm(), "the card has one writer, the primary");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer whose player is connected, and a victim");
+        const M = await import("./murder.mjs");
+        const U = await import("./murder-ui.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const cleanup = await import("./cleanup.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        must(typeof U.noteParticipantLeft === "function", "murder-ui.mjs has no noteParticipantLeft - nobody is told a participant left");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const owner = player(killer);
+        must(game.users.filter(u => !u.isGM && killer.testUserPermission(u, "OWNER")).length === 1, "the killer has a co-owner - this would measure something else");
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        const read = {};
+        try {
+            await heldInvitations(async () => {
+                await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+                await settle();
+                const had = Object.getOwnPropertyDescriptor(owner, "active");
+                Object.defineProperty(owner, "active", { value: false, configurable: true });
+                try {
+                    await U.noteParticipantLeft(owner, false);
+                    await settle();
+                    const cards = game.messages.filter(m => made.includes(m.id) && cardFlag(m, "gmPopup") === true);
+                    read.cards = cards.length;
+                    const text = cards[0] ? String(await wordsOf(cards[0], 2000)) : "";
+                    read.names = [text.includes(killer.name), text.includes(game.i18n.localize("DRPG.Murder.awayHint.openingRoll"))];
+                    read.tracker = U.incidentTrackerHtml(M.murderState(), cleanup).includes(`${game.i18n.format("DRPG.Murder.awayTracker", {
+                        name: foundry.utils.escapeHTML(killer.name) })} ${game.i18n.localize("DRPG.Murder.awayHint.openingRoll")}`);
+                } finally {
+                    if (had) Object.defineProperty(owner, "active", had); else delete owner.active;
+                }
+                read.back = U.incidentTrackerHtml(M.murderState(), cleanup).includes(game.i18n.localize("DRPG.Murder.awayHint.openingRoll"));
+            });
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ cards: 1, names: [true, true], tracker: true, back: false }),
+            "{cards: the GMs' notice cards; names: [the killer, the way on] on it; tracker: the tracker's warning while gone; back: the warning once the player is back}");
+    }],
+    ["T1 MURDER-04 - Throw for the player throws on the GM with the owner connected, and the owner's invitation is taken back (2.0 line T1; scripts/murder-rules.mjs `throwForPlayer`, `throwStanding`; murder-ui.mjs `incidentButtons`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-04, the recommendation the owner took: "Przycisk Rzuc za gracza w trackerze incydentu
+         * dla GM-a, takze przy polaczonym wlascicielu postaci"). A direct murder opened with its statistic picked, the killer's
+         * player connected and the invitation held (no player's browser throws); then Throw for the player on this GM, the
+         * killer's `rollTrait` replaced by one that notes the statistic and who the incident names as the thrower, and fails
+         * the opening. Read: the invitations and their withdrawals to the owner during the throw, the words to the owner, what
+         * was thrown here and who stood as the thrower, and the thrower after. Red at 658302a: no `throwForPlayer`.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer whose player is connected, and a victim");
+        const M = await import("./murder.mjs");
+        const R = await import("./murder-rules.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        must(typeof R.throwForPlayer === "function", "murder-rules.mjs has no throwForPlayer - a GM cannot throw for a connected player");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const owner = player(killer);
+        const socket = game.socket, own = Object.getOwnPropertyDescriptor(socket, "emit"), send = socket.emit;
+        const packets = [];
+        let during = false;
+        socket.emit = function (event, packet, options, ...rest) {
+            const to = options?.recipients ?? [];
+            if (packet?.action === "murder.openingAsk") { if (during) packets.push("ask"); return true; }
+            if (during && to.includes(owner.id) && packet?.action === "murder.openingCancel") packets.push("cancel");
+            if (during && to.includes(owner.id) && typeof packet?.html === "string" && packet.html.includes(game.i18n.format("DRPG.Murder.openingThrownByGm", { gm: game.user.name }))) packets.push("told");
+            return send.call(this, event, packet, options, ...rest);
+        };
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        const thrown = [];
+        let after = "unread";
+        try {
+            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+            await settle();
+            killer.rollTrait = async (dh) => {
+                thrown.push([dh, M.murderState()?.openingThrower?.userId === game.user.id]);
+                if (M.murderState()?.stage === "openingRoll") await M.resolveKillerOpening({ total: 1, isCritical: false, withHope: false });
+                return null;
+            };
+            during = true;
+            await R.throwForPlayer();
+            during = false;
+            await settle();
+            after = M.murderState()?.openingThrower ?? null;
+        } finally {
+            during = false;
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+            Hooks.off("createChatMessage", hook);
+            delete killer.rollTrait;
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson({ packets: [...new Set(packets)].sort(), asks: packets.filter(p => p === "ask").length, thrown, after }),
+            stableJson({ packets: ["cancel", "told"], asks: 0, thrown: [["strength", true]], after: null }),
+            "{packets: what reached the owner during the throw; asks: invitations among them; thrown: [the statistic, this GM named the thrower] thrown here; after: the thrower once the opening failed}");
+    }],
+    ["T1 MURDER-11 - a returning owner is not invited while another GM throws (2.0 line T1; scripts/murder-rules.mjs `rollOpening`, `openingThrowerStands`; bridge-runs-acts.mjs `reaskOwedOpening`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-11; the line chosen: "brak zaproszenia, gdy rzut za gracza jest w toku"). A direct
+         * murder opened with its statistic picked, its invitation held; the incident then names another connected GM as the
+         * opening's thrower (a stand-in user answers for it while the test runs), and the opening is asked again as the
+         * owner's return asks it (`rollOpening`, which `reaskOwedOpening` calls). Read: the invitations sent, the lines to the
+         * owner naming that GM, and what the ask answered. Red at 658302a: the owner invited.
+         */
+        needs(env.primaryGm(), "the re-ask at a player's return is the primary's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer whose player is connected, and a victim");
+        const M = await import("./murder.mjs");
+        const { writeState } = await import("./incident-store.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const owner = player(killer);
+        const ID = "T1MURDER11GM0000";
+        const stand = { id: ID, name: "T1 MURDER-11 GM", active: true, isGM: true, role: CONST.USER_ROLES.GAMEMASTER };
+        const users = game.users, ownGet = Object.getOwnPropertyDescriptor(users, "get"), get = users.get;
+        const socket = game.socket, own = Object.getOwnPropertyDescriptor(socket, "emit"), send = socket.emit;
+        let asks = 0, told = 0, during = false, answer = "unread";
+        socket.emit = function (event, packet, options, ...rest) {
+            if (packet?.action === "murder.openingAsk") { if (during) asks += 1; return true; }
+            if (during && (options?.recipients ?? []).includes(owner.id) && typeof packet?.html === "string"
+                && packet.html.includes(game.i18n.format("DRPG.Murder.openingThrownByGm", { gm: stand.name }))) told += 1;
+            return send.call(this, event, packet, options, ...rest);
+        };
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        try {
+            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+            await settle();
+            users.get = function (id, ...rest) { return id === ID ? stand : get.call(this, id, ...rest); };
+            must(await writeState({ openingThrower: { userId: ID, at: Date.now(), openedAt: M.murderState()?.openedAt ?? null } },
+                { expect: { stage: "openingRoll" } }), "the thrower could not be written - this would measure nothing");
+            during = true;
+            answer = await M.rollOpening("killer", M.murderState());
+            during = false;
+            await settle();
+        } finally {
+            during = false;
+            if (ownGet) Object.defineProperty(users, "get", ownGet); else delete users.get;
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+            Hooks.off("createChatMessage", hook);
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson({ asks, told, answer }), stableJson({ asks: 0, told: 1, answer: null }),
+            "{asks: invitations sent while another GM throws; told: the owner's lines naming that GM; answer: what the ask answered}");
+    }],
+    ["T1 MURDER-05 - an ask made just after the GM answered Not yet opens the window again, however slowly the answer is written (2.0 line T1; scripts/body.mjs `promptPendingBodies`)", async () => {
+        /*
+         * 2.0 line T1, 28.11.2026; the coordinator's report of 72-canary red in CI ("find Botan in Dorm B": the promotion's
+         * "announce" never asked). Since MURDER-05 the prompt writes the answer on the row, and until this test it waited
+         * for that write before it ended - so an ask made meanwhile, as 72's GM asks again just after the first window,
+         * was handed the ending prompt's promise and asked nothing. One browser: a death the GMs keep and its discovery,
+         * the window answered Not yet while the GMs' store takes half a second to write (`pendingBodyStore.patch` held),
+         * and a tenth of a second later the GM asks again. Read: whether that ask drew the window, and the row's answer
+         * once written. Red at b984b15: no window.
+         */
+        needs(env.primaryGm(), "the prompt's row is the primary's walk's");
+        needs(env.dialogs(), "the window is drawn here");
+        const B = await import("./body.mjs");
+        const { deathStore, pendingBodyStore } = await import("./gm-stores.mjs");
+        const [victim, witness] = cast(2);
+        must(!deathStore.has(victim.id), "the fixture student is already dead in the GMs' store");
+        const title = game.i18n.localize("DRPG.Chapter.pendingTitle");
+        const drawn = () => [...foundry.applications.instances.values()].find(a => a?.rendered && a.element?.isConnected && a.options?.window?.title === title) ?? null;
+        const clock = getClock();
+        const key = `T1M05S:${victim.id}`;
+        const own = Object.getOwnPropertyDescriptor(pendingBodyStore, "patch"), patch = pendingBodyStore.patch;
+        const read = {};
+        try {
+            await deathStore.patch(victim.id, { chapter: clock.chapter, day: 1, timeOfDay: "night", at: Date.now(), keepBullets: true, known: [] });
+            await pendingBodyStore.patch(key, { room: `T1 MURDER-05 slow answer ${victim.id}`, sceneId: null, victimId: victim.id, deathId: null,
+                witnessIds: [witness.id], chapter: clock.chapter, epoch: seasonEpoch(), at: 1 });
+            await settle();
+            const first = B.askPendingBodies();
+            must(await until(() => Boolean(drawn()), 6000), "the window was not drawn - this would measure nothing");
+            pendingBodyStore.patch = async function (...args) { await wait(500); return patch.apply(this, args); };
+            drawn()?.element?.querySelector('[data-action="close"]')?.click();
+            await wait(100);
+            const again = B.askPendingBodies();
+            read.asked = await until(() => Boolean(drawn()), 3000);
+            drawn()?.element?.querySelector('[data-action="close"]')?.click();
+            await Promise.race([Promise.all([first, again]), wait(4000)]);
+            await wait(600);
+            read.answer = pendingBodyStore.get(key)?.answer ?? null;
+        } finally {
+            if (own) Object.defineProperty(pendingBodyStore, "patch", own); else delete pendingBodyStore.patch;
+            await drawn()?.close().catch(() => {});
+            if (pendingBodyStore.has(key)) await pendingBodyStore.drop(key);
+            if (deathStore.has(victim.id)) await deathStore.drop(victim.id);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ asked: true, answer: "notYet" }),
+            "{asked: the ask made a tenth of a second after Not yet drew the window again; answer: the row's answer once written}");
+    }],
+    ["T1 MURDER-05 - a whole ask made while a store change's ask runs still asks the row answered Not yet (2.0 line T1; scripts/body.mjs `askPendingBodies`)", async () => {
+        /*
+         * 2.0 line T1, 28.11.2026. A change of the discoveries' rows asks only what nobody has answered (`fresh`, MURDER-05),
+         * and the write of an answer reaches the browser that wrote it too - so a whole ask made while that one ran (a load,
+         * a GM leaving, the discovery window's Ask again; 72-canary's "announce", red 2 runs in 6 that day) was handed its
+         * promise and asked nothing. One browser: a death the GMs keep and its discovery, answered "Not yet" by another
+         * user; a store change's ask and, at once, a whole ask. Read: whether the whole ask drew the window. Red at 940e93b:
+         * no window.
+         */
+        needs(env.primaryGm(), "the prompt's row is the primary's walk's");
+        needs(env.dialogs(), "the window is drawn here");
+        const B = await import("./body.mjs");
+        const { deathStore, pendingBodyStore } = await import("./gm-stores.mjs");
+        const [victim, witness] = cast(2);
+        must(!deathStore.has(victim.id), "the fixture student is already dead in the GMs' store");
+        const other = game.users.find(u => u.id !== game.user.id && u.name);
+        must(other, "no other user to stand for the GM who answered");
+        const title = game.i18n.localize("DRPG.Chapter.pendingTitle");
+        const drawn = () => [...foundry.applications.instances.values()].find(a => a?.rendered && a.element?.isConnected && a.options?.window?.title === title) ?? null;
+        const clock = getClock();
+        const key = `T1M05W:${victim.id}`;
+        const read = {};
+        try {
+            await deathStore.patch(victim.id, { chapter: clock.chapter, day: 1, timeOfDay: "night", at: Date.now(), keepBullets: true, known: [] });
+            await pendingBodyStore.patch(key, { room: `T1 MURDER-05 whole ask ${victim.id}`, sceneId: null, victimId: victim.id, deathId: null,
+                witnessIds: [witness.id], chapter: clock.chapter, epoch: seasonEpoch(), at: 1, answeredBy: other.id, answeredAt: Date.now(), answer: "notYet" });
+            await settle();
+            must(!drawn(), "a window stands already - this would measure something else");
+            const fresh = B.askPendingBodies({ fresh: true });
+            const whole = B.askPendingBodies();
+            read.asked = await until(() => Boolean(drawn()), 6000);
+            drawn()?.element?.querySelector('[data-action="close"]')?.click();
+            await Promise.race([Promise.all([fresh, whole]), wait(3000)]);
+            read.waits = pendingBodyStore.has(key);
+        } finally {
+            await drawn()?.close().catch(() => {});
+            if (pendingBodyStore.has(key)) await pendingBodyStore.drop(key);
+            if (deathStore.has(victim.id)) await deathStore.drop(victim.id);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ asked: true, waits: true }),
+            "{asked: the whole ask drew the window for the row another GM answered Not yet; waits: the row still waits after this GM closed it}");
+    }],
+    ["T1 MURDER-05 - an answer written on the row closes the other GM's window (2.0 line T1; scripts/body.mjs `promptPendingBodies`, `bodyPromptAnsweredElsewhere`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-05, the recommendation the owner took: "Okno "Uczniowie znalezli cialo" u wszystkich
+         * GM-ow; pierwsza odpowiedz rozstrzyga, pozostalym okno sie zamyka"). One browser here: a death the GMs keep and a
+         * discovery waiting for it (`pendingBodyStore`, as CTRL-34 writes one); the prompt's window is drawn here
+         * (`__dialogWindows`). First another user's answer is written on the row while the window stands, as another GM's
+         * browser writes it; then the window is asked again (no answer on the row is younger than it) and this GM presses
+         * Not yet. Read: whether each window closed by itself, the toast naming who answered, the row's answer after Not yet,
+         * and whether the row still waits. With two GMs: scenario 57's MURDER-05. Red at 658302a: the first window stood.
+         */
+        needs(env.primaryGm(), "the prompt's row is the primary's walk's");
+        needs(env.dialogs(), "the window is drawn here");
+        const B = await import("./body.mjs");
+        const { deathStore, pendingBodyStore } = await import("./gm-stores.mjs");
+        const [victim, witness] = cast(2);
+        must(!deathStore.has(victim.id), "the fixture student is already dead in the GMs' store");
+        const other = game.users.find(u => u.id !== game.user.id && u.name);
+        must(other, "no other user to stand for the GM who answered");
+        const title = game.i18n.localize("DRPG.Chapter.pendingTitle");
+        const drawn = () => [...foundry.applications.instances.values()].find(a => a?.rendered && a.element?.isConnected && a.options?.window?.title === title) ?? null;
+        const clock = getClock();
+        const key = `T1M05:${victim.id}`;
+        const info = ui.notifications.info, told = [];
+        const read = {};
+        try {
+            ui.notifications.info = function (message, ...rest) { told.push(String(message)); return info.call(this, message, ...rest); };
+            await deathStore.patch(victim.id, { chapter: clock.chapter, day: 1, timeOfDay: "night", at: Date.now(), keepBullets: true, known: [] });
+            await pendingBodyStore.patch(key, { room: `T1 MURDER-05 room ${victim.id}`, sceneId: null, victimId: victim.id, deathId: null,
+                witnessIds: [witness.id], chapter: clock.chapter, epoch: seasonEpoch(), at: 1 });
+            await settle();
+            const first = B.askPendingBodies();
+            must(await until(() => Boolean(drawn()), 6000), "the window was not drawn - this would measure nothing");
+            await pendingBodyStore.patch(key, { answeredBy: other.id, answeredAt: Date.now() + 1, answer: "notYet" });
+            read.closed = await until(() => !drawn(), 3000);
+            read.announced = await Promise.race([first, wait(2000).then(() => "open")]);
+            // The room is where the body lies now (`bodyPlaceOf`), not the row's: the line is read by who answered.
+            const [before] = game.i18n.format("DRPG.Body.answeredElsewhere", { gm: other.name, room: "\u0000" }).split("\u0000");
+            read.toast = told.some(t => t.startsWith(before));
+            const second = B.askPendingBodies();
+            read.again = await until(() => Boolean(drawn()), 6000);
+            drawn()?.element?.querySelector('[data-action="close"]')?.click();
+            await Promise.race([second, wait(3000)]);
+            const row = pendingBodyStore.get(key) ?? null;
+            read.row = row ? [row.answeredBy === game.user.id, row.answer] : null;
+        } finally {
+            ui.notifications.info = info;
+            await drawn()?.close().catch(() => {});
+            if (pendingBodyStore.has(key)) await pendingBodyStore.drop(key);
+            if (deathStore.has(victim.id)) await deathStore.drop(victim.id);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ closed: true, announced: 0, toast: true, again: true, row: [true, "notYet"] }),
+            "{closed: the window shut when another's answer reached the row; announced: what that prompt announced; toast: the line naming who answered; again: the window asked again; row: [this GM's answer on the row, its answer] after Not yet}");
+    }],
+    ["T1 EXP-GM-02 - a lone finder raises one GM card naming the finder and the room (2.0 line T1; scripts/body.mjs `checkBodyFound`, `tellGmsLoneFinder`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (EXP-GM-02, the recommendation the owner took: "Powiadomienie (gmPopup) dla GM-ow z pokojem
+         * i imieniem znalazcy, gdy uczen sam znajdzie cialo"). As "a killer of the chapter's other incident who walks alone
+         * onto a body ..." stands it: two students alone in a room, one killed as the GMs keep a death, and the watcher asked
+         * about the other's token twice. Read: the GMs' cards raised as a notice (`gmPopup`) after each walk, and whether the
+         * first names the finder, the body and the room. Put back: the death, the tokens, the cards. Red at 658302a: no card.
+         */
+        const [finder, victim] = cast(2);
+        needs(world.ownedByPlayer(finder), "a lone finder is told through their player");
+        const C = await import("./chapter.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        // A private card's flags and words travel beside its document (secret.mjs `postSecret`): read through the store.
+        const popups = () => game.messages.filter(m => made.includes(m.id) && cardFlag(m, "gmPopup") === true);
+        const stood = await aloneTogether(finder, victim);
+        const read = {};
+        try {
+            ok(await C.killCharacter(victim, { secret: true, keepBullets: true }), "the death was not kept by the GMs");
+            const token = canvas.scene.tokens.find(t => t.actorId === finder.id);
+            await C.maybeBodyFound(token);
+            await settle();
+            const first = popups();
+            read.first = first.length;
+            const text = first[0] ? String(await wordsOf(first[0], 2000)) : "";
+            read.names = [text.includes(finder.name), text.includes(victim.name), text.includes(stood.room)];
+            read.gmsOnly = first.every(m => (m.whisper ?? []).every(id => game.users.get(id)?.isGM));
+            await C.maybeBodyFound(token);
+            await settle();
+            read.again = popups().length - first.length;
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            if (C.isDeadForGm(victim)) await C.reviveCharacter(victim, { quiet: true });
+            await stood.back();
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ first: 1, names: [true, true, true], gmsOnly: true, again: 0 }),
+            "{first: the GMs' notice cards after the first walk; names: [the finder, the body, the room] on it; gmsOnly: whispered to GMs alone; again: new ones after the same finder's second walk}");
+    }],
+    ["T1 MURDER-08 - the Prep question opens on the GM who announced (2.0 line T1; MURDER-08, INV-06; scripts/body.mjs `runDiscovery`, `discoverBody`; case-realize.mjs `registerCaseAsk`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-08, INV-06; the recommendation the owner took: "Pytanie u GM-a, ktory oglosil cialo").
+         * As "the discovery card comes before the Prep question" drives it: a death the GMs keep, a room nobody stands in, a
+         * Faint Prep trace of this chapter - announced on the primary for a second full GM (`announcer`, the id the bridge
+         * hands `discoverBody`), whom a stand-in user answers for while the test runs. Read: the Prep windows opened here,
+         * what the discovery answers for the announcer to ask, and the announcer on the writer's call of the body's hook.
+         * With two GMs: scenario 57's MURDER-08 and INV-06. Red at 658302a: the window opened here, no `promotion` to send.
+         */
+        needs(env.primaryGm(), "a discovery runs on the primary GM alone (`discoverBody`)");
+        needs(world.atLeast("sceneOnScreen"), "the fixture trace is placed on the scene on screen");
+        const [victim] = cast(1);
+        const { killCharacter, discoverBody, isDeadForGm, reviveCharacter } = await import("./chapter.mjs");
+        const { BODY_ANNOUNCED_HOOK } = await import("./body.mjs");
+        const remnants = await import("./remnants.mjs");
+        const ROOM = "SUITE T1 MURDER-08 a room nobody stands in";
+        const ID = "T1MURDER08GM0000";
+        const stand = { id: ID, name: "T1 MURDER-08 GM", active: true, isGM: true, role: CONST.USER_ROLES.GAMEMASTER };
+        const chapter = getClock().chapter;
+        const scene = canvas.scene;
+        const anchor = scene?.tokens?.find(t => t.x || t.y);
+        const foundBefore = game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {};
+        const stampsBefore = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.bodiesFound) ?? {});
+        const D = foundry.applications.api.DialogV2;
+        const own = { confirm: Object.getOwnPropertyDescriptor(D, "confirm"), wait: Object.getOwnPropertyDescriptor(D, "wait") };
+        const users = game.users, ownGet = Object.getOwnPropertyDescriptor(users, "get"), get = users.get;
+        const placed = [], heard = [];
+        let asked = 0, result = null;
+        const hook = Hooks.on(BODY_ANNOUNCED_HOOK, payload => { if (payload?.writer) heard.push(payload.announcer ?? null); });
+        try {
+            const mine = await remnants.placeRemnant({ type: "prep", visibility: "subtle", faint: true, tiedToCrime: false, x: anchor?.x ?? 0, y: anchor?.y ?? 0, scene, chapter, subject: "SUITE T1 MURDER-08" });
+            placed.push(mine);
+            must(mine, "could not place the fixture trace");
+            D.confirm = async () => false;
+            D.wait = async config => {
+                const el = document.createElement("div");
+                if (typeof config?.content === "string") el.innerHTML = config.content;
+                else if (config?.content) el.append(config.content.cloneNode(true));
+                if (el.querySelector('input[name="promote"]')) asked += 1;
+                return null;
+            };
+            users.get = function (id, ...rest) { return id === ID ? stand : get.call(this, id, ...rest); };
+            await setClock({ phase: "dailyLife" });
+            must(await killCharacter(victim, { secret: true, keepBullets: true }), `${victim.name}'s death was not kept by the GMs`);
+            result = await discoverBody({ room: ROOM, victim, scene, announcer: ID });
+            await settle();
+            await wait(300);
+        } finally {
+            Hooks.off(BODY_ANNOUNCED_HOOK, hook);
+            if (ownGet) Object.defineProperty(users, "get", ownGet); else delete users.get;
+            for (const [name, desc] of Object.entries(own)) {
+                if (desc) Object.defineProperty(D, name, desc); else delete D[name];
+            }
+            for (const t of placed.filter(Boolean)) {
+                try { await remnants.dropRemnantSecret(t); } catch { /* nothing filed */ }
+                try { await t.delete(); } catch { /* already gone */ }
+            }
+            if (isDeadForGm(victim)) await reviveCharacter(victim, { quiet: true });
+            if (stableJson(game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {}) !== stableJson(foundBefore)) {
+                await game.settings.set(MODULE_ID, SETTINGS.bodyFound, foundBefore);
+            }
+            await game.settings.set(MODULE_ID, SETTINGS.bodiesFound, stampsBefore);
+            await settle();
+        }
+        equal(stableJson({ asked, promotion: result?.promotion ?? null, heard }), stableJson({ asked: 0, promotion: { room: ROOM, chapter }, heard: [ID] }),
+            "{asked: the Prep windows opened on the primary; promotion: what the discovery answers for the announcer to ask; heard: the announcer on the writer's call of the body's hook}");
+    }],
+    ["T1 D2-09 - the opening roll moves no Hope and no Despair, drawn for the killer's player with Hope and with Despair (2.0 line T1 EXP-PL-03; scripts/roll-draw.mjs, despair-award.mjs `rollPaysResources`, `incidentRollExempt`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (D2-09: "Rzuty w incydencie nie daja Despair ani Hope"; D2-11: the opening and the crisis
+         * rolls). A direct murder between two students with players, its invitation held; the opening thrown as
+         * `throwOpeningRoll` throws it and drawn as the killer's player's (`drawnForPlayer`), once at the GM's faces 9 and 4
+         * (Hope), once at 4 and 9 (Despair). Read: the killer's Hope and their Monokuma's pool, after less before, over each,
+         * and the drawn record's `noResources`. Red at 658302a: Hope +1 on the first, the pool +1 on the second.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        const M = await import("./murder.mjs");
+        const rolls = await import("./action-rolls.mjs");
+        const { getDespair } = await import("./despair.mjs");
+        const { monokumaFor } = await import("./assignments.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const owner = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(owner);
+        const mono = monokumaFor(killer);
+        must(mono, `${killer.name} has no Monokuma to feed - this would measure nothing`);
+        const hope = () => Number(killer.system?.resources?.hope?.value ?? 0);
+        const pool = () => Number(getDespair(mono.id) ?? 0);
+        const opening = () => rolls.rollTrait(killer, "body", { remember: false, byGm: true, actionKey: "murderOpening",
+            title: game.i18n.localize("DRPG.Roll.opening.killer"), dc: 8, context: { side: "killer" } });
+        const read = [];
+        const hopeWas = hope(), poolWas = pool();
+        try {
+            for (const faces of [{ hope: 9, fear: 4 }, { hope: 4, fear: 9 }]) {
+                await heldInvitations(async () => {
+                    await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+                    must(M.murderState()?.stage === "openingRoll", "the incident is not waiting on its opening - this would measure nothing");
+                    const [h, d] = [hope(), pool()];
+                    const F = await drawnForPlayer(owner(killer), killer, { actionKey: "murderOpening", pay: false, faces,
+                        thrower: async () => { const outcome = await opening(); return { outcome, message: outcome?.raw?.message ?? null }; } });
+                    await settle();
+                    read.push([hope() - h, pool() - d, F.record?.noResources ?? null]);
+                    await F.putBack();
+                    if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+                });
+            }
+        } finally {
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            const { adjustDespair } = await import("./despair.mjs");
+            if (pool() !== poolWas) await adjustDespair(mono.id, poolWas - pool());
+            if (hope() !== hopeWas) await killer.update({ "system.resources.hope.value": hopeWas });
+            await settle();
+        }
+        equal(stableJson(read), stableJson([[0, 0, true], [0, 0, true]]), "[with Hope, with Despair] x [the killer's Hope moved, the Monokuma's pool moved, the record's noResources]");
+    }],
+    ["T1 D2-09 - a crisis roll moves no Hope and no Despair, drawn for the victim's player with Hope and with Despair (2.0 line T1 EXP-PL-03; scripts/roll-draw.mjs, despair-award.mjs `rollPaysResources`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (D2-09, D2-11). A direct murder's fight (`fightOpen`); the victim's Leave a Clue roll
+         * thrown as the crisis road throws it and drawn as their player's (`drawnForPlayer`, key `crisis`), at the GM's faces 9
+         * and 4, then 4 and 9. Read:
+         * the victim's Hope and their Monokuma's pool, after less before, over each. Red at 658302a: Hope +1, the pool +1.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        const M = await import("./murder.mjs");
+        const rolls = await import("./action-rolls.mjs");
+        const { getDespair, adjustDespair } = await import("./despair.mjs");
+        const { monokumaFor } = await import("./assignments.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const owner = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(owner);
+        const mono = monokumaFor(victim);
+        must(mono, `${victim.name} has no Monokuma to feed - this would measure nothing`);
+        const hope = () => Number(victim.system?.resources?.hope?.value ?? 0);
+        const pool = () => Number(getDespair(mono.id) ?? 0);
+        const read = [];
+        const hopeWas = hope(), poolWas = pool();
+        try {
+            await fightOpen(M, killer, victim);
+            for (const faces of [{ hope: 9, fear: 4 }, { hope: 4, fear: 9 }]) {
+                const [h, d] = [hope(), pool()];
+                // Thrown as the crisis road throws it (`rollTrait`, key `crisis`), so the suite's own throw here is the
+                // incident's roll too, as the opening's is above; a neutral roll here would pay as any roll of the GM's.
+                const F = await drawnForPlayer(owner(victim), victim, { actionKey: "crisis", pay: false, faces, trait: "hand",
+                    thrower: async () => { const outcome = await rolls.rollTrait(victim, "hand", { remember: false, actionKey: "crisis", context: { crisis: "leaveClue" } });
+                        return { outcome, message: outcome?.raw?.message ?? null }; },
+                    edit: p => ({ ...p, context: { ...(p.context ?? {}), crisis: "leaveClue" } }) });
+                await settle();
+                read.push([hope() - h, pool() - d]);
+                await F.putBack();
+            }
+        } finally {
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            if (pool() !== poolWas) await adjustDespair(mono.id, poolWas - pool());
+            if (hope() !== hopeWas) await victim.update({ "system.resources.hope.value": hopeWas });
+            await settle();
+        }
+        equal(stableJson(read), stableJson([[0, 0], [0, 0]]), "[with Hope, with Despair] x [the victim's Hope moved, the Monokuma's pool moved]");
+    }],
+    ["T1 DAY-03 - a second GM's lights read the room through the primary: the primary answers each declaration's standing from its own record, and any other GM asks it (2.0 line T1; scripts/eclipse.mjs `standingsAtTheLights`, `standingsOnPrimary`; bridge-table.mjs `eclipse.judge`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (DAY-03, the recommendation the owner took: "przez glownego (most)"). One browser here, the
+         * primary: a declaration in an Eclipse the suite opens, its killer stood alone with one other. Read: the primary's
+         * answer for that Eclipse (`standingsOnPrimary`) and for a name that is none, the bridge's row for the ask, and the
+         * road a GM who is not the primary takes (`standingsAtTheLights` asks `requestEclipseJudge` off the primary). With a
+         * second GM: scenario 57's DAY-03. Red at f2523df: no `standingsOnPrimary`.
+         */
+        needs(env.primaryGm(), "the record of lawful places is the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim");
+        needs(world.atLeast("studentTokensOnScreen", 2), "the two are stood in one room by their tokens");
+        needs(world.atLeast("namedRooms", 2), "one room is left to the two of them");
+        const E = await import("./eclipse.mjs");
+        const S = await import("./gm-stores.mjs");
+        const M = await import("./murder.mjs");
+        const { BRIDGE_ACTIONS } = await import("./bridge-table.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        must(typeof E.standingsOnPrimary === "function", "eclipse.mjs has no standingsOnPrimary - the lights read the room on whichever GM ends the Eclipse");
+        must(!E.isEclipse() && !M.murderState(), "an Eclipse or an incident is running - this would measure something else");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/eclipse.mjs`).then(lfText));
+        const road = fnSource(src, "standingsAtTheLights") ?? "";
+        const stood = await aloneTogether(killer, victim, { asked: true });
+        const read = {};
+        try {
+            await E.startEclipse();
+            await settle();
+            await S.pendingMurderStore.patch(killer.id, { room: stood.room, note: "", at: 1, approved: null, eclipse: E.eclipseId() });
+            read.here = await E.standingsOnPrimary(E.eclipseId());
+            read.none = await E.standingsOnPrimary("T1-DAY-03-none");
+        } finally {
+            // The row first: an Eclipse ended with a declaration standing asks the lights' question, and waits on it.
+            if (S.pendingMurderStore.has(killer.id)) await S.pendingMurderStore.drop(killer.id);
+            if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
+            await stood.back();
+        }
+        const row = BRIDGE_ACTIONS["eclipse.judge"];
+        equal(stableJson({ ...read, row: [row?.answer ?? null, Boolean(row?.claims?.eclipse)],
+            road: [/!isPrimaryGm\(\)/.test(road), /requestEclipseJudge\(\{ eclipse: id \}\)/.test(road), /standingsHere\(all\)/.test(road)] }),
+        stableJson({ here: { [killer.id]: { room: stood.room, present: 1, victimId: victim.id } }, none: {}, row: ["reply", true], road: [true, true, true] }),
+            "{here: the primary's standings for the Eclipse; none: for a name with no declaration; row: the bridge row's answer and claim; road: off the primary the lights ask the primary, and read here only without one}");
+    }],
+    ["T1 EXP-PL-02 - a declaration the GM refuses at the lights is never veiled (2.0 line T1; scripts/eclipse.mjs `endEclipseNow`, `judgePendingMurders`, `askAtTheLights`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (EXP-PL-02, the owner's recommendation: "Rozstrzygac otwarcie morderstwa przed zapaleniem
+         * swiatel ... zeby zaslona szla tylko na potwierdzone morderstwo"). One declaration, its killer alone with one other,
+         * no GM's answer on its card; the lights' window answered No (`lightsOnOne`). Read: the veil's row or flag as the
+         * window opens, any flag on the killer's tokens over the whole run, the window asked once, and the killer told the
+         * refusal. Red at f2523df: the veil stood as the window opened (the killer veiled before the GM was asked).
+         */
+        needs(env.primaryGm(), "the veil and the lights' judgement are the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer whose player is told, and a victim");
+        needs(world.atLeast("studentTokensOnScreen", 2), "the two are stood in one room by their tokens");
+        needs(world.atLeast("namedRooms", 2), "one room is left to the two of them");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        equal(M.murderState(), null, "an incident was already running when this scenario started");
+        const out = await lightsOnOne(killer, victim, { answer: "no" });
+        const refused = game.i18n.localize("DRPG.Action.murderRefused");
+        equal(stableJson([out.asked, out.atWindow.map(w => w.veiled), out.flagged, out.told.filter(t => t.includes(refused)).length]), stableJson([1, [false], false, 1]),
+            "[the lights' window asked, the veil standing as it opened, a token of the killer flagged veiled over the run, the refusal told]");
+    }],
+    ["T1 EXP-PL-02 - the lights' question is asked before the clock moves (2.0 line T1; scripts/eclipse.mjs `judgePendingMurders`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (EXP-PL-02). As above; read as the lights' window opens: whether the Eclipse still stands.
+         * Red at f2523df: the window opened after the clock's write had cleared the Eclipse.
+         */
+        needs(env.primaryGm(), "the lights' judgement is the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim");
+        needs(world.atLeast("studentTokensOnScreen", 2), "the two are stood in one room by their tokens");
+        needs(world.atLeast("namedRooms", 2), "one room is left to the two of them");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        equal(M.murderState(), null, "an incident was already running when this scenario started");
+        const out = await lightsOnOne(killer, victim, { answer: "no" });
+        equal(stableJson(out.atWindow.map(w => w.eclipse)), stableJson([true]), "[the Eclipse standing as each lights' window opened]");
+    }],
+    ["T1 DAY-04 - a declaration outlives a reload at the lights' question: its row stands, unjudged, while the window is open (2.0 line T1; scripts/eclipse.mjs `judgePendingMurders`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (DAY-04, the owner's recommendation: "Usuwac zgloszenie dopiero po osadzie"). As above; read
+         * as the lights' window opens - the moment a GM's reload would cut the judgement off: the row in the GMs' store and
+         * its verdict, and the Eclipse; then the row after the lights (dropped once judged). Red at f2523df: the row was
+         * dropped before the window.
+         */
+        needs(env.primaryGm(), "the lights' judgement is the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim");
+        needs(world.atLeast("studentTokensOnScreen", 2), "the two are stood in one room by their tokens");
+        needs(world.atLeast("namedRooms", 2), "one room is left to the two of them");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        equal(M.murderState(), null, "an incident was already running when this scenario started");
+        const out = await lightsOnOne(killer, victim, { answer: "no" });
+        equal(stableJson([out.atWindow.map(w => [w.row, w.verdict, w.eclipse]), out.row]), stableJson([[[true, null, true]], null]),
+            "[as the window opened: [the row, its verdict, the Eclipse]; the row after the lights]");
+    }],
+    ["T1 DAY-04 - an unjudged row of an ended Eclipse is dropped at the primary's ready and its killer told and given the action back (2.0 line T1; scripts/eclipse.mjs `sweepLostDeclarations`, `loseDeclaration`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (DAY-04; the owner's default P3: the action comes back). No Eclipse running; two rows of an
+         * Eclipse that has ended, as a reload left them: one never judged, one judged to open in another time of day. The
+         * primary's sweep at ready (`sweepLostDeclarations`) is run. Read: what it answers, the rows after, the lines the
+         * killer's player is sent (`declarationLost`), the GMs' whispers with the killer's name, and the killer's actions
+         * before and after. Red at f2523df: no `sweepLostDeclarations`.
+         */
+        needs(env.primaryGm(), "the sweep is the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "two killers whose players are told");
+        const E = await import("./eclipse.mjs");
+        const S = await import("./gm-stores.mjs");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        must(typeof E.sweepLostDeclarations === "function", "eclipse.mjs has no sweepLostDeclarations - the rows are not met at ready");
+        must(!E.isEclipse() && !M.murderState(), "an Eclipse or an incident is running - this would measure something else");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [a, b] = livingStudents().filter(player);
+        for (const k of [a, b]) await actionsReach(k, 3);
+        const ACT = "system.resources.actions.value";
+        const was = [a, b].map(k => foundry.utils.getProperty(k._source, ACT));
+        for (const k of [a, b]) await k.update({ [ACT]: 1 });
+        const told = new Map([[player(a).id, []], [player(b).id, []]]);
+        const { contentOf } = await import("./secret.mjs");
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        const socket = game.socket;
+        const ownEmit = Object.getOwnPropertyDescriptor(socket, "emit");
+        const send = socket.emit;
+        socket.emit = function (event, packet, options, ...rest) {
+            if (packet?.action === "secret.card") for (const to of options?.recipients ?? []) told.get(to)?.push(String(packet.html ?? "").replace(/<[^>]+>/g, " "));
+            return send.call(this, event, packet, options, ...rest);
+        };
+        let out = null;
+        const after = {};
+        try {
+            await S.pendingMurderStore.patch(a.id, { room: "SUITE", note: "", at: 1, approved: null, eclipse: "SUITE-ENDED", verdict: null, lightsMark: null });
+            await S.pendingMurderStore.patch(b.id, { room: "SUITE", note: "", at: 2, approved: true, eclipse: "SUITE-ENDED",
+                verdict: { outcome: "open", victimId: a.id, room: "SUITE", trait: "body" }, lightsMark: "0:0:SUITE" });
+            out = await E.sweepLostDeclarations();
+            await settle();
+            after.rows = [S.pendingMurderStore.has(a.id), S.pendingMurderStore.has(b.id)];
+            after.actions = [a, b].map(k => foundry.utils.getProperty(k._source, ACT));
+            after.incident = Boolean(M.murderState());
+            const gmWords = made.map(id => game.messages.get(id)).filter(m => m?.whisper?.length && m.whisper.every(u => game.users.get(u)?.isGM))
+                .map(m => String(contentOf(m) ?? ""));
+            after.gm = [a, b].map(k => gmWords.some(t => t.includes(k.name)));
+        } finally {
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            Hooks.off("createChatMessage", hook);
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            await S.pendingMurderStore.dropMany([a.id, b.id].filter(k => S.pendingMurderStore.has(k)));
+            for (const [i, k] of [a, b].entries()) await k.update({ [ACT]: was[i] });
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await settle();
+        }
+        const lost = game.i18n.localize("DRPG.Eclipse.declarationLost");
+        equal(stableJson({ out, ...after, told: [a, b].map(k => told.get(player(k).id).filter(t => t.includes(lost)).length) }),
+        stableJson({ out: { opened: 0, lost: 2 }, rows: [false, false], actions: [2, 2], incident: false, gm: [true, true], told: [1, 1] }),
+            "{out: the sweep's answer; rows: each row after; actions: each killer's actions after (1 before); incident: one opened; told: the lost line to each killer's player; gm: a GMs' line naming each killer}");
+    }],
+    ["T1 EXP-PL-07 - a GM's refusal gives the declaration's action back (2.0 line T1; scripts/eclipse.mjs `ruleOnParkedMurder`, `refundDeclaration`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (EXP-PL-07, the owner's recommendation: "Zwrot akcji przy odmowie GM-a"). A declaration in an
+         * Eclipse the suite opens, its killer's actions set to one below their maximum; the GM refuses it from the card
+         * (`ruleOnParkedMurder(killerId, false)`). Read: the killer's actions before and after, and the row after. Red at
+         * f2523df: the action stayed spent.
+         */
+        needs(env.primaryGm(), "the declaration's store is the GMs'");
+        needs(world.atLeast("studentsWithConnectedPlayer", 1), "a killer with a player");
+        const E = await import("./eclipse.mjs");
+        const S = await import("./gm-stores.mjs");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        must(!E.isEclipse() && !M.murderState(), "an Eclipse or an incident is running - this would measure something else");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer] = livingStudents().filter(player);
+        await actionsReach(killer, 3);
+        const ACT = "system.resources.actions.value";
+        const was = foundry.utils.getProperty(killer._source, ACT);
+        const read = {};
+        try {
+            // After the Eclipse's start, which refills the actions.
+            await E.startEclipse();
+            await settle();
+            await killer.update({ [ACT]: 1 });
+            await (await import("./sheet-audit.mjs")).judgedFor(killer.id);
+            await S.pendingMurderStore.patch(killer.id, { room: "SUITE", note: "", at: 1, approved: null, eclipse: E.eclipseId(), verdict: null, lightsMark: null });
+            read.before = foundry.utils.getProperty(killer._source, ACT);
+            await E.ruleOnParkedMurder(killer.id, false);
+            await settle();
+            read.after = foundry.utils.getProperty(killer._source, ACT);
+            read.row = S.pendingMurderStore.has(killer.id);
+        } finally {
+            if (E.isEclipse()) await E.endEclipse({ advance: false }).catch(() => {});
+            if (S.pendingMurderStore.has(killer.id)) await S.pendingMurderStore.drop(killer.id);
+            await killer.update({ [ACT]: was });
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ before: 1, after: 2, row: false }), "{the killer's actions before and after the refusal, the row after}");
+    }],
+    ["T1 EXP-PL-07 - a second declaration at the lights is refunded like a refusal (2.0 line T1; scripts/eclipse.mjs `judgePendingMurders`, `refundDeclaration`; the line's default P2)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (EXP-PL-07, P2: a second declaration and a refused betrayal say the refusal's words, so they
+         * give its action back, or the difference would tell a killer that another incident runs - D6). Two declarations of
+         * one Eclipse, each killer alone with one other: the first allowed on its card (it opens), the second allowed too
+         * (refused at the lights as the second). Read: the second killer's actions as the Eclipse ran (the start's refill,
+         * one below the maximum the fixture raises) and after the lights. Red at f2523df: the second's action stayed spent.
+         */
+        needs(env.primaryGm(), "the lights' judgement is the primary GM's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "two killers with players");
+        needs(world.atLeast("livingStudents", 4), "two killers and their two victims");
+        needs(world.atLeast("studentTokensOnScreen", 4), "the four are stood in rooms by their tokens");
+        needs(world.atLeast("namedRooms", 3), "a room is left to each pair");
+        const M = await import("./murder.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [first, second] = livingStudents().filter(player);
+        const [va, vb] = livingStudents().filter(a => a !== first && a !== second);
+        must(va && vb, "no two other students to stand with the killers - this would measure nothing");
+        equal(M.murderState(), null, "an incident was already running when this scenario started");
+        await actionsReach(second, 3);
+        const ACT = "system.resources.actions.value";
+        const was = foundry.utils.getProperty(second._source, ACT);
+        let out = null, after = null, before = null;
+        try {
+            out = await lightsOnOne(first, va, { row: { approved: true, trait: "body" }, more: async id => {
+                // The actions the Eclipse's start refilled, one below the maximum the fixture raised (3): the refund's room.
+                await settle();
+                before = foundry.utils.getProperty(second._source, ACT);
+                const stood = await aloneTogether(second, vb, { asked: true });
+                await S.pendingMurderStore.patch(second.id, { room: stood.room, note: "SUITE T1 second", at: 2, approved: true, trait: "body", eclipse: id });
+                return [{ id: second.id, back: stood.back }];
+            } });
+            after = foundry.utils.getProperty(second._source, ACT);
+        } finally {
+            await second.update({ [ACT]: was });
+            await settle();
+        }
+        must(before === 2, `the Eclipse's start did not refill the second killer to 2 below a maximum of 3 (${before}) - this would measure nothing`);
+        equal(stableJson({ asked: out.asked, before, after }), stableJson({ asked: 0, before: 2, after: 3 }),
+            "{asked: the lights' windows (both allowed on their cards); before: the second killer's actions as the Eclipse ran; after: after the lights}");
+    }],
+    ["T1 D2-06 - the victim survived: the mask stands after the incident's end, and ends when the killer leaves the room (2.0 line T1 MURDER-02; scripts/mask-gm.mjs `endMasksAtClose`, `maskEndsAtClose`, `maskLeftRoom`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (D2-06: "Gdy ofiara przezyla incydent, maska zabojcy zostaje do konca pory dnia albo do
+         * wyjscia zabojcy z pokoju, cokolwiek nastapi pierwsze"). A fight opened on Hope behind a mask (`fightOpen`), ended
+         * by the GM with the victim alive; then the killer's token carried to another named room. Read after the close and
+         * after the walk: the mask's row, the killer's masked tokens, the killer's player muted by the mask, and the line
+         * the killer was told. Red at 94af3e9: the close ended the mask and told "incident".
+         */
+        needs(env.primaryGm(), "the mask is the primary's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim with players");
+        needs(world.atLeast("namedRooms", 2), "the killer is carried to another room");
+        const M = await import("./murder.mjs");
+        const MG = await import("./mask-gm.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const { locateActor, allRooms, positionIn } = await import("./movement.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const lines = { incident: game.i18n.localize("DRPG.Mask.endedIncident"), room: game.i18n.localize("DRPG.Mask.endedLeftRoom") };
+        const text = w => w.html.replace(/<[^>]+>/g, " ");
+        const masked = () => [...game.scenes].flatMap(s => [...s.tokens]).filter(t => t.actorId === killer.id && MG.isMaskedToken(t)).length > 0;
+        const reading = words => {
+            const said = words.filter(w => w.to.includes(player(killer).id)).map(text);
+            return { row: MG.maskStands(killer.id), masked: masked(), muted: MG.maskMutedIds().has(player(killer).id),
+                told: Object.keys(lines).filter(k => said.some(t => t.includes(lines[k]))) };
+        };
+        const token = canvas?.scene?.tokens?.find(t => t.actorId === killer.id) ?? null;
+        must(token, "the killer has no token on the scene on screen - this would measure nothing");
+        const was = { x: token.x, y: token.y };
+        const clock = getClock();
+        const read = {};
+        let stood = null;
+        try {
+            stood = await aloneTogether(killer, victim, { asked: true });
+            await fightOpen(M, killer, victim);
+            const crime = locateActor(killer)?.room ?? null;
+            const away = allRooms(canvas.scene).find(r => r !== crime) ?? null;
+            must(MG.maskStands(killer.id) && crime && away, "the fight put up no mask, or no other room to carry the killer to - this would measure nothing");
+            read.closed = reading(await wordsSent(async () => { await M.endMurder({ followUp: false }); await settle(); }));
+            read.left = reading(await wordsSent(async () => {
+                await token.update(positionIn(away, token), { teleport: true, movementAction: "displace", animate: false });
+                await until(() => !MG.maskStands(killer.id), 3000);
+                await settle();
+            }));
+        } finally {
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            await MG.endMask(killer.id, "test");
+            await c3Incident(clock);
+            await token.update(was, { teleport: true, movementAction: "displace", animate: false });
+            await stood?.back();
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ closed: { row: true, masked: true, muted: true, told: [] }, left: { row: false, masked: false, muted: false, told: ["room"] } }),
+            "{closed: after the GM's End with the victim alive; left: after the killer's token left the room} x {the mask's row, the killer's tokens masked, muted by the mask, the lines told}");
+    }],
+    ["T1 D2-06 - the victim survived: the mask stands after the incident's end, and ends with the time of day (2.0 line T1 MURDER-02; scripts/mask-gm.mjs `endMasksAtClose`, `endMasksBeforeTheBoard`; clock.mjs `advanceTimeOfDay`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (D2-06). As the test above, but the clock moves on to the next time of day after the close
+         * (clock.mjs `advanceTimeOfDay`, which ends every mask before any board, `endMasksBeforeTheBoard`). Read after the
+         * close and after the advance: the mask's row, the killer's masked tokens, the line told. Put back: the clock. Red at
+         * 94af3e9: the close ended the mask.
+         */
+        needs(env.primaryGm(), "the mask is the primary's");
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim with players");
+        const M = await import("./murder.mjs");
+        const MG = await import("./mask-gm.mjs");
+        const { advanceTimeOfDay } = await import("./clock.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const lines = { incident: game.i18n.localize("DRPG.Mask.endedIncident"), timeOfDay: game.i18n.localize("DRPG.Mask.ended") };
+        const text = w => w.html.replace(/<[^>]+>/g, " ");
+        const masked = () => [...game.scenes].flatMap(s => [...s.tokens]).filter(t => t.actorId === killer.id && MG.isMaskedToken(t)).length > 0;
+        const reading = words => {
+            const said = words.filter(w => w.to.includes(player(killer).id)).map(text);
+            return { row: MG.maskStands(killer.id), masked: masked(), told: Object.keys(lines).filter(k => said.some(t => t.includes(lines[k]))) };
+        };
+        const clock = getClock();
+        const read = {};
+        let stood = null;
+        try {
+            stood = await aloneTogether(killer, victim, { asked: true });
+            await fightOpen(M, killer, victim);
+            must(MG.maskStands(killer.id), "the fight put up no mask - this would measure nothing");
+            read.closed = reading(await wordsSent(async () => { await M.endMurder({ followUp: false }); await settle(); }));
+            read.advanced = reading(await wordsSent(async () => { await advanceTimeOfDay(); await settle(); }));
+        } finally {
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            await MG.endMask(killer.id, "test");
+            await c3Incident(clock);
+            await stood?.back();
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ closed: { row: true, masked: true, told: [] }, advanced: { row: false, masked: false, told: ["timeOfDay"] } }),
+            "{closed: after the GM's End with the victim alive; advanced: after the clock's next time of day} x {the mask's row, the killer's tokens masked, the lines told}");
+    }],
+    ["T1 MURDER-01 - an opening outside an Eclipse veils no token and blocks no microphone, and a failed one changes nothing on the map (2.0 line T1; D2-07; scripts/mask-gm.mjs `veilWanted`, murder-rules.mjs `openMurder`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-01; the owner's D2-07: "Poza Eclipse token zabojcy nie znika na czas rzutu
+         * otwarcia. Przy porazce nic sie na mapie nie zmienia"). A direct murder opened as the murder window opens it (no
+         * `atLights`), its invitation held. Read before the roll: the GMs' veil row, the killer's tokens' flag and whether the
+         * killer's player is among the blocked (`veilMutedIds`); then a failed opening, and every write to the killer's tokens
+         * over the whole run. Red at 07c93d1: the row, the flag and the block stood before the roll, and the failure wrote
+         * the flag off again.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        const M = await import("./murder.mjs");
+        const K = await import("./mask-gm.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const owner = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(owner);
+        const kp = owner(killer);
+        const tokens = () => game.scenes.contents.flatMap(scene => scene.tokens.filter(t => t.actorId === killer.id));
+        must(tokens().length > 0, `${killer.name} has no token - this would measure nothing`);
+        const writes = [];
+        const hook = Hooks.on("updateToken", (doc, changes) => { if (doc.actorId === killer.id) writes.push(Object.keys(foundry.utils.flattenObject(changes ?? {}))); });
+        const read = {};
+        try {
+            await S.veilStore.whenHydrated();
+            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" }));
+            await K.settleVeils();
+            await settle();
+            read.before = [M.murderState()?.stage ?? null, S.veilStore.has(killer.id), tokens().some(t => t._source.flags?.[MODULE_ID]?.veiled === true), K.veilMutedIds().has(kp.id)];
+            await M.resolveKillerOpening({ total: 1, isCritical: false, withHope: false });
+            await settle();
+            read.after = [M.murderState()?.active ?? null, S.veilStore.has(killer.id)];
+        } finally {
+            Hooks.off("updateToken", hook);
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            if (S.veilStore.has(killer.id)) await S.veilStore.drop(killer.id);
+            for (const t of tokens()) if (t._source.flags?.[MODULE_ID]?.veiled !== undefined) await t.update(K.unveilPatch((await import("./utils.mjs")).forcedDeletion()));
+            await settle();
+        }
+        read.writes = writes.length;
+        equal(stableJson(read), stableJson({ before: ["openingRoll", false, false, false], after: [null, false], writes: 0 }),
+            "{before the roll: [the stage, a veil row, a token flagged veiled, the killer's player blocked]; after the failed roll: [an incident, a veil row]; writes: the writes to the killer's tokens over the run}");
+    }],
+    ["T1 D2-12 - a Hope opening outside an Eclipse puts the \"?\" on at once: the mask stands before the stage moves on (2.0 line T1; D2-12; scripts/murder-rules.mjs `resolveKillerOpening`, mask-gm.mjs `maskKiller`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (D2-12: "przy udanym otwarciu (Hope albo krytyk) poza Eclipse maska "?" zakladana od razu,
+         * choc stol widzi zamiane"). An opening outside an Eclipse, its invitation held, scored on Hope. Read: whether the
+         * killer's tokens were masked by the time the incident's stage read "incident" (an `updateSetting` hook on the world
+         * half), the mask standing after, and no veil on the run. Nothing red to show at 07c93d1: the order is today's; the
+         * test holds it through MURDER-01.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        const M = await import("./murder.mjs");
+        const K = await import("./mask-gm.mjs");
+        const S = await import("./gm-stores.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const owner = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(owner);
+        const tokens = () => game.scenes.contents.flatMap(scene => scene.tokens.filter(t => t.actorId === killer.id));
+        must(tokens().length > 0, `${killer.name} has no token - this would measure nothing`);
+        const atStage = [];
+        let veiled = false;
+        const hook = Hooks.on("updateSetting", setting => {
+            if (setting?.key !== `${MODULE_ID}.murderState`) return;
+            if (M.murderState()?.stage === "incident") atStage.push(tokens().every(t => K.isMaskedToken(t)));
+        });
+        const veilHook = Hooks.on("updateToken", doc => { if (doc.actorId === killer.id && doc._source.flags?.[MODULE_ID]?.veiled) veiled = true; });
+        const read = {};
+        try {
+            await heldInvitations(() => M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" }));
+            await K.settleVeils();
+            await M.resolveKillerOpening({ total: 20, isCritical: false, withHope: true });
+            await settle();
+            read.run = [atStage.length > 0 && atStage.every(Boolean), K.maskStands(killer.id), veiled];
+        } finally {
+            Hooks.off("updateSetting", hook);
+            Hooks.off("updateToken", veilHook);
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            if (K.maskStands(killer.id)) await K.endMask(killer.id, "suite");
+            if (S.veilStore.has(killer.id)) await S.veilStore.drop(killer.id);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ run: [true, true, false] }),
+            "{run: [every token masked when the stage read the fight, the mask standing after the roll, a token veiled on the way]}");
+    }],
+    ["T1 D2-08 - a failed opening whispers the victim once, naming nobody (2.0 line T1; D2-08, D2-10; scripts/murder-rules.mjs `resolveKillerOpening`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (D2-08: "Gdy rzut otwarcia morderstwa sie nie uda, ofiara dostaje powiadomienie o probie";
+         * D2-10: "powiadomienie ofiary o nieudanej probie nie mowi, kto probowal"). A direct murder opened outside an Eclipse,
+         * its invitation held, its opening failed. Read: every packet this GM sends addressed to the victim's player that
+         * carries a card's words (secret.mjs `sendWords`: a veiled card's words travel so), the words' text, and whether any
+         * names the killer. Red at 07c93d1: none reached the victim.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        const M = await import("./murder.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const owner = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(owner);
+        const vp = owner(victim);
+        const made = [];
+        const hook = Hooks.on("createChatMessage", m => made.push(m.id));
+        const lines = [];
+        const socket = game.socket;
+        const own = Object.getOwnPropertyDescriptor(socket, "emit");
+        const send = socket.emit;
+        socket.emit = function (event, packet, options, ...rest) {
+            if (packet?.action === "murder.openingAsk") return true;
+            if ((options?.recipients ?? []).includes(vp.id) && typeof packet?.html === "string") {
+                lines.push(packet.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+            }
+            return send.call(this, event, packet, options, ...rest);
+        };
+        try {
+            await M.openMurder({ killerId: killer.id, victimId: victim.id, openingTrait: "body" });
+            await M.resolveKillerOpening({ total: 1, isCritical: false, withHope: false });
+            await settle();
+        } finally {
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+            Hooks.off("createChatMessage", hook);
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            for (const id of made) await game.messages.get(id)?.delete().catch(() => {});
+            await settle();
+        }
+        const said = game.i18n.localize("DRPG.Murder.victimAttemptFailed");
+        const told = lines.filter(line => line.includes(said));
+        equal(stableJson({ told: told.length, named: lines.some(line => line.includes(killer.name)), others: lines.length - told.length }),
+            stableJson({ told: 1, named: false, others: 0 }),
+            `{told: the words reaching the victim's player that are the attempt's notice; named: any of them naming the killer; others: any other words to them}: ${stableJson(lines)}`);
+    }],
+    // T3 investigation-trial-chapter
+    ["T3 TRIAL-02 - a Finish of the chapter's end relayed with none stopped answers the reason's key, and no toast on the primary", async () => {
+        /*
+         * 2.0 line T3 TRIAL-02, 27.11.2026 (Forge S2 G1, F3-forge-PC-2.md). A second full GM's Finish of the chapter's end
+         * is run here by `chapter.end` (bridge-runs-records.mjs `handleChapterEnd`); with no end stopped the primary's own
+         * Finish refuses with `DRPG.Chapter.notStopped`, which was a toast on this primary's screen and "nothing was carried
+         * out" on the asker's. Called as the runner calls it, the warnings caught: the run's answer and the toasts here. Red
+         * at 0b69122: `{ refused }` and one toast. Nothing is written: a Finish with nothing stopped runs no step.
+         */
+        needs(env.primaryGm(), "the relay runs on the primary GM alone");
+        const C = await import("./chapter.mjs");
+        must(!C.chapterEndStopped(), "an end stands stopped in this world - the Finish would run it");
+        const { handleChapterEnd } = await import("./bridge-runs-records.mjs");
+        const warned = [], warn = ui.notifications.warn;
+        let answer = null;
+        try {
+            ui.notifications.warn = (message, ...rest) => { warned.push(String(message)); };
+            answer = await handleChapterEnd({ finish: true });
+        } finally {
+            ui.notifications.warn = warn;
+        }
+        equal(stableJson({ key: answer?.reply?.relayedRefusal?.key ?? null, refused: answer?.refused ?? null, toasts: warned.length }),
+            stableJson({ key: "DRPG.Chapter.notStopped", refused: null, toasts: 0 }),
+            "{key: the reason the run answers; refused: its bridge refusal; toasts: the warnings on the primary}");
+    }],
+    ["T3 VOICE-09 - a relayed Fix voice without LiveKit answers resetRefused.livekit", async () => {
+        /*
+         * 2.0 line T3 VOICE-09, 27.11.2026. A second full GM's Fix voice is run here by `voice.reset`
+         * (bridge-runs-records.mjs `handleVoiceReset`); with no LiveKit on this primary nothing is sent, and the asker read
+         * "nothing was carried out". LiveKit stood in as not active (`game.modules.get` answers it inactive for the run),
+         * the warnings caught. Red at 0b69122: `{ refused }`. Nothing is sent or written: no LiveKit, no pass.
+         */
+        needs(env.primaryGm(), "the relay runs on the primary GM alone");
+        needs(env.replaceable(game.modules, "get", "`game.modules.get`"));
+        const { handleVoiceReset } = await import("./bridge-runs-records.mjs");
+        const own = Object.getOwnPropertyDescriptor(game.modules, "get");
+        const get = game.modules.get;
+        const warned = [], warn = ui.notifications.warn;
+        let answer = null;
+        try {
+            game.modules.get = function (id, ...rest) { return id === "avclient-livekit" ? { id, active: false } : get.call(this, id, ...rest); };
+            ui.notifications.warn = message => { warned.push(String(message)); };
+            answer = await handleVoiceReset();
+        } finally {
+            ui.notifications.warn = warn;
+            if (own) Object.defineProperty(game.modules, "get", own); else delete game.modules.get;
+        }
+        equal(stableJson({ key: answer?.reply?.relayedRefusal?.key ?? null, refused: answer?.refused ?? null, toasts: warned.length }),
+            stableJson({ key: "DRPG.Voice.resetRefused.livekit", refused: null, toasts: 0 }),
+            "{key: the reason the run answers; refused: its bridge refusal; toasts: the warnings on the primary}");
+    }],
+    ["T3 MURDER-07 - a relayed announcement of a body already announced answers bodyAnnouncedAlready", async () => {
+        /*
+         * 2.0 line T3 MURDER-07, 27.11.2026. A second full GM's announcement is run here by `body.discover`
+         * (bridge-runs-records.mjs `handleBodyDiscover`), through the primary's own `discoverBody`, whose refusal of a body
+         * this chapter announced already (`DRPG.Chapter.bodyAnnouncedAlready`) was a toast on this primary's screen. The
+         * fixture is "a body already announced is marked in the GM's list and not announced twice in the chapter"'s: in
+         * Daily Life a death the GMs keep, announced by the GM's road in a room no region has, the hold answered; then the
+         * same body sent through the relay. Red at 0b69122: `{ refused }` and one toast. Everything put back.
+         */
+        needs(env.primaryGm(), "a discovery runs on the primary GM alone (`discoverBody`)");
+        const [victim] = cast(1);
+        const { killCharacter, discoverBody, reviveCharacter, isDeadForGm } = await import("./chapter.mjs");
+        const { bodyDiscovery, clearBodyDiscovery, isEclipse, bodiesFoundIn } = await import("./settings.mjs");
+        const { handleBodyDiscover } = await import("./bridge-runs-records.mjs");
+        must(!bodyDiscovery() && !isEclipse(), "a discovery is waiting on the GM or an Eclipse is open - the press would be refused for that");
+        const ROOM = "SUITE T3 MURDER-07 a room no region has";
+        const rows = () => bodiesFoundIn(getClock().chapter, seasonEpoch()).length;
+        const clockBefore = foundry.utils.deepClone(getClock());
+        const foundBefore = game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {};
+        const stampsBefore = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.bodiesFound) ?? {});
+        const seen = new Set(game.messages.map(m => m.id));
+        const D = foundry.applications.api.DialogV2;
+        const own = { confirm: Object.getOwnPropertyDescriptor(D, "confirm"), wait: Object.getOwnPropertyDescriptor(D, "wait") };
+        const warned = [], warn = ui.notifications.warn;
+        let answer = null, read = null;
+        try {
+            D.confirm = async () => false;
+            D.wait = async () => null;
+            await setClock({ phase: "dailyLife" });
+            must(await killCharacter(victim, { secret: true, keepBullets: true }), `${victim.name}'s death was not kept by the GMs`);
+            const before = rows();
+            await discoverBody({ room: ROOM, victim, scene: canvas?.scene ?? null });
+            await settle();
+            await clearBodyDiscovery();
+            must(rows() - before === 1, "the first announcement wrote no stamp - this would measure nothing");
+            ui.notifications.warn = message => { warned.push(String(message)); };
+            try {
+                answer = await handleBodyDiscover({ room: ROOM, victimId: victim.id, sceneId: canvas?.scene?.id ?? null });
+                await settle();
+            } finally {
+                ui.notifications.warn = warn;
+            }
+            read = { key: answer?.reply?.relayedRefusal?.key ?? null, name: answer?.reply?.relayedRefusal?.data?.name === victim.name,
+                refused: answer?.refused ?? null, toasts: warned.length, stamps: rows() - before };
+        } finally {
+            for (const [name, desc] of Object.entries(own)) {
+                if (desc) Object.defineProperty(D, name, desc); else delete D[name];
+            }
+            if (isDeadForGm(victim)) await reviveCharacter(victim, { quiet: true });
+            if (stableJson(game.settings.get(MODULE_ID, SETTINGS.bodyFound) ?? {}) !== stableJson(foundBefore)) {
+                await game.settings.set(MODULE_ID, SETTINGS.bodyFound, foundBefore);
+            }
+            await game.settings.set(MODULE_ID, SETTINGS.bodiesFound, stampsBefore);
+            if (getClock().phase !== clockBefore.phase) await setClock({ phase: clockBefore.phase });
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete();
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ key: "DRPG.Chapter.bodyAnnouncedAlready", name: true, refused: null, toasts: 0, stamps: 1 }),
+            "{key: the reason the run answers; name: it names the victim; refused: its bridge refusal; toasts: the warnings on the primary; stamps: the rows both announcements wrote}");
+    }],
+    ["T3 TRIAL-01 - a primary that reloaded mid-end marks its record halted at its ready, and finishes it on a second GM's Finish", async () => {
+        /*
+         * 2.0 line T3 TRIAL-01, 27.11.2026 (Forge S1b TRIAL-01). A record "applying" written by this browser with no end
+         * running here is what this primary's reload leaves; at its ready it marks it halted (chapter.mjs `markHaltedEnd`),
+         * so a second GM reads it stopped, and a second GM's Finish run here through `chapter.end` (bridge-runs-records.mjs
+         * `handleChapterEnd`) does the rest, writing the record without the mark. From Daily Life with no trial: the record
+         * asks the next morning alone. Read: the mark, a second GM's reading of it (a stand-in full GM, as E42-T12 stands
+         * one in), the Finish's answer, the day moved and the record after. The clock and the record are put back. Red at
+         * 0b69122: no `markHaltedEnd`.
+         */
+        needs(env.primaryGm(), "the chapter's end runs on the primary GM alone");
+        const C = await import("./chapter.mjs");
+        const { handleChapterEnd } = await import("./bridge-runs-records.mjs");
+        const { trialFloor } = await import("./trial-floor.mjs");
+        const { murderState } = await import("./murder.mjs");
+        const { isEclipse } = await import("./settings.mjs");
+        must(typeof C.markHaltedEnd === "function", "chapter.mjs has no markHaltedEnd: a reload of the primary mid-end leaves an end no second GM sees stopped");
+        must(!murderState() && !isEclipse() && !trialFloor(), "an incident, an Eclipse or a trial is open - the end would not run as asked");
+        const KEY = SETTINGS.chapterEnd;
+        const clock = foundry.utils.deepClone(getClock());
+        const SECOND = standInUser({ name: "T3 TRIAL-01 second GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const read = {};
+        try {
+            await setClock({ ...clock, phase: "dailyLife" });
+            const start = foundry.utils.deepClone(getClock());
+            const choices = { reveal: false, sweep: false, faint: false, keys: false, endTrial: false, nextChapter: false, nextSession: false, nextMorning: true };
+            await game.settings.set(MODULE_ID, KEY, { stage: "applying", by: game.user.id, at: 1, opened: null, choices, done: [], failed: [], notRun: [],
+                ending: { chapter: start.chapter, session: start.session, day: start.day ?? 1, phase: "dailyLife", stands: "dailyLife" } });
+            await settle();
+            const marked = await C.markHaltedEnd();
+            const record = foundry.utils.deepClone(game.settings.get(MODULE_ID, KEY) ?? {});
+            game.users.set(SECOND.id, SECOND);
+            const seen = C.chapterEndStopped(record, { users: game.users, me: SECOND.id, primary: game.user.id, running: false }) !== null;
+            game.users.delete(SECOND.id);
+            const again = await C.markHaltedEnd();
+            const answer = await handleChapterEnd({ finish: true });
+            await settle();
+            const after = game.settings.get(MODULE_ID, KEY) ?? {};
+            read.steps = [marked, record.halted?.why ?? null, seen, again, Array.isArray(answer?.reply), (getClock().day ?? 1) - (start.day ?? 1),
+                after.stage ?? null, "halted" in after];
+        } finally {
+            game.users.delete(SECOND.id);
+            await setClock(clock);
+            await game.settings.set(MODULE_ID, KEY, {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ steps: [true, "reload", true, false, true, 1, "done", false] }),
+            "{steps: [the mark written, its why, a second GM reads it stopped, a second mark, the Finish answers lines, days on, the record's stage after, the mark left]}");
+    }],
+    ["T3 TRIAL-08 - an entry into the trial cut after the budget is finished at the primary's ready: the reset and the fee run, the budget does not run again", async () => {
+        /*
+         * 2.0 line T3 TRIAL-08, 28.11.2026. The phase written into the clock and the page closed before its steps ran past the
+         * budget: the clock's setting set raw (no `setClock`, so none of `reconcilePhase` runs here), and a row of the GMs'
+         * store `phaseStepStore` as the writer left it - by a GM who is not connected, `done` and `started` the budget, and
+         * the steps that reach out of the world (the dead's microphones, the deaths' whisper, the hall) done too, so the
+         * steps left are the record's reset and the Key fee. A student's actions spent to 0 before: the budget, run again,
+         * would give them back. Then the primary's ready finish (clock.mjs `finishPhaseSteps`). Read: a field the reset
+         * blanks (`verdictApplied`), the fee's stamp (`keysCharged`), the student's actions and the row after. The clock,
+         * the record, the budgets, the pools and the store's rows are put back. Red at 5243413: no `finishPhaseSteps`.
+         */
+        needs(env.primaryGm(), "the primary finishes the steps");
+        const C = await import("./clock.mjs");
+        must(typeof C.finishPhaseSteps === "function", "clock.mjs has no finishPhaseSteps: an entry cut half way stays cut");
+        const { phaseStepStore } = await import("./gm-stores.mjs");
+        const { budgetsOf, putBackBudgets, setActions } = await import("./actions.mjs");
+        const { monokumas, getDespair, setDespair } = await import("./despair.mjs");
+        const { trialFloor } = await import("./trial-floor.mjs");
+        must(!trialFloor() && getClock().phase !== "classTrial", "a trial is open - the fixture would cut a real one");
+        const [actor] = cast(1);
+        const clock = foundry.utils.deepClone(getClock());
+        const record = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.trialProgress) ?? {});
+        const budgets = budgetsOf(), pools = monokumas().map(user => [user.id, getDespair(user.id)]);
+        const rowsBefore = Object.keys(phaseStepStore.entries() ?? {});
+        const KEY = "T3TRIAL08", GONE = "T3TRIAL08GONE000";
+        const read = {};
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, { ...record, chapter: clock.chapter, verdictApplied: true, keysCharged: false });
+            await setActions(actor, 0);
+            await game.settings.set(MODULE_ID, SETTINGS.clock, { ...clock, phase: "classTrial" });
+            await phaseStepStore.patch(KEY, { from: clock.phase, to: "classTrial", at: 1, by: GONE,
+                done: ["budget", "voices", "deaths", "follow"], failed: [], started: ["budget"] });
+            await settle();
+            const out = await C.finishPhaseSteps();
+            await settle();
+            const after = game.settings.get(MODULE_ID, SETTINGS.trialProgress) ?? {}, row = phaseStepStore.get(KEY) ?? {};
+            read.finished = out.map(x => [x.key, x.ran]);
+            read.record = [Boolean(after.verdictApplied), Boolean(after.keysCharged)];
+            read.actions = budgetsOf()[actor.id]?.value ?? null;
+            read.row = [...(row.done ?? [])].sort();
+            read.again = (await C.finishPhaseSteps()).length;
+        } finally {
+            await game.settings.set(MODULE_ID, SETTINGS.clock, clock);
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, record);
+            await putBackBudgets(budgets);
+            for (const [id, n] of pools) if (getDespair(id) !== n) await setDespair(id, n);
+            const extra = Object.keys(phaseStepStore.entries() ?? {}).filter(k => !rowsBefore.includes(k));
+            if (extra.length) await phaseStepStore.dropMany(extra);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ finished: [[KEY, ["reset", "fee"]]], record: [false, true], actions: 0,
+            row: ["budget", "deaths", "fee", "follow", "reset", "voices"], again: 0 }),
+            "{finished: [the row, the steps run]; record: [verdictApplied after the reset, the fee's stamp]; the student's actions (the budget not run again); the row's done; a second finish: nothing}");
+    }],
+    ["T3 EXP-GM-11 - Give to the ticked students gives each one copy", async () => {
+        /*
+         * 2.0 line T3 EXP-GM-11, 28.11.2026. Two of three living students given a new Truth Bullet through gm-items.mjs
+         * `giveToMany` (the road Picked students and Everyone take): each of the two holds one new copy, the third none.
+         * Tell the player off, so no card is posted. Every new bullet and its answer key are taken away. Red at 383c779:
+         * no giveToMany.
+         */
+        const G = await import("./gm-items.mjs");
+        const TB = await import("./truth-bullets.mjs");
+        must(typeof G.giveToMany === "function", "gm-items.mjs has no giveToMany: Give cannot go to the ticked students");
+        const { livingStudentsForGm } = await import("./chapter.mjs");
+        const living = livingStudentsForGm();
+        must(living.length >= 3, "three living students are needed - this would measure nothing");
+        const [a, b, c] = living;
+        const before = new Map([a, b, c].map(x => [x.id, new Set(TB.bulletsOf(x).map(i => i.uuid))]));
+        const fresh = x => TB.bulletsOf(x).filter(i => !before.get(x.id).has(i.uuid));
+        const result = { recipient: null, tell: false, mode: "create", name: "SUITE T3 EXP-GM-11 picked", realType: "neutral", shown: "auto",
+            visibility: "evident", faint: false, tied: false, playerText: "SUITE picked words", analyzedText: "", gmNote: "", img: null };
+        let given = null, read = null;
+        try {
+            given = await G.giveToMany(result, [a, b], [], {});
+            await settle();
+            read = [a, b, c].map(x => fresh(x).length);
+        } finally {
+            for (const x of [a, b, c]) for (const item of fresh(x)) {
+                await TB.dropSecret(item.uuid).catch(() => {});
+                await item.delete().catch(() => {});
+            }
+            await settle();
+        }
+        equal(stableJson({ given, read }), stableJson({ given: true, read: [1, 1, 0] }), "{every ticked one got theirs; new copies: [first ticked, second ticked, not ticked]}");
+    }],
+    ["T3 EXP-PL-17 - a copy given to two ticked students says the GM gave it to others too, naming nobody", async () => {
+        /*
+         * 2.0 line T3 EXP-PL-17, 28.11.2026. A new Truth Bullet given through gm-items.mjs `giveToMany` to two living students,
+         * then another to a third alone: each copy's origin as this GM reads it (truth-bullets.mjs `copyOriginOf`, the
+         * bullet's row since D2-30), the sentence the card draws from it (`copyOriginLines`), and no `copyOrigin` flag on
+         * the item, which every browser holds. Tell the player off. Every new bullet and its answer key are taken away. Red
+         * at 383c779: no origin on a given copy; the flag half red at dcdfe4c, which wrote it on the item.
+         */
+        const G = await import("./gm-items.mjs");
+        const TB = await import("./truth-bullets.mjs");
+        must(typeof G.giveToMany === "function" && typeof TB.copyOriginLines === "function", "no giveToMany / copyOriginLines");
+        const { livingStudentsForGm } = await import("./chapter.mjs");
+        const living = livingStudentsForGm();
+        must(living.length >= 3, "three living students are needed - this would measure nothing");
+        const [a, b, c] = living;
+        const before = new Map([a, b, c].map(x => [x.id, new Set(TB.bulletsOf(x).map(i => i.uuid))]));
+        const fresh = x => TB.bulletsOf(x).filter(i => !before.get(x.id).has(i.uuid));
+        const result = name => ({ recipient: null, tell: false, mode: "create", name, realType: "neutral", shown: "auto",
+            visibility: "evident", faint: false, tied: false, playerText: "SUITE origin words", analyzedText: "", gmNote: "", img: null });
+        let read = null;
+        try {
+            await G.giveToMany(result("SUITE T3 EXP-PL-17 two"), [a, b], [], {});
+            await G.giveToMany(result("SUITE T3 EXP-PL-17 one"), [c], [], {});
+            await settle();
+            const of = x => fresh(x).map(i => {
+                const flag = TB.copyOriginOf(i);
+                return { flag, lines: TB.copyOriginLines(flag), onItem: Object.hasOwn(i.flags?.[MODULE_ID] ?? {}, TB.TRUTH_BULLET_FLAGS.copyOrigin) };
+            });
+            read = { a: of(a), b: of(b), c: of(c) };
+        } finally {
+            for (const x of [a, b, c]) for (const item of fresh(x)) {
+                await TB.dropSecret(item.uuid).catch(() => {});
+                await item.delete().catch(() => {});
+            }
+            await settle();
+        }
+        const many = { flag: { kind: "givenMany" }, lines: [{ key: "DRPG.TruthBullet.copyOrigin.givenMany", data: {} }], onItem: false };
+        equal(stableJson(read), stableJson({ a: [many], b: [many], c: [{ flag: { kind: "given" }, lines: [{ key: "DRPG.TruthBullet.copyOrigin.given", data: {} }], onItem: false }] }),
+            "{each of the two: its copy says a GM gave it to others too, no name; the third, given alone: a GM gave it to you; none on the item}");
+    }],
+    ["T3 D2-30 - the first 2.0 build's copyOrigin flag is lifted into the bullet's row and only then taken off the item", async () => {
+        /*
+         * 2.0 line T3 EXP-PL-17 with D2-30, 28.11.2026. A Truth Bullet made on a living student, then the flag the first 2.0
+         * build wrote planted on it (a shared copy, a giver's name), and a second one of no known shape: the clause's run
+         * (truth-bullets.mjs `liftCopyOrigins`, as migrate.mjs `liftCopyOrigins` calls it). Read: its report, the row's
+         * origin, the flags after, and a second run. The bullets and their answer keys are taken away. Red at dcdfe4c: no
+         * liftCopyOrigins.
+         */
+        needs(env.primaryGm(), "the lift is the primary GM's");
+        const TB = await import("./truth-bullets.mjs");
+        must(typeof TB.liftCopyOrigins === "function", "truth-bullets.mjs has no liftCopyOrigins: the flag of the first 2.0 build stays on the items");
+        const { livingStudentsForGm } = await import("./chapter.mjs");
+        const [who] = livingStudentsForGm();
+        must(who, "a living student is needed - this would measure nothing");
+        const FLAG = `flags.${MODULE_ID}.${TB.TRUTH_BULLET_FLAGS.copyOrigin}`;
+        const made = [];
+        let read = null;
+        try {
+            for (const name of ["SUITE D2-30 lifted", "SUITE D2-30 shapeless"]) made.push(await TB.createTruthBullet(who, { name, playerText: "SUITE" }));
+            must(made.every(Boolean), "the fixture's bullets were not made");
+            await made[0].update({ [FLAG]: { kind: "shared", name: "SUITE giver" } });
+            await made[1].update({ [FLAG]: { kind: "elsewhere" } });
+            await settle();
+            const report = await TB.liftCopyOrigins();
+            await settle();
+            read = { report, row: TB.copyOriginOf(made[0]), shapeless: TB.copyOriginOf(made[1]),
+                flags: made.map(i => Object.hasOwn(who.items.get(i.id)?.flags?.[MODULE_ID] ?? {}, TB.TRUTH_BULLET_FLAGS.copyOrigin)),
+                again: await TB.liftCopyOrigins() };
+        } finally {
+            for (const item of made.filter(Boolean)) {
+                await TB.dropSecret(item.uuid).catch(() => {});
+                await who.items.get(item.id)?.delete().catch(() => {});
+            }
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ report: { lifted: 1, dropped: 1, kept: 0 }, row: { kind: "shared", name: "SUITE giver" }, shapeless: null,
+            flags: [false, false], again: null }),
+            "{the report; the lifted origin in the row; the shapeless one dropped; neither flag left; a second run finds none}");
+    }],
+    ["T3 EXP-GM-10 - an erasing clean-up leaves a row naming the trace, its room and the clean-up, and the Investigation window lists it", async () => {
+        /*
+         * 2.0 line T3 EXP-GM-10, 28.11.2026. As the used Cleaning Tools' test stands its fight: a killer at Stage 6, a trace
+         * placed on the scene on screen, a clean-up of total 30 that erases it (cleanup.mjs `resolveCleanup`, as the bridge
+         * calls it). Read: the GMs' row of the erased trace (gm-stores.mjs `erasedRemnantStore`) - its name, its room, the
+         * cleaner and the attempt - and the window's list built from the store (investigation.mjs `erasedRemnantsHtml`); then
+         * the clean-up undone (`undo: true`, the Reroll's road) with a roll that erases nothing (total 1): the trace is put
+         * back (under a new id here, as the used-tools test of E32+E07 C13 reads it) and its row taken. A Reroll at 30 would
+         * put it back and erase it again.
+         * The incident, the victim, the trace and the rows are put back. Red at 42c490f: no erasedRemnantStore.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "a killer and a victim, each with a player");
+        needs(world.atLeast("sceneOnScreen"), "the scrubbed trace is placed on the scene on screen");
+        const S = await import("./gm-stores.mjs");
+        must(S.erasedRemnantStore, "gm-stores.mjs has no erasedRemnantStore: an erased trace leaves the GMs nothing");
+        const M = await import("./murder.mjs");
+        const CL = await import("./cleanup.mjs");
+        const I = await import("./investigation.mjs");
+        const { placeRemnant, remnantById, remnantsOn, remnantData } = await import("./remnants.mjs");
+        const { livingStudents, isDeadForGm, reviveCharacter } = await import("./chapter.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [killer, victim] = livingStudents().filter(player);
+        const scene = game.scenes.active ?? canvas?.scene;
+        const anchor = scene?.tokens?.find(t => t.x || t.y);
+        const ours = () => remnantsOn(scene).filter(t => remnantData(t)?.note === "SUITE EXP-GM-10 a trace the killer erases");
+        let trace = null, read = null;
+        try {
+            await fightOpen(M, killer, victim);
+            await turnFor(M, killer, "finishingBlow");
+            await M.resolveCrisisAction({ actorId: killer.id, key: "finishingBlow", total: 99, isCritical: false, withHope: true });
+            await settle();
+            must(M.murderState()?.stage === "resolution", `the fixture's Stage 6 did not come: ${stableJson(M.murderState())}`);
+            trace = await placeRemnant({ type: "incident", visibility: "evident", x: anchor?.x ?? 0, y: anchor?.y ?? 0, scene,
+                room: "SUITE EXP-GM-10 room", note: "SUITE EXP-GM-10 a trace the killer erases" });
+            must(trace, "the fixture's trace was not placed");
+            const id = trace.id;
+            await CL.resolveCleanup({ actorId: killer.id, tokenId: id, total: 30, isCritical: false, withHope: true });
+            await settle();
+            const row = S.erasedRemnantStore.get(id);
+            const gone = !remnantById(scene.id, id);
+            const html = I.erasedRemnantsHtml(S.erasedRemnantStore.entries());
+            await CL.resolveCleanup({ actorId: killer.id, tokenId: id, total: 1, isCritical: false, withHope: true, undo: true, price: null });
+            await settle();
+            read = { gone, row: row ? [row.room, row.by, typeof row.attempt === "string" && row.attempt.length > 0, row.sceneId === scene.id] : null,
+                listed: html.includes(row?.name ?? "\u0000") && html.includes("SUITE EXP-GM-10 room"), back: ours().length === 1,
+                rowAfterUndo: S.erasedRemnantStore.has(id) };
+        } finally {
+            if (M.murderState()) await M.endMurder({ reason: "test", followUp: false });
+            if (isDeadForGm(victim)) await reviveCharacter(victim, { quiet: true });
+            if (trace?.id && S.erasedRemnantStore?.has(trace.id)) await S.erasedRemnantStore.drop(trace.id);
+            for (const left of ours()) {
+                if (S.erasedRemnantStore?.has(left.id)) await S.erasedRemnantStore.drop(left.id);
+                try { await (left?.document ?? left)?.delete(); } catch { /* already gone */ }
+            }
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ gone: true, row: ["SUITE EXP-GM-10 room", killer.id, true, true], listed: true, back: true, rowAfterUndo: false }),
+            "{the trace gone; its row: [room, cleaner, an attempt, its scene]; the window lists its name and room; undone: the trace back, the row gone}");
+    }],
+    ["T3 TRIAL-03 - a second GM's Finish takes the verdict on the primary and runs its steps here", async () => {
+        /*
+         * 2.0 line T3 TRIAL-03, 27.11.2026 (Forge S1b TRIAL-03 passed on 1.2.129 only because GM2 gave the verdict
+         * itself). A second full GM's Finish of a verdict the primary ran was carried out by the primary's own Finish, its
+         * Level Ups' window and the Blackened's rule on the primary, while the asker's bridge waited `rulingMs` and said
+         * the GM did not answer. Now `verdict.finish` claims it here (bridge-runs-records.mjs `handleVerdictFinish`,
+         * verdict.mjs `claimVerdict`) and answers at once; the steps are the asker's. A stopped verdict (its GM gone), a
+         * second full GM stood in (as "a stopped verdict is finished by the GM who gave it ..." stands one): its claim read
+         * as the runner hands it, then a third GM's claim. Read: the answers, the record's `by`, `failed` and `claimedAt`,
+         * its stage and steps after, and the GMs' summaries posted here. Red at 0b69122: the handler ran the Finish here
+         * (answer lines, stage "done", one summary).
+         */
+        needs(env.primaryGm(), "the claim is taken on the primary GM alone");
+        const V = await import("./vote.mjs");
+        const { handleVerdictFinish } = await import("./bridge-runs-records.mjs");
+        const { wordsOf } = await import("./secret.mjs");
+        const title = game.i18n.localize("DRPG.Vote.verdictTitle");
+        const from = new Set(game.messages.map(m => m.id));
+        const gmUser = name => standInUser({ name, role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const second = gmUser("T3 TRIAL-03 second GM"), third = gmUser("T3 TRIAL-03 third GM");
+        const done = ["sentence", "executions", "card", "levelUps"];
+        const read = {};
+        const warned = [], warn = ui.notifications.warn;
+        try {
+            game.users.set(second.id, second);
+            game.users.set(third.id, third);
+            ui.notifications.warn = message => { warned.push(String(message)); };
+            await withVerdictOpen(async () => {
+                await V.setTrialProgress({ verdictApplied: true, voteClosed: true, verdict: { stage: "applying", correct: true, executedIds: [],
+                    by: "a GM who left", at: Date.now(), done, failed: [] } });
+                const answer = await handleVerdictFinish({}, second);
+                await settle();
+                const record = V.trialProgress().verdict ?? {};
+                const other = await handleVerdictFinish({}, third);
+                await settle();
+                const summaries = (await Promise.all(game.messages.filter(m => !from.has(m.id)).map(m => wordsOf(m, 1000))))
+                    .filter(words => String(words ?? "").includes(title)).length;
+                read.claim = [answer?.reply?.granted ?? null, record.by === second.id, stableJson(record.failed ?? null), Number.isFinite(record.claimedAt),
+                    record.stage ?? null, stableJson(record.done ?? null) === stableJson(done), summaries];
+                read.other = [other?.reply?.relayedRefusal?.key ?? null, other?.reply?.relayedRefusal?.data?.name === second.name,
+                    V.trialProgress().verdict?.by === second.id, warned.length];
+            });
+        } finally {
+            ui.notifications.warn = warn;
+            game.users.delete(second.id);
+            game.users.delete(third.id);
+        }
+        equal(stableJson(read), stableJson({ claim: [true, true, "[]", true, "applying", true, 0], other: ["DRPG.Vote.finishTaken", true, true, 0] }),
+            "{claim: [granted, `by` the asker, failed, claimedAt, stage, its steps as they were, summaries here]; other: [a third GM's claim refused with, naming the GM finishing it, `by` kept, toasts here]}");
+    }],
+    ["T3 PRIM-06 - the primary takes a stopped verdict a connected second GM gave, and runs its steps", async () => {
+        /*
+         * 2.0 line T3 PRIM-06, 27.11.2026. A verdict a connected second GM gave and whose step failed was the second GM's
+         * alone to finish: the primary's (and any third GM's) Finish was refused with `DRPG.Vote.finishOtherGm`. Now the
+         * primary's press takes it here (`claimVerdict`, local) and runs the steps left. The second GM stood in, connected;
+         * the record "applying" by them, its offers step failed. Read: the press's answer, the record's `by` and stage after,
+         * the summaries posted. Red at 0b69122: answer null, the refusal naming the second GM.
+         */
+        needs(env.primaryGm(), "the press is the primary GM's own");
+        const V = await import("./vote.mjs");
+        const { wordsOf } = await import("./secret.mjs");
+        const title = game.i18n.localize("DRPG.Vote.verdictTitle");
+        const from = new Set(game.messages.map(m => m.id));
+        const second = standInUser({ name: "T3 PRIM-06 second GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const read = {};
+        const warned = [], warn = ui.notifications.warn;
+        try {
+            game.users.set(second.id, second);
+            ui.notifications.warn = message => { warned.push(String(message)); };
+            await withVerdictOpen(async () => {
+                await V.setTrialProgress({ verdictApplied: true, voteClosed: true, verdict: { stage: "applying", correct: true, executedIds: [],
+                    by: second.id, at: Date.now(), done: ["sentence", "executions", "card", "levelUps"], failed: ["offers"] } });
+                const answer = await V.finishVerdict();
+                await settle();
+                await until(() => game.messages.some(m => !from.has(m.id)));
+                const summaries = (await Promise.all(game.messages.filter(m => !from.has(m.id)).map(m => wordsOf(m, 1000))))
+                    .filter(words => String(words ?? "").includes(title)).length;
+                const record = V.trialProgress().verdict ?? {};
+                read.steps = [Array.isArray(answer), record.by === game.user.id, record.stage ?? null, summaries,
+                    warned.some(line => line.includes(second.name))];
+            });
+        } finally {
+            ui.notifications.warn = warn;
+            game.users.delete(second.id);
+        }
+        equal(stableJson(read), stableJson({ steps: [true, true, "done", 1, false] }),
+            "{steps: [the press answered lines, `by` this GM, stage, summaries, a refusal naming the second GM]}");
+    }],
+    ["T3 TRIAL-04 - a second GM's reset runs on the primary from the plan it sends", async () => {
+        /*
+         * 2.0 line T3 TRIAL-04, 27.11.2026 (Forge S2 H1). A second full GM's Reset the season was refused before its window
+         * and again after the word (`DRPG.GmStore.resetPrimaryOnly`); its plan is run here now, by the run of `season.reset`
+         * (bridge-runs-records.mjs `handleSeasonReset`, season-wipe.mjs `runSeasonReset`), on this primary. As "a reset
+         * counts the season and keeps the fog epoch" runs one: the clock alone ticked, the cast left where it stands, the
+         * exceptions not remembered; a second full GM and an Assistant GM stood in as senders. Read: the Assistant's answer,
+         * the second GM's reply (what was cleared), the season counted on. The clock is put back here, the rest by tier 2's
+         * restore. Red at 79a4164: no `handleSeasonReset`.
+         */
+        needs(env.primaryGm(), "a season reset is the primary GM's");
+        const R = await import("./bridge-runs-records.mjs");
+        must(typeof R.handleSeasonReset === "function", "bridge-runs-records.mjs has no handleSeasonReset: a second GM's reset never reaches the primary");
+        const second = standInUser({ name: "T3 TRIAL-04 second GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const assistant = standInUser({ name: "T3 TRIAL-04 Assistant GM", role: CONST.USER_ROLES.ASSISTANT, active: true, sorts: "last" });
+        const before = getClock();
+        const plan = { groups: ["clock"], cast: { to: "stay" }, remember: false };
+        let read = null;
+        try {
+            const refused = await R.handleSeasonReset(plan, assistant);
+            const answer = await R.handleSeasonReset(plan, second);
+            await gmStoresIdle();
+            read = { refused: typeof refused?.refused === "string" && refused.refused.startsWith("only a GM "), cleared: answer?.reply?.cleared ?? null,
+                season: (getClock().season ?? 1) - (before.season ?? 1) };
+        } finally {
+            await setClock(before);
+        }
+        equal(stableJson(read), stableJson({ refused: true, cleared: ["clock"], season: 1 }),
+            "{refused: an Assistant GM's plan; cleared: what the second GM's reset cleared; season: counted on}");
+    }],
+    ["T3 INV-01 - a find waiting on its words opens the describe window on a second full GM from the row, and on a GM who loads later", async () => {
+        /*
+         * 2.0 line T3 INV-01, 27.11.2026 (Forge S1b INV-01, S2 D1). A row of the GMs' store written as another full GM's
+         * browser writes it while its window waits (`describing` with `askId`, `gm` that GM, the prefilled name): this
+         * browser asks from the rows (observe.mjs `askDescribeFromRows`, as at a store's change or its stores' opening) and
+         * draws the window, once per ask; a browser that has not asked yet - one loading later - would ask
+         * (`describeAskedHere` with nothing asked). The seeded trace, a student of the cast; the window closed and the row
+         * dropped after. Red at 79a4164: no `askDescribeFromRows` - nothing on this browser asks from a row, only a whisper.
+         */
+        needs(env.dialogs(), "the window is drawn");
+        needs(world.atLeast("remnantTokens", 1), "a find is of a trace");
+        const O = await import("./observe.mjs");
+        const R = await import("./remnants.mjs");
+        const { observeStore } = await import("./gm-stores.mjs");
+        must(typeof O.askDescribeFromRows === "function", "observe.mjs has no askDescribeFromRows: another GM's find asks nobody on this browser");
+        const [student] = cast(1);
+        const [scene, ref] = [...game.scenes].flatMap(s => R.remnantsOn(s).map(r => [s, r]))[0] ?? [];
+        must(scene && ref, "no trace ref - this would measure nothing");
+        const tokenId = ref.tokenId ?? ref.id ?? ref.token?.id;
+        const title = game.i18n.localize("DRPG.Observe.describeTitle");
+        const drawn = () => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.window?.title === title);
+        const KEY = `suite-t3-inv01-${foundry.utils.randomID(6)}`, ASK = foundry.utils.randomID();
+        const row = { actorId: student.id, sceneId: scene.id, tokenId, room: "SUITE T3 INV-01 room", at: Date.now(),
+            describing: { at: Date.now(), total: 15, isCritical: false, gm: "SUITET3INV01GM00", askId: ASK, fallbackName: "SUITE T3 INV-01 name", stored: false, room: "SUITE T3 INV-01 room" } };
+        let read = null;
+        try {
+            // The row's write is the store's change: this browser asks from the rows at it (registerObserveRecovery's hook).
+            await observeStore.patch(KEY, row);
+            await until(() => drawn().length > 0, 3000);
+            const windows = drawn().length;
+            const name = drawn()[0]?.element?.querySelector('input[name="name"]')?.value ?? null;
+            const again = O.askDescribeFromRows();
+            const later = O.describeAskedHere(observeStore.get(KEY), { asked: new Set() });
+            read = { windows, name, again, later };
+        } finally {
+            for (const app of drawn()) await app.close().catch(() => {});
+            await observeStore.drop(KEY);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ windows: 1, name: "SUITE T3 INV-01 name", again: 0, later: true }),
+            "{windows: drawn at the row's write; name: the row's prefilled name; again: a second read of the rows opens none; later: a browser with nothing asked would ask}");
+    }],
+    ["T3 INV-02 - the other GM's describe window closes once the find's words are in, and says whose and under what name", async () => {
+        /*
+         * 2.0 line T3 INV-02, 27.11.2026 (Forge S1b INV-02, S2 D2). The second GM's window stood after the counting GM had
+         * answered, and its press ended in "the game did not allow it". The row of another GM's find asked here, its window
+         * drawn (`askDescribeHere`), then the row written as that GM's browser writes the ask's end (`described`: by that GM,
+         * the name): the window closes (`closeAnsweredWindows`) with one notice naming the GM and the name, and nothing is
+         * written to the row from here. A stand-in GM, the seeded trace; the window and the row put back. Red at 79a4164: no
+         * `askDescribeHere`.
+         */
+        needs(env.dialogs(), "the window is drawn");
+        needs(world.atLeast("remnantTokens", 1), "a find is of a trace");
+        const O = await import("./observe.mjs");
+        const R = await import("./remnants.mjs");
+        const { observeStore } = await import("./gm-stores.mjs");
+        must(typeof O.askDescribeHere === "function" && typeof O.closeAnsweredWindows === "function",
+            "observe.mjs has no askDescribeHere or closeAnsweredWindows: another GM's window stands after the find's words are in");
+        const [student] = cast(1);
+        const [scene, ref] = [...game.scenes].flatMap(s => R.remnantsOn(s).map(r => [s, r]))[0] ?? [];
+        must(scene && ref, "no trace ref - this would measure nothing");
+        const tokenId = ref.tokenId ?? ref.id ?? ref.token?.id;
+        const counting = standInUser({ name: "T3 INV-02 counting GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const title = game.i18n.localize("DRPG.Observe.describeTitle");
+        const drawn = () => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.window?.title === title);
+        const KEY = `suite-t3-inv02-${foundry.utils.randomID(6)}`, ASK = foundry.utils.randomID();
+        const row = { actorId: student.id, sceneId: scene.id, tokenId, room: "SUITE T3 INV-02 room", at: Date.now(),
+            describing: { at: Date.now(), total: 15, isCritical: false, gm: counting.id, askId: ASK, fallbackName: "SUITE T3 INV-02 name", stored: false, room: "SUITE T3 INV-02 room" } };
+        const told = [], info = ui.notifications.info;
+        let read = null;
+        try {
+            game.users.set(counting.id, counting);
+            ui.notifications.info = message => { told.push(String(message)); };
+            // The row's write opens the window (the store's change, `askDescribeFromRows` to `askDescribeHere`); the ask's end
+            // written as the counting GM's browser writes it closes it (`closeAnsweredWindows`, at the next change).
+            await observeStore.patch(KEY, row);
+            await until(() => drawn().length > 0, 3000);
+            const before = drawn().length;
+            await observeStore.patch(KEY, { described: { askId: ASK, by: counting.id, name: "SUITE T3 INV-02 given", at: Date.now(), timedOut: false } });
+            await until(() => drawn().length === 0, 3000);
+            await settle();
+            const closed = O.closeAnsweredWindows();
+            read = { before, closed, after: drawn().length, answered: Boolean(observeStore.get(KEY)?.describeAnswer),
+                told: told.filter(line => line === game.i18n.format("DRPG.Observe.describeTakenBy", { gm: counting.name, actor: student.name, name: "SUITE T3 INV-02 given" })).length };
+        } finally {
+            ui.notifications.info = info;
+            for (const app of drawn()) await app.close().catch(() => {});
+            game.users.delete(counting.id);
+            await observeStore.drop(KEY);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ before: 1, closed: 0, after: 0, answered: false, told: 1 }),
+            "{before: the window drawn; closed: windows left for a second read to close; after: drawn after; answered: words written from here; told: the notice naming the GM and the name}");
+    }],
+    ["T3 INV-05 - a describe window that runs out tells every GM, the find's name in the words", async () => {
+        /*
+         * 2.0 line T3 INV-05, 27.11.2026. When the describe window's clock ran out the toast went to the browser that
+         * counted the Observe alone, and a GM without the window open never learned which Truth Bullet waits for its words.
+         * The window opened for a find of the suite's own with a time of 300 ms and left (observe.mjs `describeFind`, as
+         * "1.2.122 CASE-37" opens it). Read: the cards this browser created in the window's time - whispered to the GMs,
+         * raised as a GM's card (`gmPopup`), the find's name in their words - deleted after. Red at be1883e: no card.
+         */
+        needs(env.dialogs(), "the window is drawn");
+        const O = await import("./observe.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const [student] = cast(1);
+        const title = game.i18n.localize("DRPG.Observe.describeTitle");
+        const drawn = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.window?.title === title);
+        const made = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const warn = ui.notifications.warn;
+        let read = null;
+        try {
+            ui.notifications.warn = () => {};
+            await Promise.race([O.describeFind(student, { room: "SUITE T3 INV-05 room", data: { visibilityLabel: "Evident", typeLabel: "Prep", note: "" } },
+                false, "SUITE T3 INV-05 name", null, { waitMs: 300 }), wait(5000)]);
+            await settle();
+            const cards = [];
+            for (const doc of made) {
+                const words = String(await wordsOf(doc, 1000) ?? "");
+                if (words.includes("SUITE T3 INV-05 name")) cards.push([(doc.whisper ?? []).includes(game.user.id), Boolean(cardFlag(doc, "gmPopup"))]);
+            }
+            read = cards;
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            ui.notifications.warn = warn;
+            for (const doc of made) await doc.delete?.().catch(() => {});
+            await drawn()?.close().catch(() => {});
+        }
+        equal(stableJson(read), stableJson([[true, true]]),
+            "[the cards naming the find: [whispered to this GM, raised as a GM's card]]");
+    }],
+    ["T3 INV-04 - the primary's hydration leaves the row of a connected second GM's window", async () => {
+        /*
+         * 2.0 line T3 INV-04, 27.11.2026. A row of the GMs' store marked `describing` by a connected second GM (stood in as a
+         * user of the list, as E42-T12 stands one in), its result not written; the primary's hydration finishes the rows a
+         * reload left (observe.mjs `recoverDescribing()` with no argument). Read: how many it finished, and whether the row
+         * still stands, unresolved. The row dropped after. Red at 1fdb5d3: 1 finished (the find resolved under its name).
+         */
+        needs(env.primaryGm(), "the recovery is the primary GM's");
+        const O = await import("./observe.mjs");
+        const { observeStore } = await import("./gm-stores.mjs");
+        const [student] = cast(1);
+        const second = standInUser({ name: "T3 INV-04 second GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "last" });
+        const KEY = `suite-t3-inv04-${foundry.utils.randomID(6)}`;
+        const row = { actorId: student.id, sceneId: canvas?.scene?.id ?? null, tokenId: "SUITET3INV04TOK0", room: "SUITE T3 INV-04 room", at: Date.now(),
+            describing: { at: Date.now(), total: 15, isCritical: false, rollId: null, by: null, gm: second.id } };
+        let read = null;
+        try {
+            game.users.set(second.id, second);
+            await observeStore.patch(KEY, row);
+            await settle();
+            const finished = await O.recoverDescribing();
+            const left = observeStore.get(KEY);
+            read = { finished, stands: Boolean(left?.describing), result: left?.result ?? null };
+        } finally {
+            game.users.delete(second.id);
+            await observeStore.drop(KEY);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ finished: 0, stands: true, result: null }),
+            "{finished: rows the hydration finished; stands: the row still marked; result: its result}");
+    }],
+    ["T3 INV-03 - a sweep that finds an undescribed trace tells its finder the GM is describing it, once", async () => {
+        /*
+         * 2.0 line T3 INV-03, 27.11.2026. A General, Non-obvious or Follow my traces sweep is scored on the GM's browser, so
+         * the player's card says no "the GM is judging" (action-observe.mjs `settleObserveRoll`), and a find that waits on
+         * the describe window then waited in silence for up to the window's time. The window opened for a find of the
+         * suite's own, as `createFind` opens it (observe.mjs `describeFind`, a time of 300 ms, left to run out), once as a
+         * General sweep's and once as a named Observe's, whose card already says it waits. Read: the cards this browser
+         * created meanwhile that say `DRPG.Observe.describing`, whispered to the character's owners; deleted after. A trace
+         * with words and no critical is not asked (`createFind` calls no window), so it has no line by construction.
+         * Red at af1bf21: no such line.
+         */
+        needs(env.dialogs(), "the window is drawn");
+        const O = await import("./observe.mjs");
+        const { wordsOf } = await import("./secret.mjs");
+        const [student] = cast(1);
+        const owners = Object.entries(student.ownership ?? {}).filter(([id, level]) => id !== "default" && level >= 3 && !game.users.get(id)?.isGM).map(([id]) => id);
+        const line = game.i18n.localize("DRPG.Observe.describing");
+        const title = game.i18n.localize("DRPG.Observe.describeTitle");
+        const drawn = () => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.window?.title === title);
+        const made = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const [warn, info] = [ui.notifications.warn, ui.notifications.info];
+        const read = {};
+        try {
+            ui.notifications.warn = () => {};
+            ui.notifications.info = () => {};
+            for (const declaration of ["general", "specific"]) {
+                const from = made.length;
+                await Promise.race([O.describeFind(student, { room: "SUITE T3 INV-03 room", declaration,
+                    data: { visibilityLabel: "Evident", typeLabel: "Prep", note: "" } }, false, "SUITE T3 INV-03 name", null, { waitMs: 300 }), wait(5000)]);
+                await settle();
+                let n = 0;
+                for (const doc of made.slice(from)) {
+                    const words = String(await wordsOf(doc, 1000) ?? "");
+                    if (words.includes(line) && owners.every(id => (doc.whisper ?? []).includes(id))) n++;
+                }
+                read[declaration] = n;
+                for (const app of drawn()) await app.close().catch(() => {});
+            }
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            [ui.notifications.warn, ui.notifications.info] = [warn, info];
+            for (const doc of made) await doc.delete?.().catch(() => {});
+            for (const app of drawn()) await app.close().catch(() => {});
+        }
+        equal(stableJson(read), stableJson({ general: 1, specific: 0 }),
+            "{general: a sweep's find, the lines to its owners; specific: a named Observe's, whose card already says it waits}");
+    }],
+    ["T3 INV-07 - an unanswered Key fee leaves the GMs a card that charges it", async () => {
+        /*
+         * 2.0 line T3 INV-07, 27.11.2026. A Class Trial opened on a GM who is not the primary asks the primary for the Key
+         * fee (key-remnants.mjs `askToChargeForUnfoundKeys`, `keys.charge`); when the ask went unanswered (no answer, no
+         * GM) its null was dropped - no fee, no card, nothing to press. The ask is answered here as the bridge answers a
+         * request nobody answered (`{ ok: false, reason }`, through the function's `ask`, the bridge's seam for the suite),
+         * once with no answer and once with no GM, and once refused. Read: the cards this browser created - whispered to
+         * the GMs, marked as a held fee's (`keyChargeHeld`, with the clock's chapter, `keyChargeChapter`) and holding its
+         * "Charge the Key fee" button - and what the ask answered; deleted after. Red at 6966f52: no card.
+         */
+        const K = await import("./key-remnants.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const made = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const chapter = Number(game.settings.get(MODULE_ID, SETTINGS.clock)?.chapter);
+        const read = {};
+        try {
+            for (const [name, answer] of [["noAnswer", { ok: false, reason: "noAnswer" }], ["noGm", { ok: false, reason: "noGm" }],
+                ["refused", { ok: false, refused: true, reason: "refused" }]]) {
+                const from = made.length;
+                const value = await K.askToChargeForUnfoundKeys({ ask: async () => answer });
+                await settle();
+                const cards = [];
+                for (const doc of made.slice(from)) {
+                    const words = String(await wordsOf(doc, 1000) ?? "");
+                    cards.push([Boolean(cardFlag(doc, "keyChargeHeld")), Number(cardFlag(doc, "keyChargeChapter")) === chapter,
+                        words.includes("data-drpg-key-charge"), (doc.whisper ?? []).includes(game.user.id)]);
+                }
+                read[name] = { value, cards };
+            }
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            for (const doc of made) await doc.delete?.().catch(() => {});
+        }
+        equal(stableJson(read), stableJson({
+            noAnswer: { value: null, cards: [[true, true, true, true]] },
+            noGm: { value: null, cards: [[true, true, true, true]] },
+            refused: { value: null, cards: [] }
+        }), "{each answer: {value: what the ask answered; cards: [held fee's mark, its chapter the clock's, its button, whispered to this GM]}}");
+    }],
+    ["T3 INV-12 - an Observe the primary never answered raises one GM card, its total read off the GMs' record", async () => {
+        /*
+         * 2.0 line T3 INV-12, 27.11.2026. An `observe.resolve` whose primary dropped out before it answered left the player a
+         * spent action and "no answer", and the GMs nothing. The world's player character throws a roll of the suite's own
+         * (`neutralRoll`, its author the player), the GMs' record of it an Observe of 17 (`recordFor`); then that player's
+         * `resolve.lost` is judged as the primary's listener judges it (bridge-guards.mjs `judge`), its packet saying 99
+         * where the record says 17 - twice - and once for a second roll whose record says the Observe was settled after
+         * all. Read: the GMs' cards each judgement made (raised as a GM's card, `gmPopup`; the record's total in the words,
+         * not the packet's). Messages and records go. Red at bdf0825: no such action.
+         */
+        needs(env.primaryGm(), "the report is judged on the primary GM");
+        const G = await import("./bridge-guards.mjs");
+        const { BRIDGE_ACTIONS } = await import("./gm-bridge.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        must(Boolean(BRIDGE_ACTIONS["resolve.lost"]), "the bridge has no resolve.lost - nothing tells the GMs of a resolve nobody answered");
+        const { player, actor } = await playerInRoom();
+        const made = [], backs = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const read = {};
+        try {
+            const roll = async (resolved = null) => {
+                const { message } = await neutralRoll(actor);
+                must(message, `no roll of ${actor.name} was thrown - this would measure nothing`);
+                await message.update({ author: player.id });
+                backs.push(async () => game.messages.get(message.id)?.delete());
+                const kept = await recordFor(message, player, actor, "observe", { total: 17 });
+                backs.push(kept.putBack);
+                if (resolved) {
+                    const { rollStore } = await import("./gm-stores.mjs");
+                    await rollStore.patch(kept.rollId, { resolved });
+                }
+                return message;
+            };
+            const cards = async from => {
+                const out = [];
+                for (const doc of made.slice(from)) {
+                    if (!cardFlag(doc, "gmPopup")) continue;
+                    const words = String(await wordsOf(doc, 1000) ?? "");
+                    if (words.includes(foundry.utils.escapeHTML(actor.name))) out.push([words.includes("17"), words.includes("99")]);
+                }
+                return out;
+            };
+            const lost = async message => {
+                const from = made.length;
+                await G.judge(BRIDGE_ACTIONS, { action: "resolve.lost", requestId: `T3I12${foundry.utils.randomID(8)}`, actorId: actor.id,
+                    kind: "observe", rollId: message.id, total: 99 }, player.id, { send: () => {} });
+                await settle();
+                return cards(from);
+            };
+            const first = await roll();
+            read.first = await lost(first);
+            read.again = await lost(first);
+            read.settled = await lost(await roll(["observe"]));
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            for (const back of backs.reverse()) await back().catch(() => {});
+            for (const doc of made) await game.messages.get(doc.id)?.delete().catch(() => {});
+        }
+        equal(stableJson(read), stableJson({ first: [[true, false]], again: [], settled: [] }),
+            "{first: the cards of the first report [the record's 17 in the words, the packet's 99]; again: of the same roll's second; settled: of a roll settled after all}");
+    }],
+    ["T3 TRIAL-07 - an execute the primary did not answer leaves the GMs a card that carries the sentence out once", async () => {
+        /*
+         * 2.0 line T3 TRIAL-07, 27.11.2026. A second GM's `execute` asked of a primary that did not answer answered null,
+         * and nothing asked again (`retrySentence` asks only a sentence tried and failed). A student of the cast sentenced
+         * in this chapter's record, as E42-T3 writes one; another full GM stood in as the primary (tests-kit `standInUser`,
+         * sorting first), and the ask answered as the bridge answers one nobody answered (`executeAtExit`'s `ask`). Then
+         * the stand-in gone, so this GM is the primary, the card's button pressed twice (`wireSentenceAgain` on the card's
+         * words). Read: the cards made (raised as a GM's card, `gmPopup`, naming the student, with the button), the
+         * student's deaths written, the record stamped once and the button gone. Put back as E42-T3 puts it back.
+         * Red at 7286c53: no `wireSentenceAgain`, and no card.
+         */
+        needs(env.primaryGm(), "the sentence is carried out on the primary GM once the stand-in is gone");
+        const [A] = cast(1);
+        const V = await import("./vote.mjs");
+        const T = await import("./trial-progress.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const { reviveCharacter, isDeceased, isDeadForGm } = await import("./chapter.mjs");
+        const clock = foundry.utils.deepClone(getClock());
+        const progress = foundry.utils.deepClone(getSetting(SETTINGS.trialProgress) ?? {});
+        must(!isDeadForGm(A), "the sentenced student is dead before the test - this would measure nothing");
+        must(typeof T.wireSentenceAgain === "function", "trial-progress.mjs has no wireSentenceAgain: a sentence the primary did not carry out leaves nothing to press");
+        let deaths = 0;
+        const hook = Hooks.on("updateActor", (actor, change) => {
+            if (actor.id === A.id && foundry.utils.getProperty(foundry.utils.expandObject(change ?? {}), `flags.${MODULE_ID}.${FLAGS.deceased}`)) deaths++;
+        });
+        const made = [];
+        const madeHook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const primary = standInUser({ name: "T3 TRIAL-07 primary GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const read = {};
+        try {
+            const chapter = getClock().chapter;
+            await game.settings.set(MODULE_ID, SETTINGS.clock, { ...getClock(), phase: "dailyLife" });
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, { ...V.trialProgress(chapter), chapter, verdictApplied: true,
+                verdict: { stage: "done", correct: false, executedIds: [A.id], sentenced: [A.id], by: game.user.id, at: Date.now(),
+                    done: ["sentence", "card"], failed: [] }, executedAt: null, execution: null });
+            game.users.set(primary.id, primary);
+            let answer = "unset";
+            try {
+                answer = await V.executeAtExit({ chapter, ask: async () => ({ ok: false, reason: "noAnswer" }) });
+            } finally {
+                game.users.delete(primary.id);
+            }
+            await settle();
+            const cards = [];
+            for (const doc of made) {
+                if (!cardFlag(doc, "gmPopup")) continue;
+                const words = String(await wordsOf(doc, 1000) ?? "");
+                if (words.includes(foundry.utils.escapeHTML(A.name))) cards.push({ doc, words });
+            }
+            read.asked = [answer, cards.length, cards.map(c => c.words.includes("data-drpg-sentence-again"))];
+            const card = cards[0]?.doc ?? null;
+            const press = async () => {
+                const el = document.createElement("div");
+                el.innerHTML = cards[0]?.words ?? "";
+                document.body.append(el);
+                const wired = card ? await T.wireSentenceAgain(card, el) : false;
+                el.querySelector("[data-drpg-sentence-again]")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+                await wait(1500);
+                el.remove();
+                return wired;
+            };
+            const pressed = [await press(), await press()];
+            await settle();
+            const r = getSetting(SETTINGS.trialProgress);
+            read.pressed = [pressed, isDeceased(A), deaths, Number.isFinite(r?.executedAt)];
+        } finally {
+            Hooks.off("updateActor", hook);
+            Hooks.off("createChatMessage", madeHook);
+            for (const u of game.users.filter(u => u.name === "T3 TRIAL-07 primary GM")) game.users.delete(u.id);
+            if (isDeadForGm(A)) await reviveCharacter(A, { quiet: true });
+            await game.settings.set(MODULE_ID, SETTINGS.clock, clock);
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, progress);
+            for (const doc of made) await game.messages.get(doc.id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ asked: [null, 1, [true]], pressed: [[true, false], true, 1, true] }),
+            "{asked: [what the unanswered execute answered, the GMs' cards naming the student, each with its button]; pressed: [the button wired on the first press and the second, the student dead, deaths written, the record stamped]}");
+    }],
+    ["T3 TRIAL-15 - a record write the primary did not answer is told to the GMs once", async () => {
+        /*
+         * 2.0 line T3 TRIAL-15, 27.11.2026. A write of the trial's record that a primary did not answer goes on from this
+         * browser (trial-progress.mjs `askRecord`), and only the console said so. Another full GM stood in as the primary
+         * (tests-kit `standInUser`, sorting first), and two writes of the record's `keysCharged` as it stands, each asked as
+         * the bridge answers a request nobody answered (`setTrialProgress`'s `ask`), within the minute. Read: the cards this
+         * browser created that say `DRPG.Trial.recordWrittenHere`, whispered to the GMs, not raised as a GM's card. The
+         * record and the cards put back. Red at 283f5e9: no card.
+         */
+        needs(env.primaryGm(), "the stand-in primary is set beside this GM");
+        const T = await import("./trial-progress.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const progress = foundry.utils.deepClone(getSetting(SETTINGS.trialProgress) ?? {});
+        const piece = game.i18n.localize("DRPG.Trial.recordWrittenHere").split(/\{[^}]+\}/).sort((a, b) => b.length - a.length)[0].trim().slice(0, 30);
+        const made = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const primary = standInUser({ name: "T3 TRIAL-15 primary GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const warnWas = console.warn;
+        let read = null;
+        try {
+            T.forgetWrittenHere?.();
+            console.warn = () => {};
+            game.users.set(primary.id, primary);
+            const noAnswer = async () => ({ ok: false, reason: "noAnswer" });
+            const charged = Boolean(T.trialProgress().keysCharged);
+            await T.setTrialProgress({ keysCharged: charged }, { ask: noAnswer });
+            await T.setTrialProgress({ keysCharged: charged }, { ask: noAnswer });
+            game.users.delete(primary.id);
+            await settle();
+            const cards = [];
+            for (const doc of made) {
+                const words = String(await wordsOf(doc, 1000) ?? "");
+                if (words.includes(piece)) cards.push([(doc.whisper ?? []).includes(game.user.id), Boolean(cardFlag(doc, "gmPopup"))]);
+            }
+            read = cards;
+        } finally {
+            console.warn = warnWas;
+            Hooks.off("createChatMessage", hook);
+            for (const u of game.users.filter(u => u.name === "T3 TRIAL-15 primary GM")) game.users.delete(u.id);
+            T.forgetWrittenHere?.();
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, progress);
+            for (const doc of made) await game.messages.get(doc.id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson([[true, false]]), "[the cards saying the write went from this browser: [whispered to this GM, raised as a GM's card]]");
+    }],
+    ["T3 TRIAL-14 - a disconnected objector raises one GM card after the grace, and the floor stands", async () => {
+        /*
+         * 2.0 line T3 TRIAL-14, 27.11.2026. An Objection's objector whose player left held the floor to the clock's end, and
+         * no GM was told. On this primary in a Class Trial, a debate and an Objection of the first participant at the
+         * second (as "1.2.128 S0-SKIP" opens one), the objector's User read as not connected by its `active` and
+         * `userConnected` called as Foundry calls it, as "1.2.128 S0-CUT B" does; then the grace waited and a second drop
+         * told. Read: the GMs' cards raised (`gmPopup`) whose words say `DRPG.Floor.holderGone` with the objector's name,
+         * and the floor's mode and holder after. The floor, the clock and the cards are put back. Waits the grace, about
+         * 17 s. Red at 3c3eebc: no card.
+         */
+        needs(world.atLeast("connectedPlayersWithCharacter", 2), "an objector and a target whose players are here");
+        const { isPrimaryGm } = await import("./utils.mjs");
+        must(isPrimaryGm(), "this browser is not the primary GM, which writes the floor - this would measure nothing");
+        const { TRIAL } = await import("./config.mjs");
+        const F = await import("./trial-floor.mjs");
+        const V = await import("./vote.mjs");
+        const { cardFlag, wordsOf } = await import("./secret.mjs");
+        const clock = foundry.utils.deepClone(getClock());
+        const queue = foundry.utils.deepClone(getSetting(SETTINGS.trialQueue) ?? {});
+        const progress = foundry.utils.deepClone(getSetting(SETTINGS.trialProgress) ?? {});
+        const seen = new Set(game.messages.map(m => m.id));
+        const graceMs = (Number(TRIAL.modes?.round?.goneGraceSeconds) || 0) * 1000;
+        const read = {};
+        let user = null, own;
+        const away = () => { Object.defineProperty(user, "active", { get: () => false, configurable: true }); Hooks.callAll("userConnected", user, false); };
+        try {
+            await setClock({ ...clock, phase: "classTrial" });
+            await game.settings.set(MODULE_ID, SETTINGS.trialQueue, {});
+            await settle();
+            const [one, two] = V.trialParticipants();
+            must(one && two, "two participants - this would measure nothing");
+            await F.startFloor({});
+            await F.openObjection(one.actor.id, two.actor.id, {});
+            await settle();
+            must(F.trialFloor()?.mode === "objection" && F.trialFloor()?.holderId === one.actor.id, "the Objection did not open on its objector - this would measure nothing");
+            user = one.user;
+            own = Object.getOwnPropertyDescriptor(user, "active");
+            away();
+            await wait(graceMs + 1500);
+            away();
+            await wait(1500);
+            const text = game.i18n.format("DRPG.Floor.holderGone", { name: foundry.utils.escapeHTML(one.actor.name) });
+            let cards = 0;
+            for (const m of game.messages.filter(m => !seen.has(m.id))) {
+                if (cardFlag(m, "gmPopup") && String(await wordsOf(m, 1000) ?? "").includes(text)) cards++;
+            }
+            read.cards = cards;
+            read.floor = [F.trialFloor()?.mode ?? null, F.trialFloor()?.holderId === one.actor.id];
+        } finally {
+            if (user) { if (own) Object.defineProperty(user, "active", own); else delete user.active; }
+            if (F.trialFloor()) await F.endFloor();
+            await game.settings.set(MODULE_ID, SETTINGS.trialQueue, queue);
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, progress);
+            await setClock(clock);
+            F.renderTrialFloor();
+            const fresh = game.messages.filter(m => !seen.has(m.id)).map(m => m.id);
+            if (fresh.length) await ChatMessage.deleteDocuments(fresh);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ cards: 1, floor: ["objection", true] }),
+            "{cards: the GMs' cards that the objector holding the floor is gone, after the grace and a second drop; floor: its mode and whether the objector still holds it}");
+    }],
+    ["T3 TRIAL-10 - a noSpeaker refusal adds the line on how the primary hears the room", async () => {
+        /*
+         * 2.0 line T3 TRIAL-10, 27.11.2026. Who has spoken is heard on the primary's browser, and a new primary starts with
+         * nobody: the objector read only "nobody has spoken". In a Class Trial, a student's OBJECTION! pressed with the
+         * primary's answer stood in (`raiseObjection`'s `request`): refused `noSpeaker`, then refused another way. Read:
+         * the toasts saying `DRPG.Trial.objectionSpeakersFresh` each press showed. The clock is put back. Red at f291658:
+         * none.
+         */
+        const T = await import("./trial.mjs");
+        const [student] = cast(1);
+        const clock = foundry.utils.deepClone(getClock());
+        const line = game.i18n.localize("DRPG.Trial.objectionSpeakersFresh");
+        const info = ui.notifications.info, shown = [];
+        const read = {};
+        try {
+            await setClock({ ...clock, phase: "classTrial" });
+            await settle();
+            ui.notifications.info = (msg, ...rest) => { shown.push(String(msg)); };
+            const press = async answer => {
+                const from = shown.length;
+                await T.raiseObjection(student, { request: async () => answer });
+                return shown.slice(from).filter(msg => msg === line).length;
+            };
+            read.noSpeaker = await press({ ok: false, refused: true, reason: "noSpeaker" });
+            read.other = await press({ ok: false, refused: true, reason: "floorClosed" });
+        } finally {
+            ui.notifications.info = info;
+            await setClock(clock);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ noSpeaker: 1, other: 0 }), "{noSpeaker: the line after that refusal; other: after another refusal}");
+    }],
+    ["T3 EXP-PL-08 - a GM's rename of a trace tells each copy's holder once, and a reading reaches only an analysed copy's holder", async () => {
+        /*
+         * 2.0 line T3 EXP-PL-08, 27.11.2026. A GM's edit of a trace's public record rewrites every copy (truth-bullets.mjs
+         * `propagateRemnantPublic`) and told nobody. A trace of the suite's own described by the GM, a copy on each of two
+         * students of the cast (the second made analysed), then the trace renamed, then its reading written
+         * (remnants.mjs `setRemnantPublic`, the Dashboard's write). Read: per edit, the whispers made that say
+         * `DRPG.TruthBullet.copyChanged`, by whose copy (the card's speaker). Items, secrets, trace and cards put back.
+         * Red at 45682b1: none.
+         */
+        needs(world.atLeast("sceneOnScreen"), "the fixture trace is placed on the scene on screen");
+        const [A, B] = cast(2);
+        const R = await import("./remnants.mjs");
+        const TB = await import("./truth-bullets.mjs");
+        const { wordsOf } = await import("./secret.mjs");
+        const scene = canvas.scene;
+        const piece = game.i18n.localize("DRPG.TruthBullet.copyChanged").split(/\{[^}]+\}/).sort((a, b) => b.length - a.length)[0].trim().slice(0, 18);
+        const made = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        let trace = null;
+        const copies = [];
+        const read = {};
+        try {
+            trace = await R.placeRemnant({ type: "prep", visibility: "evident", scene, x: 300, y: 300, note: "SUITE T3 EXP-PL-08" });
+            must(trace, "the fixture's trace was not placed - this would measure nothing");
+            await R.setRemnantPublic(trace, { name: "SUITE T3 knife", playerText: "SUITE T3 on the floor" });
+            copies.push(await TB.createTruthBullet(A, { name: "SUITE T3 knife", playerText: "SUITE T3 on the floor", realType: "prep", visibility: "evident", remnantId: trace.id, sceneId: scene.id }));
+            copies.push(await TB.createTruthBullet(B, { name: "SUITE T3 knife", playerText: "SUITE T3 on the floor", realType: "prep", visibility: "evident", remnantId: trace.id, sceneId: scene.id, analyzed: true }));
+            must(copies.every(Boolean), "the fixture's copies were not made - this would measure nothing");
+            await settle();
+            const told = async from => {
+                const out = [];
+                for (const doc of made.slice(from)) {
+                    if (!String(await wordsOf(doc, 1000) ?? "").includes(piece)) continue;
+                    // whom: the card's speaker, the copy's holder (utils.mjs `whisperToOwner` speaks as the actor)
+                    const who = String(doc.speaker?.actor ?? "");
+                    out.push(who === A.id ? "A" : who === B.id ? "B" : "?");
+                }
+                return out.sort();
+            };
+            let from = made.length;
+            await R.setRemnantPublic(trace, { name: "SUITE T3 bloody knife" });
+            await settle();
+            read.rename = await told(from);
+            from = made.length;
+            await R.setRemnantPublic(trace, { analyzedText: "SUITE T3 the lab says rust" });
+            await settle();
+            read.reading = await told(from);
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            for (const item of copies.filter(Boolean)) { const uuid = item.uuid; await item.delete().catch(() => {}); await TB.dropSecret(uuid).catch(() => {}); }
+            if (trace) { await R.dropRemnantSecret(trace).catch(() => {}); if (scene.tokens.has(trace.id)) await scene.deleteEmbeddedDocuments("Token", [trace.id]); }
+            for (const doc of made) await game.messages.get(doc.id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ rename: ["A", "B"], reading: ["B"] }),
+            "{rename: whose copy's holder each whisper of the rename told; reading: of the reading}");
+    }],
+    ["T3 EXP-GM-12 - a wrong verdict with the rule and the fill unticked runs neither, and a Finish does not run them", async () => {
+        /*
+         * 2.0 line T3 EXP-GM-12, 27.11.2026. A wrong verdict always gave the Blackened their Reinforced Level Up, asked
+         * their rule and filled every Despair pool. A wrong verdict on a Blackened of the cast with the rule and the fill
+         * left out (`applyVerdict`'s `skip`, as the window's ticks hand it), inside `withVerdictOpen` and
+         * `withAdvanceWindows` as the E05 C11 test gives one; then the verdict's Finish asked (`finishVerdict`). Read: each
+         * Monokuma's pool's move, whether the rule's window was asked, the record's `skip` and its `done` for the three,
+         * its stage, and what the Finish did. The waiting Level Up and the record put back. Red at 7bd6a6d: the rule's
+         * window asked and the pools filled.
+         */
+        const [killer] = cast(1);
+        const V = await import("./vote.mjs");
+        const D = await import("./despair.mjs");
+        const { deferredOfferStore } = await import("./gm-stores.mjs");
+        const ruleTitle = game.i18n.localize("DRPG.Vote.blackenedRuleTitle");
+        const pools = D.monokumas().map(u => [u.id, D.getDespair(u.id)]);
+        let read = null;
+        try {
+            await withVerdictOpen(async () => {
+                const asked = await withAdvanceWindows(() => null,
+                    () => V.applyVerdict({ correct: false, executedIds: [], blackenedIds: [killer.id], skip: ["rule", "despair"] }));
+                await settle();
+                const r = V.trialProgress().verdict ?? {};
+                const finished = await V.finishVerdict().catch(err => `threw ${err}`);
+                read = { moved: pools.map(([id, was]) => D.getDespair(id) - was), rule: asked.some(e => e.title === ruleTitle),
+                    skip: r.skip ?? null, done: ["offers", "rule", "despair"].map(step => (r.done ?? []).includes(step)), stage: r.stage ?? null,
+                    finished: finished ?? null };
+            });
+        } finally {
+            await deferredOfferStore.drop(killer.id);
+            for (const [id, was] of pools) { const d = was - D.getDespair(id); if (d) await D.adjustDespair(id, d); }
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ moved: pools.map(() => 0), rule: false, skip: ["rule", "despair"], done: [true, true, true], stage: "done", finished: null }),
+            "{moved: each pool's move; rule: the rule's window asked; skip: the record's; done: offers, rule, despair written done; stage; finished: the Finish's answer}");
+    }],
+    ["T3 EXP-PL-13 - the chapter's end with Next chapter posts one public card of what starts over and what stays", async () => {
+        /*
+         * 2.0 line T3 EXP-PL-13, 27.11.2026. The chapter's end told the GMs alone. Its last step (chapter.mjs
+         * `CHAPTER_END_STEPS` "players") run as the end's runner runs it (steps.mjs `runSteps`: `run(context)`), with Next
+         * chapter and the morning asked, once after a clock step that ran, once after one that failed, and once with no
+         * move to the next chapter. No whole end is run: the move to the next chapter takes the chapter's tools, holds and
+         * plans with it. Read: the public cards each run posted, and whether the card names the morning's line. The cards
+         * are deleted after. Red at cc1e9c8: no such step.
+         */
+        const C = await import("./chapter.mjs");
+        const step = C.CHAPTER_END_STEPS.find(s => s.key === "players");
+        must(step, "the chapter's end has no players' card step - nothing tells the table what the new chapter starts with");
+        const title = game.i18n.format("DRPG.Chapter.newChapter.title", { chapter: getClock().chapter });
+        const morning = game.i18n.localize("DRPG.Chapter.newChapter.morning");
+        const made = [];
+        const hook = Hooks.on("createChatMessage", doc => { made.push(doc); });
+        const read = {};
+        try {
+            const runOnce = async context => {
+                const from = made.length;
+                await step.run(context);
+                await settle();
+                return made.slice(from).filter(m => !(m.whisper ?? []).length && String(m.content ?? "").includes(foundry.utils.escapeHTML(title)))
+                    .map(m => String(m.content ?? "").includes(morning));
+            };
+            const choices = { nextChapter: true, nextMorning: true, sweep: false, faint: false, keys: false };
+            read.ran = await runOnce({ choices, failed: [] });
+            read.clockFailed = await runOnce({ choices, failed: ["clock"] });
+            read.noMove = await runOnce({ choices: { ...choices, nextChapter: false }, failed: [] });
+        } finally {
+            Hooks.off("createChatMessage", hook);
+            for (const doc of made) await game.messages.get(doc.id)?.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ ran: [true], clockFailed: [], noMove: [] }),
+            "{ran: the public cards after a clock step that ran [names the morning]; clockFailed: after one that failed; noMove: with no Next chapter}");
+    }],
+    ["T3 EXP-GM-03 - Start the Class Trial with a request card waiting asks first and names it, and Cancel starts nothing", async () => {
+        /*
+         * 2.0 line T3 EXP-GM-03, 27.11.2026. Start the Class Trial read no request still waiting on a GM. A card of a
+         * player's thread with a ruling button, written as the console's Waiting holds one (the thread's flag, a GM its
+         * author), then Start the Class Trial pressed (`startClassTrial`): its own window answered as Start answers it, the
+         * waiting window read and Cancel pressed. Read: whether the waiting window opened, held the console's heading and
+         * the request's words, and the phase after. The card and the clock put back. Red at d7d982b: no waiting window,
+         * and the phase moved.
+         */
+        needs(world.atLeast("connectedPlayersWithCharacter", 1), "a player's thread");
+        needs(env.primaryGm(), "the trial is started on the primary GM");
+        const { MESSENGER_FLAGS } = await import("./messenger.mjs");
+        const T = await import("./trial-floor-ui.mjs");
+        const player = game.users.find(u => !u.isGM && u.active && u.character);
+        const clock = foundry.utils.deepClone(getClock());
+        const heading = game.i18n.localize("DRPG.Messenger.gm.waiting");
+        const WORDS = "SUITE T3 EXP-GM-03 asks to climb the fence";
+        let card = null, seen = null;
+        const read = {};
+        try {
+            await setClock({ ...clock, phase: "dailyLife" });
+            card = await ChatMessage.create({ content: `<p>${WORDS}</p><div class="drpg-call-actions"><button type="button" data-drpg-call="decline">No</button></div>`,
+                whisper: game.users.filter(u => u.isGM).map(u => u.id), flags: { [MODULE_ID]: { [MESSENGER_FLAGS.thread]: player.id } } });
+            await settle();
+            globalThis.__dialogAnswers.push(cfg => {
+                const text = String(cfg?.content?.innerHTML ?? cfg?.content ?? "");
+                if (text.includes(heading)) { seen = text; return "cancel"; }
+                return { cast: null };
+            }, cfg => {
+                const text = String(cfg?.content?.innerHTML ?? cfg?.content ?? "");
+                if (text.includes(heading)) { seen = text; return "cancel"; }
+                return "cancel";
+            });
+            await T.startClassTrial();
+            await settle();
+            read.window = [Boolean(seen), String(seen ?? "").includes(WORDS)];
+            read.phase = getClock().phase;
+        } finally {
+            globalThis.__dialogAnswers.length = 0;
+            if (card) await card.delete().catch(() => {});
+            await setClock(clock);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ window: [true, true], phase: "dailyLife" }),
+            "{window: [the waiting window opened under the console's heading, it named the request's words]; phase: after its Cancel}");
+    }],
+    ["T3 EXP-GM-04 - Close and count shows the GM the count and posts nothing until Announce", async () => {
+        /*
+         * 2.0 line T3 EXP-GM-04, 27.11.2026. Close and count posted the result to the table in the same press. A round of
+         * two ballots on this primary, as "the count of a two-name vote short of a majority" builds one (the ballots'
+         * packets held back, the rows written to the GMs' store), closed (`closeVote`), then announced twice
+         * (`announceVote`). Read: the result cards in the chat after the close, after the first Announce and after the
+         * second; what the close answered of the card; the record's `resultAnnouncedAt` stamped. The record and the cards
+         * put back. Red at 3385c89: one card after the close.
+         */
+        needs(world.atLeast("connectedPlayersWithCharacter", 2), "two voters");
+        const { isPrimaryGm } = await import("./utils.mjs");
+        must(isPrimaryGm(), "this browser is not the primary GM, which counts the ballots");
+        const V = await import("./vote.mjs");
+        const { ballotStore } = await import("./gm-stores.mjs");
+        const [a, b] = cast(2);
+        const socket = game.socket;
+        const ownEmit = Object.getOwnPropertyDescriptor(socket, "emit");
+        const before = new Set(game.messages.map(m => m.id));
+        const stored = foundry.utils.deepClone(getSetting(SETTINGS.trialProgress) ?? {});
+        const banner = game.i18n.localize("DRPG.Vote.resultBanner");
+        const cards = () => game.messages.filter(m => !before.has(m.id) && String(m.content ?? "").includes(banner)).length;
+        let voters = [];
+        const read = {};
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, {});
+            const send = socket.emit;
+            socket.emit = function (event, packet, options, ...rest) {
+                if (packet?.action === "vote.open") return true;
+                return send.call(this, event, packet, options, ...rest);
+            };
+            await V.openVote({ picks: 1 });
+            const progress = V.trialProgress();
+            const vote = progress.vote ?? {};
+            must(vote.open === true && vote.issued.length >= 2, `the vote did not open with two ballots out: ${stableJson(vote)}`);
+            voters = vote.issued.slice(0, 2);
+            for (const userId of voters) await ballotStore.patch(userId, { chapter: progress.chapter, round: vote.round, actorId: a.id, choice: [b.id], at: Date.now() });
+            // the preview's Not yet pressed, as the GM who reads the count first would (`closeVote` opens it on this GM)
+            globalThis.__dialogAnswers.push("notYet");
+            const count = await V.closeVote();
+            await settle();
+            read.closed = [cards(), String(count?.card ?? "").includes(banner), V.trialProgress().resultAnnouncedAt ?? null];
+            read.first = [await V.announceVote(), cards()];
+            await settle();
+            read.second = [await V.announceVote(), cards(), Number.isFinite(V.trialProgress().resultAnnouncedAt)];
+        } finally {
+            globalThis.__dialogAnswers.length = 0;
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            await ballotStore?.dropMany?.(voters);
+            await game.settings.set(MODULE_ID, SETTINGS.trialProgress, stored);
+            const fresh = game.messages.filter(m => !before.has(m.id)).map(m => m.id);
+            if (fresh.length) await ChatMessage.deleteDocuments(fresh);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ closed: [0, true, null], first: [true, 1], second: [false, 1, true] }),
+            "{closed: [result cards, the close's answer holds the card, the record's stamp]; first: [the first Announce posted, cards]; second: [the second posted, cards, stamped]}");
+    }],
+    ["T3 TRIAL-06 - the verdict window names the students whose ballots sit with a disconnected player", async () => {
+        /*
+         * 2.0 line T3 TRIAL-06, 27.11.2026. The GM read only "1 ballot never came back" and not that it sits with a player
+         * who is not connected. A player of the suite's own stood in (tests-kit `standInUser`, not connected), issued a
+         * ballot in this chapter's record of a closed count, none returned; the verdict's window opened (`openVerdictDialog`)
+         * inside `withVerdictOpen` and its words read as the window is asked, then Cancel. The record is put back. Red at
+         * 3385c89: the window names nobody.
+         */
+        const V = await import("./vote.mjs");
+        const away = standInUser({ name: "SUITE T3 TRIAL-06 away", role: CONST.USER_ROLES.PLAYER, active: false });
+        let seen = null;
+        try {
+            game.users.set(away.id, away);
+            await withVerdictOpen(async () => {
+                const now = V.trialProgress();
+                await game.settings.set(MODULE_ID, SETTINGS.trialProgress, { ...now, voteClosed: true, total: 1, accused: [], accusedIds: [], tied: true,
+                    vote: { ...(now.vote ?? {}), open: false, round: (Number(now.vote?.round) || 0) + 1, picks: 1, issued: [away.id] } });
+                globalThis.__dialogAnswers.push(cfg => { seen = String(cfg?.content?.innerHTML ?? cfg?.content ?? ""); return "cancel"; });
+                await V.openVerdictDialog();
+            });
+        } finally {
+            globalThis.__dialogAnswers.length = 0;
+            game.users.delete(away.id);
+            await settle();
+        }
+        const line = game.i18n.format("DRPG.Vote.silentGone.one", { n: 1, names: "SUITE T3 TRIAL-06 away" });
+        equal(stableJson([seen !== null, String(seen ?? "").includes("SUITE T3 TRIAL-06 away"), String(seen ?? "").includes(line)]), stableJson([true, true, true]),
+            "[the verdict window was asked, it names the away player's student, in the GMs' line of ballots with disconnected players]");
+    }],
+    // T5 motives-trialprice (2.0 line T5, E135, 27.11.2026): D2-22, INV-08, TRIAL-09 and the motives (D2-23, D2-24).
+    ["E135 D2-22 - a refused Objection gives back the Sanity it took: with no action left it is paid with a Sanity mark, not Hope, and when the floor does not move that mark is lifted and the card names 1 Sanity", async () => {
+        /*
+         * 2.0 line T5, D2-22 (the owner, 27.11.2026: an action, then Sanity, then Hope). E51-T18's road (a GM's card of
+         * an Objection, `presentBullet` with `objection`, judged on this primary GM's `seizeFloor`), with Aiko holding
+         * no action, 2 Hope and one Sanity mark of room to spare: the floor's write of her Objection swallowed (the
+         * world's settings refusing that one value, as a write that never lands), so the floor stays the debate and the
+         * price comes back. Read: the whisper's sentence (`DRPG.Trial.objectionRefunded` with "1 Sanity"), her Sanity
+         * marks and Hope after it, the floor's mode. Everything put back: the settings' writer, her actions, Hope,
+         * Sanity, grants and bullet, the floor, the queue, the clock and every message posted. Red at 4ac0149
+         * (1.2.129): the Objection was paid with 1 Hope and the card named it.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 2), "two participants, one to object and one to be objected to");
+        const { isPrimaryGm } = await import("./utils.mjs");
+        must(isPrimaryGm(), "this client is not the primary GM, which judges a GM's Objection card - this would measure nothing");
+        const F = await import("./trial-floor.mjs");
+        const trial = await import("./trial.mjs");
+        const B = await import("./truth-bullets.mjs");
+        const P = await import("./price.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const { sheetAuditIdle } = await import("./sheet-audit.mjs");
+        const V = await import("./vote.mjs");
+        const taking = new Set(V.trialParticipants({ connected: false }).map(p => p.actor.id));
+        const [who, other] = cast(2);
+        must(taking.has(who.id) && taking.has(other.id), "the two cast are not both the trial's participants - this would measure nothing");
+        const clock = foundry.utils.deepClone(getClock());
+        const queue = foundry.utils.deepClone(getSetting(SETTINGS.trialQueue) ?? {});
+        const before = { actions: who.system.resources.actions.value, max: who.system.resources.actions.max, hope: who.system.resources.hope.value,
+            stress: who.system.resources.stress.value, grants: who.getFlag(MODULE_ID, FLAGS.freeActionGrants) };
+        const seen = new Set(game.messages.map(m => m.id));
+        const settings = game.settings;
+        const ownSet = Object.getOwnPropertyDescriptor(settings, "set"), realSet = settings.set;
+        const why = game.i18n.localize("DRPG.Trial.objectionNoFloor");
+        const opening = game.i18n.format("DRPG.Trial.objectionRefusedWhisper", { why: "\u0000" }).split("\u0000")[0].trim();
+        const said = () => game.messages.filter(m => !seen.has(m.id)).map(m => contentOf(m))
+            .filter(text => String(text ?? "").includes(opening));
+        const sanityBack = game.i18n.format("DRPG.Trial.objectionRefunded", { why, what: P.priceLabel({ pay: "stress", amount: 1 }) });
+        const hopeBack = game.i18n.format("DRPG.Trial.objectionRefunded", { why, what: P.priceLabel({ pay: "hope", amount: 1 }) });
+        const read = {};
+        let item = null, swallowed = 0;
+        try {
+            if (F.trialFloor()) await F.endFloor();
+            await game.settings.set(MODULE_ID, SETTINGS.clock, { ...clock, phase: "classTrial" });
+            await F.startFloor({});
+            item = await B.createTruthBullet(who, { name: "SUITE E135 D2-22 a torn ticket", realType: "neutral", visibility: "obvious" });
+            must(item, "the fixture's Truth Bullet was not made - this would measure nothing");
+            await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, 0);
+            const room = Number(who.system.resources.stress.max) || 6;
+            await who.update({ "system.resources.actions.max": 3, "system.resources.actions.value": 0, "system.resources.hope.value": 2,
+                "system.resources.stress.value": room - 2 });
+            await sheetAuditIdle();
+            await settle();
+            read.quote = P.quotePrice(who, "objection").pay;
+            settings.set = async function (namespace, key, value, ...rest) {
+                if (namespace === MODULE_ID && key === SETTINGS.trialQueue && value?.mode === F.FLOOR_MODES.objection && value?.holderId === who.id) {
+                    swallowed++;
+                    return value;
+                }
+                return realSet.call(this, namespace, key, value, ...rest);
+            };
+            const n = said().length;
+            const posted = await trial.presentBullet(who, item, { objection: true, targetId: other.id });
+            await until(() => said().length > n, 6000);
+            await sheetAuditIdle();
+            await settle();
+            const words = said().slice(n);
+            read.after = [Boolean(posted), words.some(t => t.includes(sanityBack)), words.some(t => t.includes(hopeBack)),
+                who.system.resources.stress.value === room - 2, who.system.resources.hope.value, F.trialFloor()?.mode ?? null];
+        } finally {
+            if (ownSet) Object.defineProperty(settings, "set", ownSet); else delete settings.set;
+            try { await item?.delete(); } catch { /* already gone */ }
+            await clearObjections(F, seen);
+            if (F.trialFloor()) await F.endFloor();
+            await game.settings.set(MODULE_ID, SETTINGS.trialQueue, queue);
+            await game.settings.set(MODULE_ID, SETTINGS.clock, clock);
+            if (before.grants === undefined) await who.unsetFlag(MODULE_ID, FLAGS.freeActionGrants);
+            else await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, before.grants);
+            await who.update({ "system.resources.actions.max": before.max, "system.resources.actions.value": before.actions, "system.resources.hope.value": before.hope,
+                "system.resources.stress.value": before.stress });
+            await sheetAuditIdle();
+            await settle();
+        }
+        must(swallowed >= 1, "the floor's write of the Objection was never swallowed - this would measure nothing");
+        equal(stableJson(read), stableJson({ quote: "stress", after: [true, true, false, true, 2, "debate"] }),
+            "{quote: the Objection's step with no action, 2 Hope and room for Sanity; after: [the card posted, the whisper names 1 Sanity given back, "
+            + "it names 1 Hope, her Sanity marks as before, her Hope, the floor]}");
+    }],
+    ["E135 INV-08 - an Analyze the GMs refuse as not analysable now gives its price back: an action out of the trial, and in a Class Trial with no action the Sanity mark it took", async () => {
+        /*
+         * 2.0 line T5, INV-08 (F1-investigation; TRIAGE-3 paket 3, D2-07). The Analyze of a bullet that stopped being
+         * analysable after its price was paid - locked by a GM's write between the payment and the reading, as a bullet
+         * handed on or a player's write taken back leaves it in the GMs' copy - is refused by analyze.mjs `resolveAnalyze`
+         * ("that bullet cannot be analysed now", `cannotNow`), and until 2.0 kept its price. On this GM, which runs the
+         * student's Analyze as a GM playing a student does (`performAction` with the bullet named, its request answered
+         * on this client): the student's document `update` wrapped so the write that pays (actions, or the Sanity marks)
+         * is followed by the GM's lock of the bullet (`lockedChapter` the clock's, through its own `update`, which the
+         * GMs' copy follows). Read: the actions and Sanity marks before and after (not the Hope: the dice are real, and a roll with Hope earns it). In Daily Life with 2 actions; in a Class Trial with
+         * no action, 2 Hope and room for Sanity (D2-22: Sanity is the step). Everything put back: the writer, the
+         * clock, the student's actions, Hope and Sanity, the bullet and every message posted. Red at 4ac0149 (1.2.129):
+         * the action stayed spent (2 -> 1) and the Sanity mark stayed (1 -> 2).
+         */
+        const rolls = await import("./action-rolls.mjs");
+        const T = await import("./truth-bullets.mjs");
+        const { sheetAuditIdle } = await import("./sheet-audit.mjs");
+        const { trustedWrite } = await import("./resource-guard.mjs");
+        const [who] = cast(1);
+        const clock = foundry.utils.deepClone(getClock());
+        const R = "system.resources";
+        const before = { actions: who.system.resources.actions.value, hope: who.system.resources.hope.value, stress: who.system.resources.stress.value,
+            grants: who.getFlag(MODULE_ID, FLAGS.freeActionGrants) };
+        const seen = new Set(game.messages.map(m => m.id));
+        const ownUpdate = Object.getOwnPropertyDescriptor(who, "update"), realUpdate = who.update;
+        // Actions and Sanity marks: the dice are real, and a roll with Hope earns its Hope whether or not the price comes back.
+        const purse = () => [who.system.resources.actions.value, who.system.resources.stress.value];
+        const read = {};
+        let item = null, locks = 0;
+        const analyse = async () => {
+            item = await T.createTruthBullet(who, { name: "SUITE E135 INV-08 a torn ticket", playerText: "SUITE E135 INV-08" });
+            must(item && T.analysableBullets(who).some(b => b.id === item.id), "the fixture bullet is not analysable - this would measure nothing");
+            const bullet = item;
+            let armed = true;
+            who.update = async function (data, ...rest) {
+                const out = await realUpdate.call(this, data, ...rest);
+                const flat = foundry.utils.flattenObject(data ?? {});
+                if (armed && (`${R}.actions.value` in flat || `${R}.stress.value` in flat)) {
+                    armed = false;
+                    await bullet.update({ [`flags.${MODULE_ID}.${T.TRUTH_BULLET_FLAGS.lockedChapter}`]: getClock().chapter });
+                    locks++;
+                }
+                return out;
+            };
+            const was = purse();
+            await rolls.performAction(who, "analyze", { bulletId: bullet.id });
+            await settle();
+            await sheetAuditIdle();
+            if (ownUpdate) Object.defineProperty(who, "update", ownUpdate); else delete who.update;
+            const after = purse();
+            await bullet.delete().catch(() => {});
+            await T.dropSecret(bullet.uuid);
+            item = null;
+            return [was, after];
+        };
+        try {
+            await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, 0);
+            await setClock({ ...clock, phase: "investigation" });
+            await trustedWrite(who, { [`${R}.actions.value`]: 2, [`${R}.hope.value`]: 2, [`${R}.stress.value`]: 1 }, { reason: "gmRuling" });
+            await sheetAuditIdle();
+            read.day = await analyse();
+            await setClock({ ...clock, phase: "classTrial" });
+            await trustedWrite(who, { [`${R}.actions.value`]: 0, [`${R}.hope.value`]: 2, [`${R}.stress.value`]: 1 }, { reason: "gmRuling" });
+            await sheetAuditIdle();
+            read.trial = await analyse();
+        } finally {
+            if (ownUpdate) Object.defineProperty(who, "update", ownUpdate); else delete who.update;
+            if (item) { await item.delete().catch(() => {}); await T.dropSecret(item.uuid); }
+            await setClock(clock);
+            if (before.grants === undefined) await who.unsetFlag(MODULE_ID, FLAGS.freeActionGrants);
+            else await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, before.grants);
+            await trustedWrite(who, { [`${R}.actions.value`]: before.actions, [`${R}.hope.value`]: before.hope, [`${R}.stress.value`]: before.stress }, { reason: "gmRuling" });
+            await sheetAuditIdle();
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        must(locks === 2, `the bullet was locked between the payment and the reading ${locks} time(s), not twice - this would measure nothing`);
+        equal(stableJson(read), stableJson({ day: [[2, 1], [2, 1]], trial: [[0, 1], [0, 1]] }),
+            "{day: Daily Life, trial: a Class Trial with no action} x [[actions, Sanity marks] before, after the refused Analyze]");
+    }],
+
+    ["E135 INV-08 - an Analyze of a bullet gone before the GM read it gives its price back (nothing was carried out)", async () => {
+        /*
+         * 2.0 line T5, INV-08. The bullet deleted between the payment and the reading - handed away, discarded, taken -
+         * so analyze.mjs `resolveAnalyze` finds no Truth Bullet: a player is refused "nothing was carried out:
+         * resolveAnalyze analysed nothing" (bridge-runs-acts.mjs `handleAnalyzeResolve`, code `refused`), a GM's own
+         * client answered the resolver's null. Until 2.0 the price stayed. On this GM, as the test above: the write
+         * that pays followed by the bullet's delete. Read: the student's actions before and after. Red at 4ac0149
+         * (1.2.129): 2 -> 1.
+         */
+        const rolls = await import("./action-rolls.mjs");
+        const T = await import("./truth-bullets.mjs");
+        const { sheetAuditIdle } = await import("./sheet-audit.mjs");
+        const { trustedWrite } = await import("./resource-guard.mjs");
+        const [who] = cast(1);
+        const clock = foundry.utils.deepClone(getClock());
+        const R = "system.resources";
+        const before = { actions: who.system.resources.actions.value, grants: who.getFlag(MODULE_ID, FLAGS.freeActionGrants) };
+        const seen = new Set(game.messages.map(m => m.id));
+        const ownUpdate = Object.getOwnPropertyDescriptor(who, "update"), realUpdate = who.update;
+        let item = null, gone = 0, read = null;
+        try {
+            await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, 0);
+            await setClock({ ...clock, phase: "investigation" });
+            await trustedWrite(who, { [`${R}.actions.value`]: 2 }, { reason: "gmRuling" });
+            await sheetAuditIdle();
+            item = await T.createTruthBullet(who, { name: "SUITE E135 INV-08 a note gone", playerText: "SUITE E135 INV-08" });
+            must(item && T.analysableBullets(who).some(b => b.id === item.id), "the fixture bullet is not analysable - this would measure nothing");
+            const bullet = item;
+            let armed = true;
+            who.update = async function (data, ...rest) {
+                const out = await realUpdate.call(this, data, ...rest);
+                if (armed && `${R}.actions.value` in foundry.utils.flattenObject(data ?? {})) {
+                    armed = false;
+                    await T.dropSecret(bullet.uuid);
+                    await bullet.delete();
+                    gone++;
+                }
+                return out;
+            };
+            const was = who.system.resources.actions.value;
+            await rolls.performAction(who, "analyze", { bulletId: bullet.id });
+            await settle();
+            await sheetAuditIdle();
+            read = [was, who.system.resources.actions.value, who.items.has(bullet.id)];
+            item = null;
+        } finally {
+            if (ownUpdate) Object.defineProperty(who, "update", ownUpdate); else delete who.update;
+            if (item) { await item.delete().catch(() => {}); await T.dropSecret(item.uuid); }
+            await setClock(clock);
+            if (before.grants === undefined) await who.unsetFlag(MODULE_ID, FLAGS.freeActionGrants);
+            else await who.setFlag(MODULE_ID, FLAGS.freeActionGrants, before.grants);
+            await trustedWrite(who, { [`${R}.actions.value`]: before.actions }, { reason: "gmRuling" });
+            await sheetAuditIdle();
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        must(gone === 1, "the bullet was not deleted between the payment and the reading - this would measure nothing");
+        equal(stableJson(read), stableJson([2, 2, false]), "[actions before, after the Analyze of a bullet gone, the bullet still held]");
+    }],
+    ["E135 TRIAL-09 - an Objection that lapsed while no GM listened gives back what it cost, once, and one that lapsed while a GM listened keeps its price", async () => {
+        /*
+         * 2.0 line T5, TRIAL-09 (F1-trial; TRIAGE-3 paket 3, D2-07). O raises an Objection at B with no action left, so it
+         * is paid with a Sanity mark (D2-22), on the fallback road (a Room that is not connected), as E79 C16's lapse test
+         * does; then its seconds are spent (the floor's `startedAt` written 31 s back) and the heartbeat lapses it. Twice:
+         * first with this primary's `listeningSince` set after the pick began (trial.mjs `noteListening`, as its `ready`,
+         * its socket's return or its becoming the primary set it - the only GM reloaded while O chose), then with it
+         * before (a GM listened throughout). Read for each: O's Sanity marks before and after, the whispers that say
+         * `DRPG.Price.refundNoGm`, the receipt's `refunded`, and a second refund of the same card (`refundLapsedObjection`
+         * again: false). Everything put back: the listening mark, the Room, the clock, the queue, O's actions, Sanity and
+         * grants, the bullets and every message. Red at 4ac0149 (1.2.129): no `noteListening`, and the mark stayed.
+         */
+        const kit = await objectionKit();
+        ok(kit, "there is no pending Objection to lapse - the bullet is still chosen before the Objection");
+        if (!kit) return;
+        const { trial, speakers } = kit;
+        must(typeof trial.noteListening === "function" && typeof trial.listeningSince === "function", "trial.mjs keeps no listening mark - TRIAL-09 is not there");
+        const floorMod = await import("./trial-floor.mjs");
+        const bullets = await import("./truth-bullets.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const { sheetAuditIdle } = await import("./sheet-audit.mjs");
+        const V = await import("./vote.mjs");
+        const [O, B] = cast(2);
+        const clock = foundry.utils.deepClone(getClock());
+        const queue = foundry.utils.deepClone(getSetting(SETTINGS.trialQueue) ?? {});
+        const before = { actions: O.system.resources.actions.value, max: O.system.resources.actions.max, stress: O.system.resources.stress.value,
+            grants: O.getFlag(MODULE_ID, FLAGS.freeActionGrants) ?? 0 };
+        const listenedWas = trial.listeningSince();
+        const seen = new Set(game.messages.map(m => m.id));
+        const told = game.i18n.format("DRPG.Price.refundNoGm", { what: "\u0000" }).split("\u0000")[0].trim();
+        const toldCount = () => game.messages.filter(m => !seen.has(m.id)).filter(m => String(contentOf(m) ?? "").includes(told)).length;
+        const made = [];
+        let room = null;
+        const read = {};
+        const lapse = async heard => {
+            const room0 = Number(O.system.resources.stress.max) || 6;
+            await O.update({ "system.resources.actions.value": 0, "system.resources.stress.value": room0 - 3 });
+            await sheetAuditIdle();
+            await settle();
+            const marks = O.system.resources.stress.value;
+            const raised = await trial.objectOnPrimary({ actorId: O.id, targetId: B.id });
+            must(raised.reply?.messageId, `the Objection was not raised (${raised.refused})`);
+            const card = raised.reply.messageId;
+            const paid = V.trialProgress().objections?.[card]?.paid?.pay ?? null;
+            const startedAt = floorMod.trialFloor()?.startedAt ?? 0;
+            // "before": earlier than the start the seconds are then written back to (31 s), as a GM listening throughout reads.
+            trial.noteListening(heard === "after" ? startedAt + 1 : startedAt - 60000);
+            const n = toldCount();
+            const stored = getSetting(SETTINGS.trialQueue);
+            await game.settings.set(MODULE_ID, SETTINGS.trialQueue, { ...stored, startedAt: stored.startedAt - 31000 });
+            await until(() => floorMod.trialFloor()?.mode === floorMod.FLOOR_MODES.debate, 5000);
+            await sheetAuditIdle();
+            await settle();
+            const again = await trial.refundLapsedObjection(card);
+            await sheetAuditIdle();
+            return [paid, O.system.resources.stress.value - marks, toldCount() - n, again];
+        };
+        try {
+            await setClock({ ...clock, phase: "classTrial" });
+            if (floorMod.trialFloor()) await floorMod.endFloor();
+            await floorMod.startFloor({});
+            await O.setFlag(MODULE_ID, FLAGS.freeActionGrants, 0);
+            await O.update({ "system.resources.actions.max": 3 });
+            made.push(await bullets.createTruthBullet(O, { name: "SUITE E135 TRIAL-09 O's bullet", realType: "neutral", visibility: "obvious" }));
+            must(made.every(Boolean), "the fixture's Truth Bullet was not made");
+            room = standInRoom(speakers, { connected: false });
+            read.unheard = await lapse("after");
+            await floorMod.startFloor({});
+            read.heard = await lapse("before");
+        } finally {
+            trial.noteListening(listenedWas);
+            room?.restore();
+            await clearObjections(floorMod, seen);
+            for (const item of made) { try { await item?.delete(); } catch { /* already gone */ } }
+            if (floorMod.trialFloor()) await floorMod.endFloor();
+            await game.settings.set(MODULE_ID, SETTINGS.trialQueue, queue);
+            await setClock(clock);
+            await O.setFlag(MODULE_ID, FLAGS.freeActionGrants, before.grants);
+            await O.update({ "system.resources.actions.max": before.max, "system.resources.actions.value": before.actions, "system.resources.stress.value": before.stress });
+            await sheetAuditIdle();
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ unheard: ["stress", 0, 1, false], heard: ["stress", 1, 0, false] }),
+            "{unheard: the GM began to listen after the pick began; heard: it listened throughout} x [the receipt's step, O's Sanity marks after the lapse less before the raise, "
+            + "the whispers of refundNoGm, a second refund of the card]");
+    }],
+
+    ["E135 MOTIVES-M1 - a player's browser holds its own motives and nobody else's", async () => {
+        /*
+         * 2.0 line T5, D2-23 #2 (trust-model.md D2: a player's browser is trusted with nothing that belongs to somebody
+         * else). O's Personal Motive and B's Relationship Motive, which names O, written on the primary (motives.mjs
+         * `setMotiveOnPrimary`), then read as each player is sent them (`motivesFor`, what `sendMotivesTo` emits to that
+         * user alone) and as the world holds them: every world setting of the module, every actor's flags and every chat
+         * message this test made. Put back: the two rows, the messages. Red at 7954f47 (1.2.129): motives.mjs is not there.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.setMotiveOnPrimary === "function", "motives.mjs has no setMotiveOnPrimary - M1 is not there");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const [O, B] = cast(2);
+        const ownerOf = a => game.users.find(u => !u.isGM && a.testUserPermission(u, "OWNER")) ?? null;
+        const uO = ownerOf(O), uB = ownerOf(B);
+        must(uO && uB && uO.id !== uB.id, "the two students of the cast are not owned by two players");
+        await motiveStore.whenHydrated();
+        const was = { O: motiveStore.get(O.id), B: motiveStore.get(B.id) };
+        const seen = new Set(game.messages.map(m => m.id));
+        const ALPHA = "SUITE E135 M1 alpha words", BETA = "SUITE E135 M1 beta words";
+        let read = null;
+        try {
+            const a = await M.setMotiveOnPrimary({ actorId: O.id, kind: "personal", text: ALPHA });
+            const b = await M.setMotiveOnPrimary({ actorId: B.id, kind: "relationship", text: BETA, withActorId: O.id });
+            const sentO = JSON.stringify(M.motivesFor(uO.id).rows), sentB = JSON.stringify(M.motivesFor(uB.id).rows);
+            const worldSettings = [...game.settings.settings.values()].filter(s => s.namespace === MODULE_ID && s.scope === "world")
+                .map(s => { try { return JSON.stringify(game.settings.get(MODULE_ID, s.key)); } catch { return ""; } }).join("\n");
+            const flags = game.actors.map(actor => JSON.stringify(actor.flags ?? {})).join("\n");
+            const chat = game.messages.filter(m => !seen.has(m.id)).map(m => String(contentOf(m) ?? "") + JSON.stringify(m.flags ?? {})).join("\n");
+            const has = (text, word) => text.includes(word);
+            read = {
+                set: [a.reply?.status ?? a.refused, b.reply?.status ?? b.refused],
+                toO: [has(sentO, ALPHA), has(sentO, BETA), Object.keys(M.motivesFor(uO.id).rows)],
+                toB: [has(sentB, BETA), has(sentB, ALPHA), Object.keys(M.motivesFor(uB.id).rows)],
+                world: [has(worldSettings, ALPHA) || has(worldSettings, BETA), has(flags, ALPHA) || has(flags, BETA), has(chat, ALPHA) || has(chat, BETA)]
+            };
+        } finally {
+            for (const [actor, row] of [[O, was.O], [B, was.B]]) {
+                if (row) await motiveStore.patch(actor.id, row); else if (motiveStore.get(actor.id)) await motiveStore.drop(actor.id);
+            }
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ set: ["open", "open"], toO: [true, false, [O.id]], toB: [true, false, [B.id]], world: [false, false, false] }),
+            "{set: both written; toO, toB: [its own words, the other's words, the rows sent]; world: [a world setting, an actor's flags, a chat message] holds a motive's words}");
+    }],
+
+    ["E135 MOTIVES-M2 - a hidden Monokuma Motive reaches the players as unknown", async () => {
+        /*
+         * 2.0 line T5, D2-24 #2. rules.mjs `setMotive({ text, hidden: true, penalty })` on the primary: the world setting
+         * `monokumaMotive` every browser reads holds no words or penalty, the GMs' store holds them (motives.mjs
+         * `hiddenMonokumaWords`), the Event panel's card says unknown, `motiveForGm` gives the words back; then `revealMotive`
+         * writes them into the public record and drops the GMs' copy. Put back: the setting, the store's two Monokuma rows,
+         * the messages. Red at 7954f47 (1.2.129): no `monokumaMotive`, no hidden motive.
+         */
+        const R = await import("./rules.mjs");
+        must(typeof R.revealMotive === "function" && SETTINGS.monokumaMotive, "rules.mjs has no revealMotive - M2 is not there");
+        const M = await import("./motives.mjs");
+        const E = await import("./events.mjs");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        await motiveStore.whenHydrated();
+        const was = { setting: foundry.utils.deepClone(getSetting(SETTINGS.monokumaMotive) ?? {}), row: motiveStore.get(M.MONOKUMA_ROW), log: motiveStore.get(M.MONOKUMA_LOG_ROW) };
+        const seen = new Set(game.messages.map(m => m.id));
+        const WORDS = "SUITE E135 M2 work on the pool together", PENALTY = "SUITE E135 M2 no breakfast";
+        let read = null;
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, {});
+            const record = await R.setMotive({ text: WORDS, hidden: true, penalty: PENALTY, timesOfDay: null });
+            const pub = getSetting(SETTINGS.monokumaMotive) ?? {};
+            const card = E.motiveCard({ hide: false, key: null }, R.motive());
+            const forGm = R.motiveForGm();
+            const before = [pub.hidden, pub.text, pub.penalty, JSON.stringify(pub).includes("SUITE"), M.hiddenMonokumaWords(record.id)?.text === WORDS,
+                card?.sub === game.i18n.localize("DRPG.Motive.unknown"), forGm?.hiddenText === WORDS, forGm?.hiddenPenalty === PENALTY];
+            await R.revealMotive();
+            const after = getSetting(SETTINGS.monokumaMotive) ?? {};
+            read = { before, after: [after.hidden, after.text, after.penalty, motiveStore.get(M.MONOKUMA_ROW) ?? null] };
+        } finally {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, was.setting);
+            for (const [key, row] of [[M.MONOKUMA_ROW, was.row], [M.MONOKUMA_LOG_ROW, was.log]]) {
+                if (row) await motiveStore.patch(key, row); else if (motiveStore.get(key)) await motiveStore.drop(key);
+            }
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ before: [true, "", "", false, true, true, true, true], after: [false, WORDS, PENALTY, null] }),
+            "{before: [hidden, text, penalty, the record names the words, the GMs hold them, the card says unknown, motiveForGm's words, its penalty]; after the reveal: [hidden, text, penalty, the GMs' copy]}");
+    }],
+
+    ["E135 MOTIVES-M3 - a Monokuma Motive is set, changed with the last one passed, and withdrawn as failed", async () => {
+        /*
+         * 2.0 line T5, D2-23 and D2-24 #3, #4. Three `setMotive` calls, as the Despair Call's window and Killing game
+         * rules make them: one set, a second with `{ passed: true }` (every living student gets 3 Hope, up to the maximum,
+         * motives.mjs `rewardMonokumaMotive`), then `setMotive(null)` (withdrawn, not passed: no Hope). Read: each living
+         * student's Hope after each step against before, the chapter's log (`monokumaLog`: done, then failed), the
+         * withdrawal's card. Put back: every Hope, the setting, the store's Monokuma rows, the messages. Red at 7954f47.
+         */
+        const R = await import("./rules.mjs");
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.rewardMonokumaMotive === "function", "motives.mjs has no rewardMonokumaMotive - M3 is not there");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { studentActors } = await import("./monokuma.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        await motiveStore.whenHydrated();
+        const living = studentActors().filter(a => M.holdsMotives(a, [a]));
+        needs(world.atLeast("livingStudents", 2), "the Monokuma Motive's Hope is read on two living students");
+        const hopeOf = a => Number(a.system.resources.hope.value) || 0;
+        const hopeMax = a => Number(a.system.resources.hope.max) || 6;
+        const was = { setting: foundry.utils.deepClone(getSetting(SETTINGS.monokumaMotive) ?? {}), row: motiveStore.get(M.MONOKUMA_ROW), log: motiveStore.get(M.MONOKUMA_LOG_ROW),
+            hope: new Map(living.map(a => [a.id, hopeOf(a)])) };
+        const seen = new Set(game.messages.map(m => m.id));
+        let read = null;
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, {});
+            for (const a of living) await a.update({ "system.resources.hope.value": Math.max(0, hopeMax(a) - 4) });
+            const start = new Map(living.map(a => [a.id, hopeOf(a)]));
+            await R.setMotive({ text: "SUITE E135 M3 discover every room", hidden: false, timesOfDay: 2, penalty: "" });
+            await R.setMotive({ text: "SUITE E135 M3 finish the greenhouse", hidden: false, timesOfDay: null, penalty: "" }, { passed: true });
+            await settle();
+            const afterPass = living.every(a => hopeOf(a) === Math.min(hopeMax(a), start.get(a.id) + 3));
+            const mid = new Map(living.map(a => [a.id, hopeOf(a)]));
+            await R.setMotive(null);
+            await settle();
+            const afterWithdraw = living.every(a => hopeOf(a) === mid.get(a.id));
+            const told = game.messages.filter(m => !seen.has(m.id)).map(m => String(contentOf(m) ?? ""));
+            read = [afterPass, afterWithdraw, M.monokumaLog().map(e => e.outcome).slice(-2), R.motive(),
+                told.some(t => t.includes(foundry.utils.escapeHTML(game.i18n.localize("DRPG.Motive.withdrawnFailed"))))];
+        } finally {
+            for (const a of living) await a.update({ "system.resources.hope.value": was.hope.get(a.id) });
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, was.setting);
+            for (const [key, row] of [[M.MONOKUMA_ROW, was.row], [M.MONOKUMA_LOG_ROW, was.log]]) {
+                if (row) await motiveStore.patch(key, row); else if (motiveStore.get(key)) await motiveStore.drop(key);
+            }
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson([true, true, ["done", "failed"], null, true]),
+            "[every living student +3 Hope up to the maximum on the pass, nothing on the withdrawal, the chapter's last two outcomes, none in force after, the card said not passed]");
+    }],
+
+    ["E135 MOTIVES-M4 - a GM sets a student's motives through the primary and the owner alone is told, with no words in the chat", async () => {
+        /*
+         * 2.0 line T5, D2-23 (M4). The request a GM's window makes (bridge-asks.mjs `requestMotiveSet`, run here on the
+         * primary as `local`), for O's Personal Motive and then a Relationship Motive naming O itself (refused). Read: the
+         * store's row, the whisper the owner got (its recipients: the owner's players alone, not a GM; its words the
+         * "given" line, not the motive's), the refusal. Put back: the row, the messages. Red at 7954f47 (1.2.129): no
+         * `requestMotiveSet`.
+         */
+        const A = await import("./bridge-asks.mjs");
+        must(typeof A.requestMotiveSet === "function", "bridge-asks.mjs has no requestMotiveSet - motive.set is not a bridge action");
+        const M = await import("./motives.mjs");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const [O] = cast(1);
+        const owners = game.users.filter(u => !u.isGM && O.testUserPermission(u, "OWNER")).map(u => u.id).sort();
+        must(owners.length, "the cast's student has no player");
+        await motiveStore.whenHydrated();
+        const was = motiveStore.get(O.id);
+        const seen = new Set(game.messages.map(m => m.id));
+        const WORDS = "SUITE E135 M4 protect the library";
+        let read = null;
+        try {
+            const res = await A.requestMotiveSet({ actorId: O.id, kind: "personal", text: WORDS, withActorId: null });
+            const self = await A.requestMotiveSet({ actorId: O.id, kind: "relationship", text: "SUITE E135 M4 itself", withActorId: O.id });
+            await settle();
+            const made = game.messages.filter(m => !seen.has(m.id));
+            // A whisper to the owner alone: this GM's browser may not hold its words (secret.mjs), so it is found by whom it
+            // is whispered to; the words are looked for in what the GM holds of every message, raw and read.
+            const given = made.filter(m => (m.whisper ?? []).length && [...m.whisper].every(id => owners.includes(id)));
+            read = [res.ok, M.motivesOf(O.id).personal?.text ?? null, given.length, given.map(m => [...(m.whisper ?? [])].sort()).flat(),
+                made.some(m => String(contentOf(m) ?? "").includes(WORDS) || String(m.content ?? "").includes(WORDS)), self.ok, M.motivesOf(O.id).relationship];
+        } finally {
+            if (was) await motiveStore.patch(O.id, was); else if (motiveStore.get(O.id)) await motiveStore.drop(O.id);
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson([true, WORDS, 1, owners, false, false, null]),
+            "[the write answered, the row's words, the whispers saying a motive was given, their recipients, a message with the words, the self-naming one answered, the Relationship row]");
+    }],
+
+    ["E135 MOTIVES-M5 - a passed motive gives 3 Hope up to the maximum and says what landed", async () => {
+        /*
+         * 2.0 line T5, D2-24 #3. O's Personal Motive passed by the primary (motives.mjs `ruleMotiveOnPrimary`, no report:
+         * the GM's own pass) at 4 of 6 Hope (2 land) and again at a full 6 on a fresh motive (0 land, said so). Read: the
+         * Hope after, `landed`, the owner's whisper with the number. Put back: O's Hope, the row, the messages. Red at 7954f47.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.ruleMotiveOnPrimary === "function", "motives.mjs has no ruleMotiveOnPrimary - M5 is not there");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const [O] = cast(1);
+        await motiveStore.whenHydrated();
+        const was = { row: motiveStore.get(O.id), hope: O.system.resources.hope.value, max: O.system.resources.hope.max };
+        const seen = new Set(game.messages.map(m => m.id));
+        const runs = [];
+        try {
+            await O.update({ "system.resources.hope.max": 6 });
+            for (const start of [4, 6]) {
+                await O.update({ "system.resources.hope.value": start });
+                await M.setMotiveOnPrimary({ actorId: O.id, kind: "personal", text: `SUITE E135 M5 at ${start}` });
+                const res = await M.ruleMotiveOnPrimary({ actorId: O.id, kind: "personal", pass: true });
+                await settle();
+                const told = game.messages.filter(m => !seen.has(m.id)).map(m => String(contentOf(m) ?? ""));
+                const line = foundry.utils.escapeHTML((await import("./utils.mjs")).plural("DRPG.Motives.passedYou", { n: res.reply?.landed ?? -1, what: game.i18n.localize("DRPG.Motives.personal") }));
+                runs.push([O.system.resources.hope.value, res.reply?.landed ?? null, M.motivesOf(O.id).personal?.status ?? null, told.some(t => t.includes(line))]);
+            }
+        } finally {
+            await O.update({ "system.resources.hope.max": was.max, "system.resources.hope.value": was.hope });
+            if (was.row) await motiveStore.patch(O.id, was.row); else if (motiveStore.get(O.id)) await motiveStore.drop(O.id);
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(runs), stableJson([[6, 2, "done", true], [6, 0, "done", true]]), "[from 4 of 6, from 6 of 6] x [Hope after, landed, the motive's state, the owner told that number]");
+    }],
+
+    ["E135 MOTIVES-M6 - a player reports a motive, a GM passes it, the player is told and gets the Hope, and a second pass is refused", async () => {
+        /*
+         * 2.0 line T5, D2-23 (Przebieg zaliczenia 1-3). O's player's report (motives.mjs `reportMotiveOnPrimary` with the
+         * owner as the sender, the run of `motive.report`): the row `reported` with the words, one card to the GMs alone
+         * with Pass and Refuse; then the GM's pass (`ruleMotiveOnPrimary`): `done`, +3 Hope up to the maximum; a second
+         * pass refused. Put back: Hope, the row, the messages. Red at 7954f47.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.reportMotiveOnPrimary === "function", "motives.mjs has no reportMotiveOnPrimary - M6 is not there");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const [O, B] = cast(2);
+        const owner = game.users.find(u => !u.isGM && O.testUserPermission(u, "OWNER"));
+        must(owner, "the cast's student has no player");
+        const gmIds = game.users.filter(u => u.isGM).map(u => u.id).sort();
+        await motiveStore.whenHydrated();
+        const was = { row: motiveStore.get(O.id), hope: O.system.resources.hope.value };
+        const seen = new Set(game.messages.map(m => m.id));
+        let read = null;
+        try {
+            await O.update({ "system.resources.hope.value": 1 });
+            await M.setMotiveOnPrimary({ actorId: O.id, kind: "relationship", text: "SUITE E135 M6 befriend", withActorId: B.id });
+            const rep = await M.reportMotiveOnPrimary({ actorId: O.id, kind: "relationship", text: "SUITE E135 M6 we talked at dinner" }, owner);
+            await settle();
+            const cards = game.messages.filter(m => !seen.has(m.id)).filter(m => String(contentOf(m) ?? "").includes("data-drpg-motive-rule"));
+            const afterReport = [rep.refused ?? null, M.motivesOf(O.id).relationship?.status, M.motivesOf(O.id).relationship?.report, cards.length,
+                cards.map(m => [...(m.whisper ?? [])].sort()).flat().every(id => gmIds.includes(id))];
+            const pass = await M.ruleMotiveOnPrimary({ actorId: O.id, kind: "relationship", pass: true });
+            const again = await M.ruleMotiveOnPrimary({ actorId: O.id, kind: "relationship", pass: true });
+            read = { afterReport, pass: [pass.reply?.status, pass.reply?.landed, O.system.resources.hope.value], again: again.refused ?? null };
+        } finally {
+            await O.update({ "system.resources.hope.value": was.hope });
+            if (was.row) await motiveStore.patch(O.id, was.row); else if (motiveStore.get(O.id)) await motiveStore.drop(O.id);
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ afterReport: [null, "reported", "SUITE E135 M6 we talked at dinner", 1, true], pass: ["done", 3, 4], again: "that motive is already passed" }),
+            "{afterReport: [refused, state, the report's words, the GMs' cards, sent to GMs alone]; pass: [state, landed, Hope]; a second pass}");
+    }],
+
+    ["E135 MOTIVES-M6 - a refused report tells the player why and lets them report again", async () => {
+        /*
+         * 2.0 line T5, D2-23 (Przebieg 2) and the line's question 8.8. Report, refuse with a reason (`ruleMotiveOnPrimary`
+         * pass false), report again. Read: the state after each, the owner's whisper with the reason, no Hope. Put back:
+         * the row, Hope, the messages. Red at 7954f47.
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.ruleMotiveOnPrimary === "function", "motives.mjs has no ruleMotiveOnPrimary");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { contentOf } = await import("./secret.mjs");
+        const [O] = cast(1);
+        const owner = game.users.find(u => !u.isGM && O.testUserPermission(u, "OWNER"));
+        must(owner, "the cast's student has no player");
+        await motiveStore.whenHydrated();
+        const was = { row: motiveStore.get(O.id), hope: O.system.resources.hope.value };
+        const seen = new Set(game.messages.map(m => m.id));
+        const WHY = "SUITE E135 M6 not yet, ask her again";
+        let read = null;
+        try {
+            await M.setMotiveOnPrimary({ actorId: O.id, kind: "personal", text: "SUITE E135 M6 win the race" });
+            await M.reportMotiveOnPrimary({ actorId: O.id, kind: "personal", text: "I won" }, owner);
+            const refused = await M.ruleMotiveOnPrimary({ actorId: O.id, kind: "personal", pass: false, reason: WHY });
+            const state1 = M.motivesOf(O.id).personal;
+            await settle();
+            const told = game.messages.filter(m => !seen.has(m.id)).filter(m => (m.whisper ?? []).includes(owner.id)).map(m => String(contentOf(m) ?? ""));
+            const again = await M.reportMotiveOnPrimary({ actorId: O.id, kind: "personal", text: "I won, again" }, owner);
+            read = [refused.reply?.status, state1?.reason, told.some(t => t.includes(foundry.utils.escapeHTML(WHY))), again.refused ?? null,
+                M.motivesOf(O.id).personal?.status, O.system.resources.hope.value === was.hope];
+        } finally {
+            await O.update({ "system.resources.hope.value": was.hope });
+            if (was.row) await motiveStore.patch(O.id, was.row); else if (motiveStore.get(O.id)) await motiveStore.drop(O.id);
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson(["rejected", WHY, true, null, "reported", true]),
+            "[the ruling, the reason kept, the owner told it, the second report refused, its state, Hope unchanged]");
+    }],
+
+    ["E135 MOTIVES-M7 - the GM sets and passes a motive from the Students window and from the panel, and both redraw", async () => {
+        /*
+         * 2.0 line T5, D2-23 #5 (SPEC-MOTIVES.md "Interfejs GM-a" (b) and (c)). Both windows drawn on this GM as the GM
+         * panel opens them - the Students window (gm-panel.mjs `openWhoIsAliveDialog`) and the Motives tile's run
+         * (motives-ui.mjs `openMotivesOverview`) - and pressed through their own buttons: the Students row's Motives button
+         * opens O's motives, whose Personal field is typed and saved (`motive.set` on the primary); O's player reports it done
+         * (`reportMotiveOnPrimary`, the sender that player); the overview's Pass on O's row (`motive.rule`). Read on the two
+         * windows left open, never reopened: the Students row's cell and the overview's Personal cell (its words, its Pass
+         * button) before, after the save, after the report and after the pass, the store's status and the Hope landed. Put
+         * back: O's row, Hope, the messages, the windows. Red at 8028f21 (the line's report): the Students window's cell
+         * stood at "none" after the save - its `keepLive` watched no motive.
+         */
+        needs(env.dialogs(), "the windows are read drawn");
+        const M = await import("./motives.mjs");
+        const U = await import("./motives-ui.mjs");
+        const GP = await import("./gm-panel.mjs");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const { sheetAuditIdle } = await import("./sheet-audit.mjs");
+        const [O] = cast(1);
+        const owner = game.users.find(u => !u.isGM && O.testUserPermission(u, "OWNER")) ?? null;
+        must(owner, `no player owns ${O.name} - the report would have no sender`);
+        must(M.motivesEnabled(), "the motives are off at this table - neither the column nor the tile is drawn");
+        const of = cls => [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.classes?.includes(cls));
+        must(!of("drpg-window-alive").length && !of("drpg-window-motives").length, "a Students or Motives window stands open already");
+        await motiveStore.whenHydrated();
+        const was = motiveStore.get(O.id);
+        const hopeBack = sheetAsFound(O, ["system.resources.hope.value"]);
+        const seen = new Set(game.messages.map(m => m.id));
+        const WORDS = "SUITE E135 M7 personal words";
+        const rowIn = cls => of(cls)[0]?.element?.querySelector(`tr[data-actor="${CSS.escape(O.id)}"]`) ?? null;
+        const studentsCell = () => rowIn("drpg-window-alive")?.querySelector(".drpg-motive-cell")?.textContent?.replace(/\s+/g, " ").trim() ?? null;
+        const overviewCell = () => {
+            const cell = rowIn("drpg-window-motives")?.children?.[1];
+            return cell ? [cell.firstChild?.textContent?.trim() ?? null, Boolean(cell.querySelector('[data-drpg-motive-pass="personal"]'))] : null;
+        };
+        const read = {};
+        const answers = [];
+        try {
+            if (was) await motiveStore.drop(O.id);
+            await O.update({ "system.resources.hope.value": 0 });
+            await sheetAuditIdle();
+            await settle();
+            answers.push(Promise.resolve().then(() => GP.openWhoIsAliveDialog()).catch(() => null));
+            await until(() => studentsCell() !== null, 6000);
+            answers.push(Promise.resolve().then(() => U.openMotivesOverview()).catch(() => null));
+            await until(() => overviewCell() !== null, 6000);
+            read.before = [studentsCell(), overviewCell()];
+            rowIn("drpg-window-alive")?.querySelector("[data-drpg-motive-edit]")?.click();
+            await until(() => of("drpg-window-motives-edit")[0]?.element?.querySelector("[name=personal]"), 6000);
+            const edit = of("drpg-window-motives-edit")[0]?.element ?? null;
+            must(edit, "the Students row's Motives button opened no window");
+            edit.querySelector("[name=personal]").value = WORDS;
+            edit.querySelector('button[data-action="save"]')?.click();
+            await until(() => M.motivesOf(O.id).personal?.text === WORDS, 6000);
+            await settle();
+            await until(() => studentsCell() !== read.before[0] && overviewCell()?.[0] !== read.before[1]?.[0], 3000);
+            read.saved = [M.motivesOf(O.id).personal?.status ?? null, studentsCell(), overviewCell()];
+            const reported = await M.reportMotiveOnPrimary({ actorId: O.id, kind: "personal", text: "SUITE E135 M7 report" }, owner);
+            await settle();
+            await until(() => overviewCell()?.[1] === true, 3000);
+            read.reported = [reported.refused ?? null, studentsCell(), overviewCell()];
+            rowIn("drpg-window-motives")?.querySelector('[data-drpg-motive-pass="personal"]')?.click();
+            await until(() => M.motivesOf(O.id).personal?.status === "done", 6000);
+            await sheetAuditIdle();
+            await settle();
+            await until(() => overviewCell()?.[1] === false, 3000);
+            read.passed = [M.motivesOf(O.id).personal?.status ?? null, studentsCell(), overviewCell(), Number(O.system.resources.hope.value)];
+            read.open = [of("drpg-window-alive").length, of("drpg-window-motives").length];
+        } finally {
+            for (const cls of ["drpg-window-motives-edit", "drpg-window-motives", "drpg-window-alive"]) for (const a of of(cls)) await a.close().catch(() => {});
+            await Promise.race([Promise.all(answers), wait(1500)]);
+            if (was) await motiveStore.patch(O.id, was); else if (motiveStore.get(O.id)) await motiveStore.drop(O.id);
+            await hopeBack();
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        const state = s => game.i18n.localize(`DRPG.Motives.state.${s}`);
+        const cell = s => `${game.i18n.format("DRPG.Motives.cellPersonal", { state: state(s) })}, ${game.i18n.format("DRPG.Motives.cellRelationship", { state: state("none") })}`;
+        const hope = Math.min(3, Number(O.system.resources.hope.max) || 0);
+        equal(stableJson(read), stableJson({
+            before: [cell("none"), [state("none"), false]],
+            saved: ["open", cell("open"), [state("open"), false]],
+            reported: [null, cell("reported"), [state("reported"), true]],
+            passed: ["done", cell("done"), [state("done"), false], hope],
+            open: [1, 1]
+        }), "{before, saved, reported, passed: [the store's status,] the Students row's motive cell, the overview's Personal cell [its words, its Pass button][, O's Hope from 0]; open: the Students and Motives windows still open}");
+    }],
+
+    ["E135 MOTIVES-M9 - a chapter with no motives adds no window to the verdict", async () => {
+        /*
+         * 2.0 line T5, D2-24 #6 (scenario 63 and Forge's s1b draw no new window). motives-ui.mjs `verdictMotivesStep` handed
+         * a verdict's context and stand-ins for the survivors and the Level Up road: with no Monokuma Motive and no
+         * student's motive this chapter it opens nothing (`promptAdvancements` never called) and writes the one line. The
+         * setting is emptied for the run and put back. Red at 7954f47 (1.2.129): no step.
+         */
+        const U = await import("./motives-ui.mjs").catch(() => null);
+        must(U && typeof U.verdictMotivesStep === "function", "motives-ui.mjs has no verdictMotivesStep - M9 is not there");
+        const M = await import("./motives.mjs");
+        const was = foundry.utils.deepClone(getSetting(SETTINGS.monokumaMotive) ?? {});
+        let read = null;
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, {});
+            must(!M.anyPrivateMotive() && !M.monokumaLog().length, "this chapter already holds a motive - the test cannot read an empty one");
+            const context = { lines: [], record: {} };
+            let asked = 0, prompted = 0;
+            await U.verdictMotivesStep(context, { survivors: async () => { asked++; return cast(2); }, promptAdvancements: async () => { prompted++; return []; }, setTrialProgress: async () => {} });
+            read = [context.lines, asked, prompted, context.record.motivesGiven ?? null];
+        } finally {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, was);
+            await settle();
+        }
+        equal(stableJson(read), stableJson([[game.i18n.localize("DRPG.Motives.levelUpNone")], 0, 0, null]),
+            "[the summary's lines, survivors read, Level Ups prompted, motivesGiven written]");
+    }],
+
+    ["E135 MOTIVES-M9 - after a correct verdict the GM gives the motive Level Up to the pre-ticked and to one ticked by hand, once", async () => {
+        /*
+         * 2.0 line T5, D2-24 #6, SPEC-MOTIVES.md "Przebieg zaliczenia" 4-5. P (the class's first living student) holds both
+         * motives passed, H a Personal Motive open, the rest none; no Monokuma Motive this chapter. A correct verdict
+         * (`applyVerdict`, over `withVerdictOpen`) with every window answered here: the class's Level Up window with "I pick"
+         * on every row and each picker a pick, and the motives' window (motives-ui.mjs `pickMotiveLevelUps`) as drawn - its
+         * rows and their ticks recorded - with H ticked by hand and Give pressed. Then the world a GM gone inside the motives'
+         * step leaves: the trial's record as it stood once P's motive Level Up alone was given (each write of the record is
+         * read), H's motive Level Up taken back, the verdict's GM a user who is not there; Finish (`finishVerdict`), its
+         * motives' window answered the same way. Read: each survivor's Level Ups (offers and advances together) after the
+         * verdict and after the Finish, the record's `motivesGiven`, the motives' window's rows each time, the verdict done.
+         * Put back: the sheets, the offers, the motives, the setting, the record (`withVerdictOpen`), the messages.
+         */
+        needs(world.atLeast("livingStudents", 3), "P pre-ticked, H ticked by hand and one more student with no motive");
+        const M = await import("./motives.mjs");
+        const L = await import("./level-up.mjs");
+        const S = await import("./gm-stores.mjs");
+        const V = await import("./vote.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const { studentActors } = await import("./monokuma.mjs");
+        const { isPrimaryGm } = await import("./utils.mjs");
+        const { sheetAuditIdle } = await import("./sheet-audit.mjs");
+        must(isPrimaryGm(), "this client is not the primary GM, which writes the motives and finishes a verdict");
+        const living = livingStudents();
+        must(living.every(a => !S.offerStore.has(a.id) && !S.deferredOfferStore.has(a.id)),
+            "an offer or a waiting Level Up stands already - this would read it, not the ones made here");
+        const order = studentActors().map(a => a.id);
+        living.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        const [P, H] = living;
+        const HP_MAX = "system.resources.hitPoints.max", ADVANCES = `flags.${MODULE_ID}.${FLAGS.advances}`, HOPE = "system.resources.hope.value";
+        const PATHS = [HP_MAX, ADVANCES, HOPE, ...LEVEL_UP_POINTS];
+        const putBack = new Map(living.map(a => [a.id, sheetAsFound(a, PATHS)]));
+        const advances = a => foundry.utils.getProperty(a._source, ADVANCES) ?? 0;
+        const before = new Map(living.map(a => [a.id, advances(a)]));
+        const levelUps = a => L.offerList(S.offerStore.get(a.id)).length + advances(a) - before.get(a.id);
+        const pick = entry => Array.from({ length: entry.picks }, () => ({ option: "trait", trait: "strength" }));
+        await S.motiveStore.whenHydrated();
+        const rowsWas = new Map(living.map(a => [a.id, S.motiveStore.get(a.id)]));
+        const monokumaWas = foundry.utils.deepClone(getSetting(SETTINGS.monokumaMotive) ?? {});
+        const logWas = [M.MONOKUMA_ROW, M.MONOKUMA_LOG_ROW].map(id => [id, S.motiveStore.get(id)]);
+        const seen = new Set(game.messages.map(m => m.id));
+        const D = foundry.applications.api.DialogV2;
+        const own = Object.getOwnPropertyDescriptor(D, "wait");
+        const windows = [];
+        const answerAll = () => {
+            D.wait = async cfg => {
+                const classes = [...(cfg?.classes ?? [])];
+                const entry = { classes, title: cfg?.window?.title ?? "",
+                    picks: ((cfg?.content?.innerHTML ?? String(cfg?.content ?? "")).match(/name="pick\.\d+\.option"/g) ?? []).length };
+                if (classes.includes("drpg-advance-queue")) return answerQueue(cfg, "gm", entry);
+                if (classes.includes("drpg-advance")) return pick(entry);
+                if (!classes.includes("drpg-window-motive-levelups")) return null;
+                const element = document.createElement("div");
+                element.innerHTML = cfg?.content?.innerHTML ?? String(cfg?.content ?? "");
+                const boxes = [...element.querySelectorAll('input[type="checkbox"][name^="motive."]')];
+                windows.push(boxes.map(box => [box.name.slice("motive.".length), box.hasAttribute("checked")]));
+                const hand = element.querySelector(`input[name="motive.${H.id}"]`);
+                if (hand) hand.checked = true;
+                for (const box of boxes) if (box !== hand) box.checked = box.hasAttribute("checked");
+                const button = (cfg?.buttons ?? []).find(b => b.default) ?? cfg?.buttons?.[0];
+                return button?.callback?.(new Event("click"), button, { element }) ?? null;
+            };
+        };
+        const unanswer = () => { if (own) Object.defineProperty(D, "wait", own); else delete D.wait; };
+        const settings = game.settings, ownSet = Object.getOwnPropertyDescriptor(settings, "set"), set = settings.set;
+        const unwrap = () => { if (ownSet) Object.defineProperty(settings, "set", ownSet); else delete settings.set; };
+        let leftP = null, hBack = null;
+        const read = {};
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, {});
+            for (const [id, row] of logWas) if (row) await S.motiveStore.drop(id);
+            for (const a of living) if (S.motiveStore.get(a.id)) await S.motiveStore.drop(a.id);
+            for (const kind of ["personal", "relationship"]) {
+                const set1 = await M.setMotiveOnPrimary({ actorId: P.id, kind, text: `SUITE E135 M9 P ${kind}`, withActorId: kind === "relationship" ? H.id : null });
+                must(set1.reply, `P's ${kind} motive was not written (${set1.refused})`);
+                const passed = await M.ruleMotiveOnPrimary({ actorId: P.id, kind, pass: true });
+                must(passed.reply?.status === "done", `P's ${kind} motive was not passed (${passed.refused})`);
+            }
+            must((await M.setMotiveOnPrimary({ actorId: H.id, kind: "personal", text: "SUITE E135 M9 H personal" })).reply, "H's motive was not written");
+            await sheetAuditIdle();
+            await settle();
+            await withVerdictOpen(async () => {
+                settings.set = function (namespace, key, value, ...rest) {
+                    const given = value?.verdict?.motivesGiven;
+                    if (namespace === MODULE_ID && key === SETTINGS.trialProgress && Array.isArray(given) && given.length === 1 && !leftP) {
+                        leftP = foundry.utils.deepClone(value.verdict);
+                        hBack = sheetAsFound(H, PATHS);
+                    }
+                    return set.call(this, namespace, key, value, ...rest);
+                };
+                answerAll();
+                await V.applyVerdict({ correct: true, executedIds: [], blackenedIds: [] });
+                await settle();
+                unwrap();
+                read.verdict = [living.map(a => levelUps(a)), [...(V.trialProgress().verdict?.motivesGiven ?? [])]];
+                must(leftP && hBack && leftP.motivesGiven[0] === P.id, `no write of the record held P's motive Level Up alone - nothing to finish (${stableJson(leftP?.motivesGiven ?? null)})`);
+                await hBack();
+                if (S.offerStore.has(H.id) && levelUps(H) > 1) await S.offerStore.drop(H.id);
+                await V.setTrialProgress({ verdict: { ...leftP, stage: "applying", by: "a GM who left", failed: [] } });
+                await V.finishVerdict();
+                await settle();
+                read.finish = [living.map(a => levelUps(a)), [...(V.trialProgress().verdict?.motivesGiven ?? [])], V.trialProgress().verdict?.stage ?? null];
+                read.windows = windows.map(rows => rows.map(([id, ticked]) => [id === P.id ? "P" : id === H.id ? "H" : "other", ticked]));
+            });
+        } finally {
+            unwrap();
+            unanswer();
+            for (const a of living) if (S.offerStore.has(a.id)) await S.offerStore.drop(a.id);
+            for (const back of putBack.values()) await back();
+            for (const a of living) {
+                const row = rowsWas.get(a.id);
+                if (row) await S.motiveStore.patch(a.id, row); else if (S.motiveStore.get(a.id)) await S.motiveStore.drop(a.id);
+            }
+            for (const [id, row] of logWas) if (row) await S.motiveStore.patch(id, row);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, monokumaWas);
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        const others = living.slice(2).map(() => ["other", false]);
+        const levels = living.map((a, i) => (i < 2 ? 2 : 1));
+        equal(stableJson(read), stableJson({
+            verdict: [levels, [P.id, H.id]],
+            finish: [levels, [P.id, H.id], "done"],
+            windows: [[["P", true], ["H", false], ...others], [["H", false], ...others]]
+        }), "{verdict, finish: [each survivor's Level Ups in the class's order (P, H, the rest), the record's motivesGiven[, its stage]]; windows: each motives' window's rows [who, ticked as drawn]}");
+    }],
+
+    ["E135 MOTIVES-M11 - the next chapter reads none of the last one's motives, and the season's reset empties the Monokuma Motive", async () => {
+        /*
+         * 2.0 line T5, D2-23 (M11; R356's rule: a chapter's record is read in its own chapter and season). O's Personal
+         * Motive written in this chapter, then the clock one chapter on (`setClock`, put back): `motivesOf` reads none, and
+         * back in this chapter it reads it again. Then the season registry's entry `motives` (season-reset.mjs
+         * `seasonStateFor`) cleared: the setting `monokumaMotive` empty. Put back: the clock, the row, the setting. Red at
+         * 7954f47 (1.2.129): no group "motives".
+         */
+        const M = await import("./motives.mjs").catch(() => null);
+        must(M && typeof M.setMotiveOnPrimary === "function", "motives.mjs has no setMotiveOnPrimary");
+        const S = await import("./season-reset.mjs");
+        const entry = S.seasonStateFor("motives");
+        must(entry && typeof entry.clear === "function", "the season registry has no group motives");
+        const { motiveStore } = await import("./gm-stores.mjs");
+        const [O] = cast(1);
+        await motiveStore.whenHydrated();
+        const clock = foundry.utils.deepClone(getClock());
+        const was = { row: motiveStore.get(O.id), setting: foundry.utils.deepClone(getSetting(SETTINGS.monokumaMotive) ?? {}) };
+        let read = null;
+        try {
+            await M.setMotiveOnPrimary({ actorId: O.id, kind: "personal", text: "SUITE E135 M11 this chapter's" });
+            const now = M.motivesOf(O.id).personal?.text ?? null;
+            await setClock({ ...clock, chapter: (clock.chapter ?? 1) + 1 });
+            const next = M.motivesOf(O.id).personal;
+            await setClock(clock);
+            const back = M.motivesOf(O.id).personal?.text ?? null;
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, { id: "R0E135M11MOTIVE", text: "SUITE", chapter: clock.chapter, epoch: seasonEpoch(), at: Date.now() });
+            await entry.clear();
+            read = [now, next, back, getSetting(SETTINGS.monokumaMotive)];
+        } finally {
+            await setClock(clock);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, was.setting);
+            if (was.row) await motiveStore.patch(O.id, was.row); else if (motiveStore.get(O.id)) await motiveStore.drop(O.id);
+            await settle();
+        }
+        equal(stableJson(read), stableJson(["SUITE E135 M11 this chapter's", null, "SUITE E135 M11 this chapter's", {}]),
+            "[this chapter's, the next chapter's read, back in this chapter, the setting after the season's clear]");
+    }],
+
+    ["E135 MOTIVES-M12 - a world with the old motive in force tells the GMs what it said once, sets no Monokuma Motive and clears the old key", async () => {
+        /*
+         * 2.0 line T5, D2-24 #9 (corrected 27.11.2026: the old one is not carried over). The old setting `motive` written
+         * as a 1.2.129 world held one in force, then migrate.mjs's clause `oldMotiveGone` run alone (`migrate1_2_0({
+         * force, quiet, only })`): one whisper to the GMs with its words, no `monokumaMotive`, the old key empty; run
+         * again: nothing told. Put back: both settings, the migration stamp, the messages. Red at 7954f47 (1.2.129).
+         */
+        const G = await import("./migrate.mjs");
+        must(typeof G.oldMotiveFate === "function", "migrate.mjs has no oldMotiveGone - M12 is not there");
+        const { contentOf } = await import("./secret.mjs");
+        const clock = getClock();
+        const was = { old: foundry.utils.deepClone(getSetting(SETTINGS.motive) ?? {}), now: foundry.utils.deepClone(getSetting(SETTINGS.monokumaMotive) ?? {}),
+            stamp: getSetting(SETTINGS.migratedVersion) };
+        const seen = new Set(game.messages.map(m => m.id));
+        const WORDS = "SUITE E135 M12 somebody dies before the lights come back";
+        let read = null;
+        try {
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, {});
+            await game.settings.set(MODULE_ID, SETTINGS.motive, { text: WORDS, timesOfDay: 3, remaining: 2, consequence: "SUITE secrets read out",
+                chapter: clock.chapter, epoch: seasonEpoch(), at: Date.now() });
+            const first = await G.migrate1_2_0({ force: true, quiet: true, only: ["oldMotiveGone"] });
+            await settle();
+            const told = () => game.messages.filter(m => !seen.has(m.id)).filter(m => String(contentOf(m) ?? "").includes(WORDS));
+            const once = told();
+            const second = await G.migrate1_2_0({ force: true, quiet: true, only: ["oldMotiveGone"] });
+            await settle();
+            const gmIds = game.users.filter(u => u.isGM).map(u => u.id);
+            read = [first?.failed ?? null, once.length, once.every(m => (m.whisper ?? []).length && [...m.whisper].every(id => gmIds.includes(id))),
+                getSetting(SETTINGS.motive), getSetting(SETTINGS.monokumaMotive), told().length, second?.clauses?.oldMotiveGone ?? null];
+        } finally {
+            await game.settings.set(MODULE_ID, SETTINGS.motive, was.old);
+            await game.settings.set(MODULE_ID, SETTINGS.monokumaMotive, was.now);
+            await game.settings.set(MODULE_ID, SETTINGS.migratedVersion, was.stamp);
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson([[], 1, true, {}, {}, 1, null]),
+            "[failed clauses, the GMs' whispers with its words, to GMs alone, the old key, the Monokuma Motive, whispers after a second run, the second run's report]");
+    }],
+    // T2c gm-tools-messenger (split from T2)
+    ["E132 T2c EXP-GM-01 - a GM sees who is connected in the panel and in Students: the GM panel's standing block lists every player account with `data-drpg-connected` as Foundry holds it, a player who connects while it stands is read connected without the panel closing, and the Students window's Connection column marks each student's player the same way (gm-panel.mjs `connectedListHtml`, gm-students.mjs `whereAndWhoCells`; 2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-01 and F3 S2 J1 (red on both GMs on Forge: no window of the module said who was connected).
+         * The GM panel opened as its tile opens it, its list read against `game.users`; then a stand-in player (tests-kit
+         * `standInUser`) put in this browser's list not connected, and announced connecting as Foundry announces a
+         * socket that comes up (`userConnected` with true): the line read again while the panel stands. Then the Students
+         * window opened, each student's Connection cell read against utils.mjs `ownerIdsOf` (every player who owns it). The stand-in is taken out and
+         * both windows closed in the `finally`. Red at 0d3d4f2: no list, no column.
+         */
+        needs(env.dialogs(), "the panel and the window are read off their drawn windows");
+        needs(world.atLeast("connectedPlayersWithCharacter", 1));
+        const P = await import("./gm-panel.mjs");
+        const { ownerIdsOf } = await import("./utils.mjs");
+        const { studentActors } = await import("./monokuma.mjs");
+        const panel = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector(".drpg-gmp-standing")) ?? null;
+        const alive = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.classes?.includes("drpg-window-alive")) ?? null;
+        const lines = () => Object.fromEntries([...(panel()?.element?.querySelectorAll(".drpg-gmp-connected li[data-drpg-user]") ?? [])]
+            .map(li => [li.dataset.drpgUser, li.dataset.drpgConnected]));
+        const late = standInUser({ name: "E132 T2c EXP-GM-01 late player", active: false });
+        const read = {};
+        let opened = null, answer = null;
+        try {
+            opened = Promise.resolve(P.openGmPanel()).catch(() => null);
+            await until(() => panel()?.element?.querySelector(".drpg-gmp-connected"), 6000).catch(() => {});
+            const players = game.users.filter(u => !u.isGM);
+            const first = lines();
+            read.panel = players.every(u => first[u.id] === (u.active ? "yes" : "no")) && Object.keys(first).length === players.length;
+            read.anyConnected = Object.values(first).includes("yes");
+            game.users.set(late.id, late);
+            Hooks.callAll("userConnected", late, false);
+            read.lateBefore = await until(() => lines()[late.id] === "no", 3000).then(() => lines()[late.id]).catch(() => lines()[late.id] ?? null);
+            late.active = true;
+            Hooks.callAll("userConnected", late, true);
+            read.lateAfter = await until(() => lines()[late.id] === "yes", 3000).then(() => lines()[late.id]).catch(() => lines()[late.id] ?? null);
+            read.panelStood = Boolean(panel());
+            await panel()?.close().catch(() => {});
+            await Promise.race([opened, wait(2000)]);
+            answer = Promise.resolve().then(() => P.openWhoIsAliveDialog()).catch(() => null);
+            await until(() => alive()?.element?.querySelector("[data-drpg-connected]"), 6000).catch(() => {});
+            const owned = studentActors().filter(a => ownerIdsOf(a).length);
+            read.students = owned.length > 0 && owned.every(a => {
+                const marks = [...(alive()?.element?.querySelectorAll(`tr[data-actor="${a.id}"] [data-drpg-connected]`) ?? [])];
+                return marks.length === ownerIdsOf(a).length && ownerIdsOf(a).every(id =>
+                    marks.some(el => el.dataset.drpgUser === id && el.dataset.drpgConnected === (game.users.get(id)?.active ? "yes" : "no")));
+            });
+        } finally {
+            game.users.delete(late.id);
+            Hooks.callAll("userConnected", late, false);
+            await panel()?.close().catch(() => {});
+            await alive()?.close().catch(() => {});
+            await Promise.race([Promise.all([opened, answer]), wait(2000)]);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ panel: true, anyConnected: true, lateBefore: "no", lateAfter: "yes", panelStood: true, students: true }),
+            "{panel: every player account listed as Foundry holds its connection; anyConnected: a connected player is read so; lateBefore, lateAfter: a stand-in player's line before and after it connects; panelStood: the panel stayed open; students: every owned student's Connection cell names each of its owners and that owner's connection}");
+    }],
+    ["E132 T2c EXP-GM-06 - a GM grants an action above the maximum from Students: the +1 on a living student's row gives one free action through `grantFreeActions`, the row then shows +1 beside the actions without the window closing, and the count is put back (gm-students.mjs `aboveMaximumHtml`, `grantAboveMaximum`; 2.0 line T2c, EXP-GM-06, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-06: an action above the maximum had no button. The Students window opened as the panel's tile
+         * opens it; a living student's +1 pressed; read: the banked free actions before and after, the row's "+N" after
+         * its redraw, and whether the window stood. The banked count is written back in the `finally`. Red at 0d3d4f2: no
+         * button.
+         */
+        needs(env.dialogs(), "the window is read off its drawn window");
+        needs(world.atLeast("livingStudents", 1));
+        const P = await import("./gm-panel.mjs");
+        const A = await import("./actions.mjs");
+        const [student] = cast(1);
+        const was = student.getFlag(MODULE_ID, FLAGS.freeActionGrants) ?? 0;
+        const alive = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.classes?.includes("drpg-window-alive")) ?? null;
+        const button = () => alive()?.element?.querySelector(`tr[data-actor="${student.id}"] [data-drpg-grant-action]`) ?? null;
+        const extra = () => alive()?.element?.querySelector(`tr[data-actor="${student.id}"] [data-drpg-burst]`)?.textContent.trim() ?? null;
+        const read = {};
+        let answer = null;
+        try {
+            await student.setFlag(MODULE_ID, FLAGS.freeActionGrants, 0);
+            answer = Promise.resolve().then(() => P.openWhoIsAliveDialog()).catch(() => null);
+            await until(() => button(), 6000).catch(() => {});
+            read.before = [A.freeActionsLeft(student), Boolean(button()), extra()];
+            button()?.click();
+            await until(() => A.freeActionsLeft(student) === 1 && extra() === "+1", 4000).catch(() => {});
+            read.after = [A.freeActionsLeft(student), extra(), Boolean(alive())];
+        } finally {
+            await alive()?.close().catch(() => {});
+            await Promise.race([answer, wait(2000)]);
+            await student.setFlag(MODULE_ID, FLAGS.freeActionGrants, was);
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ before: [0, true, null], after: [1, "+1", true] }),
+            "{before: [free actions banked, the +1 on the row, the row's +N]; after: [free actions banked, the row's +N, the window still open]}");
+    }],
+    ["E132 T2c EXP-GM-07 - an action a GM runs for a student says so on its card: this GM's roll of a player's student (`rollTrait`, a Hope roll forced) carries the GM, the card posted on the action's own road (`whisperToOwner` with `rollCardFlags`) holds it in its flags, the chat log draws \"Rolled by GM {name}.\" under the card's words, and the same flag on a card a player wrote draws nothing (action-pipeline.mjs `rolledByGmHere`, private-rolls.mjs `rolledByGmOf`, `signRolledByGm`; 2.0 line T2c, EXP-GM-07, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-07. Thrown on this GM's browser for a student a player owns, as an action a GM runs from the
+         * sheet throws it (`rollTrait`, remember off so no Reroll bookmark is written; the dice forced, `__forceRoll`), then
+         * posted as Observe's and Listen's result cards are (`whisperToOwner(actor, rollHead(...), rollCardFlags(...))`).
+         * The chat log's render hook handed the card in a stand-in entry, as Foundry draws it (the harness draws no chat
+         * log); then a stand-in document a player wrote, carrying this GM's id in the same flag. The card is deleted in the
+         * `finally`. Red at 0d3d4f2: the outcome carried no GM, the card no flag, the log no line.
+         */
+        needs(world.atLeast("playersWithCharacter", 1));
+        const AP = await import("./action-pipeline.mjs");
+        const AR = await import("./action-report.mjs");
+        const U = await import("./utils.mjs");
+        const { studentActors } = await import("./monokuma.mjs");
+        const player = game.users.find(u => !u.isGM && studentActors().some(a => a.testUserPermission(u, "OWNER")));
+        const actor = studentActors().find(a => a.testUserPermission(player, "OWNER"));
+        const hadForce = Object.hasOwn(globalThis, "__forceRoll"), force = globalThis.__forceRoll;
+        const seen = new Set(game.messages.map(m => m.id));
+        const drawnLine = async message => {
+            const el = document.createElement("li");
+            el.innerHTML = `<div class="message-content">${String(message.content ?? "")}</div>`;
+            Hooks.callAll("renderChatMessageHTML", message, el, {});
+            await new Promise(r => setTimeout(r, 0));
+            return el.querySelector(".message-content .drpg-rolled-by-gm")?.textContent ?? null;
+        };
+        const read = {};
+        try {
+            globalThis.__forceRoll = { hope: 11, fear: 2 };
+            const roll = await AP.rollTrait(actor, "eye", { actionKey: "observe", remember: false });
+            must(roll, "the roll was not thrown - this would measure nothing");
+            read.roll = roll.rolledByGm === game.user.id;
+            const card = await U.whisperToOwner(actor, AR.rollHead({ label: "E132 T2c EXP-GM-07" }, roll), AR.rollCardFlags({ label: "E132 T2c EXP-GM-07" }, roll));
+            must(card, "the card was not posted - this would measure nothing");
+            await settle();
+            const message = game.messages.get(card.id) ?? card;
+            const { cardFlag } = await import("./secret.mjs");
+            read.flag = cardFlag(message, "rolledByGm") === game.user.id;
+            read.line = await drawnLine(message);
+            const forged = { id: "E132T2cForged001", author: player, content: "<p>E132 T2c forged</p>", whisper: [], flags: { [MODULE_ID]: { rolledByGm: game.user.id } },
+                getFlag(scope, key) { return this.flags?.[scope]?.[key]; } };
+            read.forged = await drawnLine(forged);
+        } finally {
+            if (hadForce) globalThis.__forceRoll = force; else delete globalThis.__forceRoll;
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        equal(stableJson(read), stableJson({ roll: true, flag: true, line: game.i18n.format("DRPG.Rolls.rolledByGm", { name: game.user.name }), forged: null }),
+            "{roll: the outcome names this GM; flag: the card's flag names this GM; line: the chat log's line under the card; forged: a player's card carrying the flag}");
+    }],
+    ["E132 T2c EXP-GM-16 - a player's action roll lands in the GMs' Timeline: a result card about a player's student posted while the Timeline stands opens an entry in its Live stream naming the student, the action and the total with its way, and raises no notice in this GM's corner; deleted, the entry goes (messenger-gm.mjs `rollEntry`, `streamRoll`, `listenToRolls`; 2.0 line T2c, EXP-GM-16, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-16 and E-GM-94. The GM's messenger window opened on the Timeline (messenger-app.mjs
+         * `openMessenger`), then a result card posted on the actions' own road (`whisperToOwner` with `rollCardFlags`, a
+         * roll of a stand-in total and way - no dice, the Timeline reads the card); read: the stream's entry, the notices
+         * this page drew in the corner while it landed, and the entry after the card is deleted. The card and the window
+         * go in the `finally`. Red at 0d3d4f2: no entry.
+         */
+        needs(env.dialogs(), "the Timeline is read off its drawn window");
+        needs(world.atLeast("playersWithCharacter", 1));
+        const A = await import("./messenger-app.mjs");
+        const AR = await import("./action-report.mjs");
+        const U = await import("./utils.mjs");
+        const { studentActors } = await import("./monokuma.mjs");
+        must(!A.gmMessengerWindow(), "the GM's messenger window is open - close it: this test opens its own");
+        const player = game.users.find(u => !u.isGM && studentActors().some(a => a.testUserPermission(u, "OWNER")));
+        const actor = studentActors().find(a => a.testUserPermission(player, "OWNER"));
+        const seen = new Set(game.messages.map(m => m.id));
+        const corner = [];
+        const watch = new MutationObserver(records => {
+            for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && n.matches(".drpg-popup")) corner.push(n.textContent);
+        });
+        const read = {};
+        let card = null;
+        try {
+            const app = A.openMessenger();
+            await until(() => app?.element?.querySelector(".drpg-console-stream-list"), 4000);
+            watch.observe(document.body, { childList: true, subtree: true });
+            const entry = () => app.element?.querySelector(`.drpg-console-roll[data-message-id="${card?.id}"]`) ?? null;
+            card = await U.whisperToOwner(actor, "<p>E132 T2c EXP-GM-16 a result</p>", AR.rollCardFlags({ label: "E132 T2c Search" }, { total: 13, withHope: true }));
+            must(card, "the card was not posted - this would measure nothing");
+            await until(() => entry(), 4000).catch(() => {});
+            const li = entry();
+            read.entry = li ? [li.dataset.player === player.id, li.querySelector("strong")?.textContent ?? null, li.querySelector("[data-drpg-total]")?.textContent ?? null] : null;
+            read.corner = corner.length;
+            await card.delete();
+            await until(() => !entry(), 3000).catch(() => {});
+            read.gone = !entry();
+        } finally {
+            watch.disconnect();
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await A.gmMessengerWindow()?.close();
+            await settle();
+        }
+        equal(stableJson(read), stableJson({
+            entry: [true, game.i18n.format("DRPG.Messenger.gm.rollTitle", { actor: actor.name, action: "E132 T2c Search" }),
+                game.i18n.format("DRPG.Messenger.gm.rollResultWay", { total: 13, result: game.i18n.localize("DRPG.Action.duality.hope") })],
+            corner: 0, gone: true }),
+        "{entry: the stream's entry [its player, its title, its total line]; corner: notices drawn while it landed; gone: the entry after the card's deletion}");
+    }],
+    ["E132 T2c EXP-GM-14 - the other GM is told of a Truth Bullet given, a state changed, a pool corrected: with a second GM at the table, each of the three posts one card whispered to that GM alone, with `gmPopup` and `toldGms`, naming what changed, and this GM's corner draws none of them; five presses on a pool make one card (popup.mjs `tellOtherGms`, gm-students.mjs `applyAliveStates`, despair.mjs `correctPool`; 2.0 line T2c, EXP-GM-14, 28.11.2026)", async () => {
+        /*
+         * F1-blind-gm EXP-GM-14, E-GM-99. A stand-in second Gamemaster (tests-kit `standInUser`) in this browser's user
+         * list for the length of the test, so the cards have someone to go to; then: `tellOtherGms` with the give's key (the
+         * give itself runs on the primary through the bridge's `bullet.give`, read in R9065's source check); a student made
+         * Dead and Alive again by Apply's road (`applyAliveStates`, a student no death was kept for: the repair's mark and the
+         * revive); a Monokuma's pool pressed up five times and down five times on the bar's road (`correctPool`), each run of
+         * presses awaited still. Read off the words' packets this browser sends (secret.mjs `sendWords`: on the sender a
+         * card's flags travel with its words, and its own copy is kept for its readers, never read here - `authorHold`):
+         * each told card's recipients, flags and words, and the notices this page drew. The stand-in goes, the cards are
+         * deleted and the pool is checked back in the `finally`. Red at 0d3d4f2: no `tellOtherGms`, no
+         * card on any road.
+         */
+        needs(world.atLeast("livingStudents", 1));
+        const P = await import("./popup.mjs");
+        const S = await import("./gm-students.mjs");
+        const D = await import("./despair.mjs");
+        const { isDeceased, reviveCharacter } = await import("./chapter.mjs");
+        must(typeof P.tellOtherGms === "function" && typeof D.correctPool === "function", "the module has no road to tell the other GMs - nothing to measure");
+        const [student] = cast(1);
+        const [monokuma] = D.monokumas();
+        const other = standInUser({ name: "E132 T2c EXP-GM-14 other GM", role: CONST.USER_ROLES.GAMEMASTER, active: true });
+        const seen = new Set(game.messages.map(m => m.id));
+        const corner = [];
+        const watch = new MutationObserver(records => {
+            for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && n.matches(".drpg-popup")) corner.push(n.textContent);
+        });
+        const packets = [];
+        const socket = game.socket, ownEmit = Object.getOwnPropertyDescriptor(socket, "emit"), realEmit = socket.emit;
+        socket.emit = function (event, payload, options, ...rest) {
+            if (payload?.meta?.toldGms) packets.push({ to: [...(options?.recipients ?? [])], meta: payload.meta, html: String(payload.html ?? "") });
+            return realEmit.call(this, event, payload, options, ...rest);
+        };
+        const told = () => packets;
+        const words = p => String(p?.html ?? "").replace(/<[^>]+>/g, "").trim();
+        const read = {};
+        const pool = monokuma ? D.getDespair(monokuma.id) : null;
+        game.users.set(other.id, other);
+        watch.observe(document.body, { childList: true, subtree: true });
+        try {
+            await P.tellOtherGms("DRPG.Messenger.gm.told.bullet", { item: "E132 T2c knife", actor: student.name });
+            await until(() => told().length >= 1, 3000).catch(() => {});
+            await S.applyAliveStates({ [student.id]: { state: "dead" } });
+            await S.applyAliveStates({ [student.id]: { state: "alive" } });
+            await until(() => told().length >= 3, 4000).catch(() => {});
+            if (monokuma) {
+                const room = Math.max(0, D.despairMax() - pool);
+                const up = Math.min(5, room) || 0;
+                for (let i = 0; i < up; i++) await D.correctPool(monokuma.id, +1);
+                await until(() => told().length >= 4, 4000).catch(() => {});
+                for (let i = 0; i < up; i++) await D.correctPool(monokuma.id, -1);
+                await until(() => told().length >= 5, 4000).catch(() => {});
+                read.poolBack = D.getDespair(monokuma.id) === pool;
+                read.pressed = up > 0;
+            }
+            await settle();
+            const cards = told();
+            read.cards = cards.map(p => [JSON.stringify(p.to) === JSON.stringify([other.id]), p.meta.gmPopup === true, words(p).includes(game.user.name)]);
+            read.said = [words(cards[0]).includes("E132 T2c knife"), words(cards[1]).includes(game.i18n.localize("DRPG.Panel.state.dead")),
+                words(cards[2]).includes(game.i18n.localize("DRPG.Panel.state.alive")), monokuma ? words(cards[3]).includes(D.poolLabel(monokuma)) : true];
+            read.corner = corner.filter(t => cards.some(p => t.includes(words(p).slice(0, 20)))).length;
+        } finally {
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            watch.disconnect();
+            game.users.delete(other.id);
+            if (isDeceased(student)) await reviveCharacter(student, { silent: true }).catch(() => {});
+            for (const m of game.messages.filter(m => !seen.has(m.id))) await m.delete().catch(() => {});
+            await settle();
+        }
+        const n = monokuma ? 5 : 3;
+        equal(stableJson({ ...read, poolBack: read.poolBack ?? true, pressed: read.pressed ?? true }),
+            stableJson({ cards: Array(n).fill([true, true, true]), said: [true, true, true, true], corner: 0, poolBack: true, pressed: true }),
+            "{cards: each card told [to the other GM alone, gmPopup, names this GM]; said: [the Truth Bullet, Dead, Alive, the pool]; corner: notices of them drawn here; poolBack: the pool as before; pressed: the pool was pressed}");
+    }],
+    ["E132 T2c EXP-PL-09 - a player's private note is kept on this browser and reaches no GM: My notes' box, typed in, saves itself into this browser's `privateNotes` setting under this world and user and nowhere else - no socket packet, no chat message, no world setting written - and is read back; a text over the Note's cap is not saved and says so; the setting is put back (messenger-app.mjs `_buildPrivateNote`, `setPrivateNote`; 2.0 line T2c, EXP-PL-09, 28.11.2026)", async () => {
+        /*
+         * F1-blind-player EXP-PL-09, E-PL-53. The tab is a player's own window's (R9067 reads the gate); the suite runs on a
+         * GM's page, so the box is drawn by the window's own builder (`_buildPrivateNote`, called on the class's prototype
+         * with no window) and typed into as a player types: `input` events, then the save's wait. Every road off this page
+         * is watched while it runs: `game.socket.emit`, chat messages created, world settings written. The setting is put
+         * back in the `finally`. Red at 0d3d4f2: no builder.
+         */
+        const A = await import("./messenger-app.mjs");
+        must(typeof A.DrpgMessengerApp?.prototype?._buildPrivateNote === "function", "the window has no My notes builder - nothing to measure");
+        const { MAX_PLAYER_BYTES } = await import("./secret.mjs");
+        const key = `${MODULE_ID}.${SETTINGS.privateNotes}`;
+        const was = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTINGS.privateNotes) ?? {});
+        const socket = game.socket, ownEmit = Object.getOwnPropertyDescriptor(socket, "emit"), realEmit = socket.emit;
+        const emitted = [], created = [], worldWrites = [];
+        const onCreate = Hooks.on("createChatMessage", m => created.push(m.id));
+        const onSetting = Hooks.on("updateSetting", s => { if (String(s?.key ?? "").startsWith(MODULE_ID)) worldWrites.push(s.key); });
+        const onCreateSetting = Hooks.on("createSetting", s => { if (String(s?.key ?? "").startsWith(MODULE_ID)) worldWrites.push(s.key); });
+        const read = {};
+        try {
+            socket.emit = function (event, payload, ...rest) { if (event === `module.${MODULE_ID}`) emitted.push(payload?.action ?? "?"); return realEmit.call(this, event, payload, ...rest); };
+            const box = A.DrpgMessengerApp.prototype._buildPrivateNote.call({});
+            document.body.append(box);
+            const area = box.querySelector("textarea");
+            const status = box.querySelector(".drpg-messenger-note-status");
+            area.value = "E132 T2c my suspicion: the library";
+            area.dispatchEvent(new Event("input"));
+            await until(() => A.privateNote() === "E132 T2c my suspicion: the library", 3000).catch(() => {});
+            read.kept = A.privateNote();
+            read.row = Object.keys(game.settings.get(MODULE_ID, SETTINGS.privateNotes) ?? {}).includes(A.privateNoteKey());
+            read.status = status.textContent;
+            area.value = "x".repeat(MAX_PLAYER_BYTES + 1);
+            area.dispatchEvent(new Event("change"));
+            await until(() => status.textContent !== read.status, 2000).catch(() => {});
+            read.tooLong = [A.privateNote() === read.kept, status.textContent === game.i18n.format("DRPG.Note.tooLong", { kb: MAX_PLAYER_BYTES / 1024 })];
+            box.remove();
+            await settle();
+            read.roads = { emitted, created: created.length, worldWrites: worldWrites.filter(k => k !== key) };
+        } finally {
+            if (ownEmit) Object.defineProperty(socket, "emit", ownEmit); else delete socket.emit;
+            Hooks.off("createChatMessage", onCreate);
+            Hooks.off("updateSetting", onSetting);
+            Hooks.off("createSetting", onCreateSetting);
+            await game.settings.set(MODULE_ID, SETTINGS.privateNotes, was);
+        }
+        equal(stableJson(read), stableJson({ kept: "E132 T2c my suspicion: the library", row: true, status: game.i18n.localize("DRPG.Note.privateSaved"),
+            tooLong: [true, true], roads: { emitted: [], created: 0, worldWrites: [] } }),
+        "{kept: the notes read back; row: kept under this world and user; status: the box's line after the save; tooLong: [the last notes kept, the line says why] over the cap; roads: [module packets sent, chat messages made, world settings written] while it ran}");
+    }],
+    ["E132 PRIM-09 - a safeword pauses the game on a GM who is not the primary: with a full Gamemaster who sorts first connected and ready, so the primary is another GM, a safeword card that lands on this GM's browser with the game running pauses it here; the card is the only one posted (safeword.mjs `registerSafeword`, `safewordPauses`; 2.0 line T2, PRIM-09, 28.11.2026)", async () => {
+        /*
+         * F1-infra PRIM-09: only the primary's browser paused, so in PRIM-03's window (the primary reloaded, connected and
+         * not ready) or with the primary's page not listening, a second GM was present and the game did not stop. E132
+         * PRIM-03's stand-in (tests-kit `standInUser`, sorts first), announced as Foundry announces a socket that comes up
+         * and then ready through the bridge's own listener (`onGmReady`), takes the role from this GM; the game is set
+         * running, and a GM's safeword card is posted as a GM's press posts it (`announce(safewordCard())`). Read: whether
+         * this GM was the primary when the card landed, the game's pause after it, and the cards posted. `safewordRun`
+         * deletes the card and puts the pause back; the stand-in is taken out of the list and the registry, and the
+         * observer asked again, in the `finally`. Red before PRIM-09: the card landed and the game ran on.
+         */
+        needs(env.primaryGm());
+        const S = await import("./safeword.mjs");
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const primary = standInUser({ name: "E132 PRIM-09 primary GM", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const read = {};
+        game.users.set(primary.id, primary);
+        try {
+            Hooks.callAll("userConnected", primary, true);
+            Br.onGmReady?.({ action: ACTION_GM_READY }, primary.id);
+            read.primary = [U.primaryGmId() === primary.id, U.isPrimaryGm()];
+            const run = await safewordRun(S, game.user, async () => {
+                if (game.paused) await game.togglePause(false);
+                read.running = !game.paused;
+                await U.announce(S.safewordCard());
+            }, cards => ({ cards: cards.length, mine: cards.every(m => m.author?.id === game.user.id) }));
+            read.card = { cards: run.cards, mine: run.mine, paused: run.paused };
+        } finally {
+            game.users.delete(primary.id);
+            U.markGmReady?.(primary.id);
+            Br.notePrimary?.();
+        }
+        read.after = U.isPrimaryGm();
+        equal(stableJson(read), stableJson({ primary: [true, false], running: true, card: { cards: 1, mine: true, paused: true }, after: true }),
+            "primary: [the stand-in is the primary, this GM is]; running: the game ran before the card; card: {cards posted, all by this GM, the game paused once it landed}; after: this GM the primary again");
+    }],
+
+    ["E132 CALLS-07 - a Give on a Monocub's Ask for Hope from a GM whose pool can spend nothing is refused with the pool's name and the card stays open; a Give from the same GM once the pool holds Despair pays and settles it: the card's GM block says Give pays from the presser's pool (monocub.mjs `hopeAskCard`, `answerHopeAsk`, `askPoolEmptyLine`; messenger-app.mjs `pressCard`, `ruleCubHope`; 2.0 line T2, CALLS-07, 28.11.2026)", async () => {
+        /*
+         * F1-calls CALLS-07: Give pays from the pool of the GM who presses it, nothing on the card said so, and a GM with an
+         * empty pool was told only "That pool has no Despair to give." (despair.mjs `convertDespairToHope`). On this GM, as
+         * E72 C5's test sets it up: a Monocub with no Hope asks (`performCubAbility`), this GM's pool is set to 0 with none
+         * owed, and Give 1 is pressed on the card by the road a GM's click takes (`pressCard`: the claim, `runCallAction`,
+         * `ruleCubHope`); then the pool is set to 2 and Give 1 pressed again. Read: the card's GM block, the notices this
+         * GM was given, the card's settled mark, the Monocub's Hope and the ask's open mark after each press. Red before
+         * CALLS-07: no GM block, and the notice was despair.mjs's poolEmpty, naming no pool.
+         */
+        needs(world.atLeast("studentsWithConnectedPlayer", 1), "a Monocub with a player whose thread the card goes to");
+        const M = await import("./monocub.mjs");
+        const D = await import("./despair.mjs");
+        const { pressCard } = await import("./messenger-app.mjs");
+        const { cubStore, despairOwedStore } = await import("./gm-stores.mjs");
+        const { livingStudents } = await import("./chapter.mjs");
+        const { contentOf, cardFlag } = await import("./secret.mjs");
+        const { trustedWrite } = await import("./resource-guard.mjs");
+        const player = a => game.users.find(u => !u.isGM && u.active && a.testUserPermission(u, "OWNER"));
+        const [cub] = livingStudents().filter(player);
+        ok(D.monokumas().some(u => u.id === game.user.id), "this GM holds no Despair pool to give from - this would measure nothing");
+        const was = [cub.system.resources.actions.value, cub.system.resources.hope.value];
+        const despairWas = D.getDespair(game.user.id);
+        const rowWas = foundry.utils.deepClone(cubStore?.get(cub.id) ?? null);
+        const had = new Set(game.messages.contents.map(m => m.id));
+        const warns = [], warned = ui.notifications.warn;
+        const read = {};
+        try {
+            await cub.setFlag(MODULE_ID, FLAGS.monocub, true);
+            await trustedWrite(cub, { "system.resources.hope.value": 0 }, { reason: "gmRuling" });
+            if (cubStore?.has(cub.id)) await cubStore.drop(cub.id);
+            await despairOwedStore.drop(game.user.id);
+            await D.setDespair(game.user.id, 0);
+            await settle();
+            ui.notifications.warn = text => { warns.push(String(text)); };
+            const asked = await M.performCubAbility(cub, "askHope", { targetId: cub.id, choice: "ask" });
+            await settle();
+            must(asked?.done, "the Monocub's Ask for Hope posted no card - this would measure nothing");
+            const card = game.messages.contents.find(m => !had.has(m.id) && String(contentOf(m) ?? "").includes('data-drpg-call="cubGiveHope"'));
+            must(card, "no Ask for Hope card with a Give button - this would measure nothing");
+            const wrap = document.createElement("template");
+            wrap.innerHTML = contentOf(card);
+            read.gmBlock = [...wrap.content.querySelectorAll(".drpg-gm-only")].some(el => el.textContent.includes(game.i18n.localize("DRPG.Monocub.askFromYourPool")));
+            const give1 = wrap.content.querySelector('[data-drpg-call="cubGiveHope"][data-n="1"]');
+            must(give1, "the card carries no Give 1 - this would measure nothing");
+            const empty = await pressCard(card, "cubGiveHope", { ...give1.dataset });
+            await settle();
+            read.empty = { settledLine: Boolean(empty?.settled), told: warns.includes(game.i18n.format("DRPG.Monocub.askPoolEmpty", { pool: D.poolLabel(game.user) })),
+                oldLine: warns.includes(game.i18n.localize("DRPG.Despair.poolEmpty")), settled: Boolean(cardFlag(game.messages.get(card.id), "settled")),
+                hope: cub.system.resources.hope.value, open: Boolean(cubStore.get(cub.id)?.askOpen) };
+            await D.setDespair(game.user.id, 2);
+            await settle();
+            const paid = await pressCard(card, "cubGiveHope", { ...give1.dataset });
+            await until(() => Boolean(cardFlag(game.messages.get(card.id), "settled")), 3000);
+            read.paid = { settledLine: typeof paid?.settled === "string", settled: Boolean(cardFlag(game.messages.get(card.id), "settled")),
+                hope: cub.system.resources.hope.value, open: Boolean(cubStore.get(cub.id)?.askOpen) };
+        } finally {
+            ui.notifications.warn = warned;
+            await cub.unsetFlag(MODULE_ID, FLAGS.monocub);
+            await cub.update({ "system.resources.actions.value": was[0], "system.resources.hope.value": was[1] });
+            await despairOwedStore.drop(game.user.id);
+            await D.setDespair(game.user.id, despairWas);
+            if (cubStore) {
+                if (rowWas) await cubStore.patch(cub.id, rowWas);
+                else if (cubStore.has(cub.id)) await cubStore.drop(cub.id);
+            }
+            for (const m of game.messages.contents.filter(m => !had.has(m.id))) await m.delete();
+        }
+        equal(stableJson(read), stableJson({
+            gmBlock: true,
+            empty: { settledLine: false, told: true, oldLine: false, settled: false, hope: 0, open: true },
+            paid: { settledLine: true, settled: true, hope: 1, open: false }
+        }), "gmBlock: the card's GM block says Give pays from the presser's pool; empty: Give 1 from a pool of 0 {a settled line, DRPG.Monocub.askPoolEmpty naming the pool told, despair.mjs's poolEmpty told, the card settled, the Monocub's Hope, the ask open}; paid: Give 1 from a pool of 2 {a settled line, the card settled, Hope, open}");
+    }],
+    ["E132 PRIM-03 - a GM whose socket comes back without a reload is the primary again at its word, not at the bound: this GM's socket's \"connect\" sends `bridge.gmReady` once; a full Gamemaster who sorts first and was the primary, seen leaving and connecting again, is passed by until its `bridge.gmReady` and is the primary at it, and one whose `bridge.gmReady` lands while it is still away is the primary at its connect (gm-bridge.mjs `gmSocketBack`, `onGmReady`; utils.mjs `gmConnectSeen`; 2.0 line T2, PRIM-03, the end review's T2-COR-01, 28.11.2026)", async () => {
+        /*
+         * T2-COR-01. A GM's socket that drops and comes back with the page loaded: the other browsers saw it leave and
+         * connect, marked it loading at the connect, and only a page load sent `bridge.gmReady`, so for
+         * `TIMING.gmReadyWaitMs` they passed it by while it counted itself the primary - two browsers ran the table. The
+         * harness drops no socket of a client that stays up (cluster.mjs `disconnect` ends the client), so both halves are
+         * driven here. This GM's half: every listener of its own socket's "connect" called as socket.io calls them (with
+         * nothing), the module's socket's sends caught and put back (frisk.mjs `friskSocketBack` and gm-store.mjs's hello
+         * listen there too; nothing goes out). The others' half, on this browser: E132 PRIM-03's stand-in (tests-kit
+         * `standInUser`, sorts first) never seen connecting, so the primary; its leave as utils.mjs and the observer read
+         * one (`gmConnectSeen`, `notePrimary` with `leaving` - not the `userConnected` hook, whose leave sweeps this
+         * world's ask cards), its connect as Foundry announces one, its word handed to the bridge's own listener
+         * (`onGmReady`); then the same with the word before the connect, an order v14's is not read for (LIVE-E132-21).
+         * The stand-in is taken out of the list and the registry, and the observer asked again, in the `finally`. Red
+         * before the fix: the "connect" sent nothing, and the GM whose word came first was passed by at its connect.
+         */
+        needs(env.primaryGm());
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const { SOCKET_EVENT, ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const me = game.user.id;
+        const socket = game.socket;
+        const own = Object.getOwnPropertyDescriptor(socket, "emit");
+        const sent = [];
+        const read = {};
+        Object.defineProperty(socket, "emit", { configurable: true, writable: true, value: (event, packet) => { sent.push([event === SOCKET_EVENT, packet?.action ?? null]); } });
+        try {
+            for (const fn of [...(socket.listeners?.("connect") ?? [])]) await fn();
+        } finally {
+            if (own) Object.defineProperty(socket, "emit", own); else delete socket.emit;
+        }
+        read.connect = sent.filter(([ours, action]) => ours && action === ACTION_GM_READY).length;
+        const back = standInUser({ name: "E132 PRIM-03 socket back", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const who = id => (id === me ? "me" : id === back.id ? "back" : id ?? null);
+        const primary = () => [who(U.primaryGmId()), U.isPrimaryGm()];
+        const leaves = () => { back.active = false; U.gmConnectSeen?.(back, false); Br.notePrimary?.({ leaving: back.id }); };
+        const connects = () => { back.active = true; Hooks.callAll("userConnected", back, true); };
+        const says = () => Br.onGmReady?.({ action: ACTION_GM_READY }, back.id);
+        game.users.set(back.id, back);
+        try {
+            read.before = primary();
+            leaves(); read.away = primary();
+            connects(); read.connected = primary();
+            says(); read.ready = primary();
+            leaves(); says(); read.wordAway = primary();
+            connects(); read.wordFirst = primary();
+        } finally {
+            game.users.delete(back.id);
+            U.markGmReady?.(back.id);
+            U.gmConnectSeen?.(back, false);
+            Br.notePrimary?.();
+        }
+        read.after = primary();
+        equal(stableJson(read), stableJson({ connect: 1, before: ["back", false], away: ["me", true], connected: ["me", true], ready: ["back", false],
+            wordAway: ["me", true], wordFirst: ["back", false], after: ["me", true] }),
+            "connect: bridge.gmReady sent by this GM's socket's connect; before: the stand-in, found here; away: once it left; connected: once it connected again; ready: after its bridge.gmReady; wordAway: it left again and its word came while away; wordFirst: its connect after it; after: once it is gone - each [the primary here, this GM is it]");
+    }],
+    ["E132 CALLS-01 - a GM who stops being the primary forgets the claims it held as the primary: a claim in this primary's memory on a card with no row holds the card; when a full Gamemaster who sorts first connects and says its world has loaded, the role moves and the claim is gone, and once this GM is the primary again the card is held by nobody (gm-bridge.mjs `forgetClaimsOnPrimaryMove`, `registerGmBridge`; call-gm.mjs `claimsInProgress`, `underClaim`; 2.0 line T2, PRIM-03, CALLS-01, the end review's T2-COR-03, 28.11.2026)", async () => {
+        /*
+         * T2-COR-03. The failing case's last state, set here: a claim this GM held as the primary whose "drop" went to the
+         * GM who had the role meanwhile, which left the row off and this GM's memory as it was. Set straight into
+         * `claimsInProgress` on a card id nobody has (no card, no row: no claim of a real card is touched), then the role
+         * moved by E132 PRIM-03's stand-in (tests-kit `standInUser`, sorts first) connecting and saying it has loaded
+         * (`onGmReady`), and back by its leave from the list in the `finally`. Read: whether the card is held, as the
+         * primary's end of an ask asks it (`underClaim`), and the memory. Red before the fix: the claim outlived the move,
+         * and the card was held again once this GM was the primary.
+         */
+        needs(env.primaryGm());
+        const U = await import("./utils.mjs");
+        const Br = await import("./gm-bridge.mjs");
+        const C = await import("./call-gm.mjs");
+        const { ACTION_GM_READY } = await import("./bridge-wire.mjs");
+        const CARD = `E132COR03${foundry.utils.randomID(7)}`;
+        const back = standInUser({ name: "E132 CALLS-01 primary for a while", role: CONST.USER_ROLES.GAMEMASTER, active: true, sorts: "first" });
+        const read = {};
+        C.claimsInProgress.set(CARD, game.user.id);
+        try {
+            read.held = [U.isPrimaryGm(), await C.underClaim(CARD)];
+            game.users.set(back.id, back);
+            try {
+                Hooks.callAll("userConnected", back, true);
+                Br.onGmReady?.({ action: ACTION_GM_READY }, back.id);
+                read.moved = [U.primaryGmId() === back.id, C.claimsInProgress.has(CARD)];
+            } finally {
+                game.users.delete(back.id);
+                U.markGmReady?.(back.id);
+                Br.notePrimary?.();
+            }
+            read.back = [U.isPrimaryGm(), C.claimsInProgress.has(CARD), await C.underClaim(CARD)];
+        } finally {
+            C.claimsInProgress.delete(CARD);
+        }
+        equal(stableJson(read), stableJson({ held: [true, true], moved: [true, false], back: [true, false, false] }),
+            "held: before [this GM is the primary, the card is held]; moved: after the stand-in's word [it is the primary, the claim is in memory]; back: once it is gone [this GM is the primary, the claim is in memory, the card is held]");
     }],
 ];
 

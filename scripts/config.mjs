@@ -532,7 +532,20 @@ export const TIMING = {
      *  `compactGmStores`). The design's figure: a GM away longer can bring back a row whose
      *  subject is gone, which no lookup reaches (they go through the token, the item or the
      *  character). */
-    gmStoreTombstoneDays: 30
+    gmStoreTombstoneDays: 30,
+    /** How long a GM this browser saw connect counts as still loading without its `bridge.gmReady` (utils.mjs
+     *  `gmLoading`; 2.0 line T2, PRIM-03, 27.11.2026): past it the GM counts as ready, so a lost packet never keeps it
+     *  from being the primary for good. Chosen, not measured at a table: past the loads F3 read on Forge (22.6 s to the
+     *  primary's ready in S3; in S5 a GM's login 30.7-41.9 s and the role back with it after 33.8-51.7 s;
+     *  docs/dev/v2/F3-forge-PC-2.md) with room for a slower machine; the order and the gap of a GM's connect and ready
+     *  on v14 is LIVE-E04-12. */
+    gmReadyWaitMs: 90000,
+    /** How long a GM's claim on a card holds it (call-gm.mjs `claimOnPrimary`, `underClaim`; 2.0 line T2, CALLS-01,
+     *  27.11.2026): a pending claim older than this is free for another GM's take, and a card's end at its time no longer
+     *  waits on it. Chosen, not measured: under a player's own clock for a ruling (`rulingMs`, 180 s), so a minute is left
+     *  for another GM to rule once a claim has run out, and under the 150 s S2 B waited on Forge (F3-forge-PC-2.md). How
+     *  long a GM's ruling window stands open at a real table is LIVE-E132-01. */
+    claimHoldMs: 120000
 };
 
 /**
@@ -1510,17 +1523,19 @@ export const KEY_REMNANTS = {
 };
 
 /* ==========================================================================
- * WHAT AN INTERRUPTION COSTS, IN THE ORDER IT IS PAID (T-1, Dawid 17.09)
+ * WHAT AN INTERRUPTION COSTS, IN THE ORDER IT IS PAID (T-1, Dawid 17.09; D2-22, 27.11.2026)
  * --------------------------------------------------------------------------
  * Three things in this game are priced as a CHAIN rather than as one cost: you
  * pay the first step you can still pay, and if you cannot pay any of them you
- * cannot do it. Dawid's rule, in his order:
+ * cannot do it. The owner's rule, in the order it is paid since 2.0 (line T5,
+ * D2-22, 27.11.2026: "Objection, Palm i Analyze w Class Trial placa w
+ * kolejnosci: akcja, potem Sanity, na koncu Hope (bylo: akcja, Hope, Sanity).
+ * Tamper bez zmian."):
  *
- *   an Objection   1 action, else 1 Hope, else 1 Sanity
+ *   an Objection   1 action, else 1 Sanity, else 1 Hope
  *   Analyze        the same three - but only inside a Class Trial; anywhere
  *                  else it costs its action or nothing happens
- *   Palm           the same three, inside a Class Trial alone (E129 S0-PALM, 23.11.2026; the owner's note of session
- *                  0: "palm powinno byc dostepne w trialu za akcje, potem za hope, potem za sanity"), as Analyze's;
+ *   Palm           the same three, inside a Class Trial alone (E129 S0-PALM, 23.11.2026), as Analyze's;
  *                  anywhere else its action, as before
  *   Tamper         1 action, else 1 Sanity - but since E64 (12.11.2026) only the
  *                  killer's own Stage 6 reaches the Sanity step: anyone else's
@@ -1529,6 +1544,15 @@ export const KEY_REMNANTS = {
  *                  step, deliberately: an Objection buys a moment of the trial's
  *                  attention, and this buys the destruction of evidence - Hope is
  *                  the wrong currency for it.
+ *
+ * THE ORDER'S HISTORY. T-1 (Dawid, 17.09) wrote an action, else 1 Hope, else 1
+ * Sanity, and Palm took the same in 1.2.128 (the owner's note of session 0, 23.11:
+ * "za akcje, potem za hope, potem za sanity"). D2-22 turned the last two: a
+ * Sanity mark before Hope. Read literally, as this table does: the Sanity step
+ * pays while a mark is left - the last one too, which is a Breakdown, and the
+ * window warns of it (price.mjs `lastSanity`, `DRPG.Price.will.breakdown`) - and
+ * Hope only once the track is full (the line's question 8.1 to the owner). A
+ * refund is not ordered: it gives back the step its receipt names (`refundPrice`).
  *
  * ARRAY ORDER IS PAYMENT ORDER, and `steps[0].amount` is also the action cost
  * the tile shows, so `ACTIONS.<key>.cost` and this table must agree - there is a
@@ -1556,23 +1580,23 @@ export const PRICE_CHAINS = {
     objection: {
         steps: [
             { pay: "action", amount: 1 },
-            { pay: "hope", amount: 1 },
-            { pay: "stress", amount: RESOLUTION_STRESS_COST }
+            { pay: "stress", amount: RESOLUTION_STRESS_COST },
+            { pay: "hope", amount: 1 }
         ]
     },
     analyze: {
         steps: [
             { pay: "action", amount: 1 },
-            { pay: "hope", amount: 1 },
-            { pay: "stress", amount: RESOLUTION_STRESS_COST }
+            { pay: "stress", amount: RESOLUTION_STRESS_COST },
+            { pay: "hope", amount: 1 }
         ],
         stepsBeyondFirst: "classTrial"
     },
     palm: {
         steps: [
             { pay: "action", amount: 1 },
-            { pay: "hope", amount: 1 },
-            { pay: "stress", amount: RESOLUTION_STRESS_COST }
+            { pay: "stress", amount: RESOLUTION_STRESS_COST },
+            { pay: "hope", amount: 1 }
         ],
         stepsBeyondFirst: "classTrial"
     },
@@ -1677,7 +1701,7 @@ export const ACTIONS = {
     analyze: {
         kind: "universal",
         // `cost` is the first step of `PRICE_CHAINS.analyze`, and inside a Class
-        // Trial the chain carries on into Hope and then Sanity (T-1).
+        // Trial the chain carries on into Sanity and then Hope (T-1; D2-22, 27.11.2026).
         label: "Analyze",
         icon: "fa-brain",
         traits: ["head"],
@@ -3015,28 +3039,23 @@ export const DESPAIR_CALLS = {
     },
     motive: {
         /*
-         * MONOKUMA'S MOTIVE, AND THE ONLY WAY TO ONE.
+         * THE MONOKUMA MOTIVE, AND THE ONLY WAY TO ONE (2.0 line T5, D2-23 and D2-24, 27.11.2026; SPEC-MOTIVES.md).
          *
-         * Guide, p. 16: a motive is a roleplay reason to kill, announced
-         * publicly, lasting at most to the end of the chapter. It used to be
-         * free - a GM typed it into `setMotive` and it appeared. Free was
-         * wrong. A motive is the single loudest move in the game and the one
-         * most likely to end somebody, and Monokuma's moves cost Despair.
+         * Until 2.0 this was "Motive", the guide's p. 16: a roleplay reason to kill, public, with a deadline in times of
+         * day and a price for missing it. The owner retired it (D2-24 #9, "znika"): the Monokuma Motive is the class's
+         * goal, always about working together - discover every room, finish a project - set or changed here, one at a
+         * time (#4), hidden if the Monokuma wishes (the players see that there is one, not what it says, #2), with a
+         * deadline only if one is given (#5) and a penalty that is words, carried out by hand (#1). Changing or
+         * withdrawing one asks whether the last was passed; a pass gives every living student 3 Hope (`MOTIVES.hope`).
          *
-         * SIX, and it began at nine (E24, 31.08). Nine was three quarters of
-         * a full pool, and that priced the loudest move in the game out of the
-         * game: a motive came out about once every two chapters, and the
-         * Monokuma who announced one did almost nothing else that time of day.
-         * Six stands beside Public Announcement and can be repeated, which is
-         * what the module's main pacing tool has to be able to do.
+         * The key stays `motive`: the data and the sounds name it (`SFX_EVENTS.motive`, the Calls' records).
          *
-         * Three fields rather than one, because a motive that is only a
-         * sentence is a motive nobody can hold Monokuma to: the demand, how
-         * many times of day it runs, and what happens when it runs out. The
-         * countdown lives on the HUD where the cast can watch it.
+         * SIX, and it began at nine (E24, 31.08): nine priced the loudest move in the game out of the game, and six
+         * stands beside Public Announcement and can be repeated. Kept at six for the new motive (the line's question
+         * 8.2 to the owner).
          */
-        label: "Motive", icon: "fa-envelope", cost: 6, target: "none", setsMotive: true,
-        effect: "Announces a Motive to everyone: a demand, a deadline in times of day, and the price of missing it. The clock counts the deadline down."
+        label: "Monokuma Motive", icon: "fa-envelope", cost: 6, target: "none", setsMotive: true,
+        effect: "Sets or changes the Monokuma Motive: a goal the whole class works on together, open or hidden, with a deadline and a penalty if the Monokuma gives them. Passed, it gives every living student 3 Hope."
     },
     newRule: {
         /*
@@ -3065,7 +3084,9 @@ export const DESPAIR_CALLS = {
 };
 
 /**
- * The motive's timer.
+ * The Monokuma Motive's deadline (2.0 line T5, D2-24 #5: "tylko jesli GM go poda" - a deadline only when the GM gives
+ * one; until 2.0 every motive had one). These are its bounds when it is given; an empty field is no deadline, and the
+ * clock counts down only a Monokuma Motive with one (rules.mjs `tickMotive`).
  *
  * Counted in TIMES OF DAY, and Eclipses do not count - which costs nothing to
  * arrange: `endEclipse()` finishes with a single `advanceTimeOfDay()`, so an
@@ -3081,6 +3102,18 @@ export const MOTIVE = {
     maxTimesOfDay: 10,
     defaultTimesOfDay: 3
 };
+
+/*
+ * THE PLAYERS' MOTIVES (2.0 line T5, D2-23 and D2-24; docs/dev/v2/SPEC-MOTIVES.md; scripts/motives.mjs). `hope` is what a
+ * motive passed gives - each living student for a Monokuma Motive, its student for a Personal or a Relationship Motive -
+ * never past the maximum (#3): the owner's number, chosen, not measured. `maxBytes` bounds a motive's words and a
+ * player's report as every player's words are bounded (secret.mjs `MAX_PLAYER_BYTES`, 32 KiB; pre-session-note.mjs
+ * `noteTooLong`), written here as a number because this file imports nothing.
+ */
+export const MOTIVES = Object.freeze({
+    hope: 3,
+    maxBytes: 32 * 1024
+});
 
 /**
  * A Call's effect line, with its own numbers put back into it.
@@ -3829,8 +3862,10 @@ export const MONOCUB = {
  * THERE IS EXACTLY ONE, and the kind of murder decides whose it is:
  *
  *   direct     the KILLER rolls. They are in the room and the question is
- *              whether they go through with it. The victim never rolls, is
- *              never asked, and on a failure is never told anything happened.
+ *              whether they go through with it. The victim never rolls and is
+ *              never asked; on a failure they are told, since 2.0 line T1, that
+ *              somebody tried and failed, and never who (the owner's D2-08,
+ *              D2-10; murder-rules.mjs `tellVictimTheAttemptFailed`).
  *   indirect   the VICTIM rolls. There is nobody to confront - the trap is
  *              already set - so the only question is whether they notice it in
  *              time to back out. Being asked to roll is itself the warning.
@@ -3861,7 +3896,7 @@ export const MURDER_OPENING = {
         hope: "The incident begins, and the killer stays hidden behind a “?” until they reveal themselves or the time of day ends.",
         despair: "The incident begins, and the victim sees who the killer is. The victim has no Sanity left, and Role Reversal is closed to them for this incident.",
         critical: "The incident begins, and the killer stays hidden behind a “?” until they reveal themselves or the time of day ends.",
-        failure: "No incident, and the victim never learns of the attempt. The action stays spent; the killer can try again in another time of day.",
+        failure: "No incident. The victim is told that someone tried and failed, never who. The action stays spent; the killer can try again in another time of day.",
         /**
          * The same roll, thrown by somebody who is both sides of it.
          *
@@ -5437,9 +5472,19 @@ export const SFX_EVENTS = {
         category: "chat"
     },
     motive: {
-        label: "A motive",
-        hint: "A Monokuma announces a motive, and again when its deadline comes. Heard by the whole table.",
+        // 2.0 line T5 (D2-23): the Monokuma Motive, set, changed, revealed or withdrawn; the key the old motive's.
+        label: "The Monokuma Motive",
+        hint: "A Monokuma sets, changes, reveals or withdraws the Monokuma Motive, and again when its deadline comes. Heard by the whole table.",
         category: "chat"
+    },
+    motivePassed: {
+        /* 2.0 line T5, D2-23 (#8: "ustawiany w oknie Dzwiek"): a Personal or a Relationship Motive passed, played on its
+           player's browser alone (motives.mjs `ruleMotiveOnPrimary`, sfx-play.mjs `playSfxForUsers`), never a GM's or
+           another player's. No file of the owner's exists, so it plays Hope Call used's until one is set (chosen). */
+        label: "Your motive passed",
+        hint: "Heard only by the player whose motive a GM passed. With no file of its own it plays the sound of Hope Call used.",
+        category: "chat",
+        fallsBackTo: "hopeCall"
     },
     publicAnnouncement: {
         label: "An assembly is called",
@@ -5905,4 +5950,5 @@ export const DRPG = {
     itemIcon,
     moduleVersion,
     staleStamp,
+    MOTIVES,
 };

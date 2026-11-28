@@ -32,7 +32,7 @@
        only evidence is the interface quietly behaving like an old release.
        One custom property costs nothing and settles it. */
     /* Must equal `version` in module.json - the suite fails if it does not. */
-    --drpg-css-version: "1.2.129";
+    --drpg-css-version: "1.2.130";
 
     /* --- eye: structure and chrome --------------------------------------- */
     /* Monokuma's red eye. It took over from Daggerheart's purple, which was
@@ -19165,4 +19165,92 @@ body.drpg-high-contrast #token-hud.drpg-token-hud .control-icon:focus-visible {
 /* High contrast: the edge solid Bone, as a window's edge is (the HIGH CONTRAST block above). */
 body.drpg-high-contrast #token-hud.drpg-token-hud :is(.control-icon, .palette.palette-list) {
     border-color: var(--drpg-bone);
+}
+
+/* 2.0 line T4: the voice tile's line for a lost game server (FORGE-04, voice-tile.mjs `watchServerConnection`; 27.11.2026).
+   Laid over the tile's top, out of its flow, so a tile the curtain has cut is not cut again for a line that stands a few
+   seconds before Foundry reloads the page; the tile is fixed (components.css), and stands in the flow of the tiles' row on a
+   stacked screen (narrow.css: relative), so either is the line's box. Both themes; the ink and the wash are the module's
+   blood and bone. */
+#drpg-voice-tile .drpg-voice-server-lost {
+    position: absolute;
+    inset: 4px 4px auto 4px;
+    z-index: 2;
+    margin: 0;
+    padding: 4px 6px;
+    font-size: var(--drpg-text-sm);
+    line-height: 1.3;
+    color: var(--drpg-bone);
+    background: var(--drpg-blood-deep);
+    border-radius: 3px;
+}
+
+/* 2.0 line T4: the GM's messenger list shows a row's preview on two lines (FORGE-07, messenger-gm.mjs `navRow`; 27.11.2026).
+   At The Forge (Foundry 14.370; S7, docs/dev/v2/F3-forge-PC-2.md) the Timeline row's one line held 308 px of text in a
+   179 px box at 1920x1080 (363 at 2560x1440), cut by base.css's ellipsis. Two lines, clamped, with no ellipsis of base.css's;
+   the whole preview is the row's tooltip's second line. One class above base.css's two rules, so it wins in either sheet
+   order without `!important`; stained-glass.css states nothing for the preview. */
+.drpg-messenger-gm-nav .drpg-messenger-gm-nav-row .drpg-messenger-roster-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    text-overflow: clip;
+}
+
+/* 2.0 line T5: motives (D2-23, 27.11.2026). The sheet's Personal tab opens on the motives (motives-ui.mjs
+   `personalSectionHtml`): the Monokuma Motive, then the student's two, each a block with a rule under it, so the
+   biography below reads apart; a state line and its buttons as the tab's other notes are. */
+.drpg-motives {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--drpg-line-strong);
+}
+.drpg-motive {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.drpg-motive > h5,
+.drpg-motive > p {
+    margin: 0;
+}
+/* The Students window's cell: the two states on one line, the button after them. */
+.drpg-motive-cell {
+    white-space: nowrap;
+    margin-right: 0.25rem;
+}
+/* The Monokuma Motive passed: one card, a row per student with the Hope that landed. */
+.drpg-motive-hope {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+}
+
+/* 2.0 line T2c (split from line T2), EXP-GM-01, 28.11.2026: who is connected, in the GM panel's standing block under the
+   primary's line (gm-panel.mjs `connectedListHtml`) and in the Students window's Connection column (gm-students.mjs
+   `whereAndWhoCells`). One line a player's account; an account not connected reads in the dimmed ink of something
+   unavailable, its words saying so as well, so the state changes the look and never the layout (the owner's rule of
+   10.11). Nothing here reaches a player: both are a GM's windows, and Foundry's own list stays hidden as before. */
+.drpg-gmp-connected h4 {
+    margin: 0.25em 0 0.1em;
+}
+.drpg-gmp-connected ul {
+    list-style: none;
+    margin: 0 0 0.4em;
+    padding: 0;
+}
+.drpg-gmp-connected li {
+    margin: 0;
+    padding: 0;
+}
+.drpg-gmp-connected-name {
+    font-weight: bold;
+}
+:is(.drpg-gmp-connected li, .drpg-window-alive span)[data-drpg-connected="no"] {
+    color: var(--drpg-dim);
 }

@@ -17,13 +17,13 @@
 import { MODULE_ID, FLAGS, moduleVersion, TIMES_OF_DAY } from "./config.mjs";
 import { getClock, clockSummary, phaseLabel, campaignName } from "./clock.mjs";
 import { actionsLeft, actionsMax, hasFreeMove, freeActionsLeft, freeMovesLeft } from "./actions.mjs";
-import { isEclipse, movesLeft as eclipseMovesLeft, eclipseAllowanceFor } from "./eclipse.mjs";
+import { isEclipse, movesLeft as eclipseMovesLeft, eclipseAllowanceFor, eclipseLabel } from "./eclipse.mjs";
 import { overflowBlocksFreeMove } from "./overflow.mjs";
 import { studentActors, actingStudents } from "./monokuma.mjs";
 import { error, plural, esc, primaryGmId, isPrimaryGm, hiddenByGm } from "./utils.mjs";
 import { keepLive, alreadyOpen, RAISED } from "./live.mjs";
 import { launcher, drpgWindow, box, dataTable, tipAttr, tipText, WINDOW_HELP } from "./ui-kit.mjs";
-import { SETTINGS, bodyDiscovery, bodyFoundSinceTrial, seasonEpoch } from "./settings.mjs";
+import { SETTINGS, bodyDiscovery, bodyFoundSinceTrial, seasonEpoch, getSetting } from "./settings.mjs";
 import { bodiesToDiscover, announcedIn, chapterEndStopped, pendingBodyDiscoveries } from "./chapter.mjs";
 import { flagsHeldNow } from "./sheet-audit.mjs";
 import { roomOfToken } from "./movement.mjs";
@@ -33,6 +33,8 @@ import { firstOutstandingStep } from "./season-setup.mjs";
 import { roundOf, readyRecord } from "./boundary.mjs";
 import { trialNextStep, trialStepView, trialStepText } from "./trial-floor.mjs";
 import { openWhoIsAliveDialog } from "./gm-students.mjs";
+import { voiceRoomsLabelKey, voiceRoomsRefusal, toggleVoiceRooms, openRepairs } from "./repair-window.mjs";
+import { copyImpossible } from "./case-copy.mjs";
 
 export { openWhoIsAliveDialog, applyAliveStates } from "./gm-students.mjs";
 export { correctsTheHour, openClockDialog } from "./gm-campaign.mjs";
@@ -210,7 +212,7 @@ const PANEL_SECTIONS = [
             // tab of sound-effect files and the two volume sliders, so naming
             // the tile after one of its three tabs stopped being true.
             { key: "sound", icon: "fa-volume-high", labelKey: "DRPG.Sound.title",
-              run: () => import("./music.mjs").then(m => m.openSoundDialog()) }
+              run: () => import("./music.mjs").then(m => m.openSoundDialog()) },
             // GONE FROM HERE:
             //   Killing game rules - to Between sessions (E49 A2; the owner, 10.11.2026: "Killing game rules wrzucmy do
             //     between sessions"): the rules are agreed before a session, not changed in the middle of a scene.
@@ -234,6 +236,11 @@ const PANEL_SECTIONS = [
             //     LiveKit shows the listener's tile to the room, so it never
             //     was a way to listen unseen. The voice reset it also carried
             //     is a tile under Diagnostics since E49 A2 (its own note there).
+            // MONOKUMA'S ANNOUNCEMENT (2.0 line T4, EXP-GM-08, 27.11.2026): to the school, a room or a student, in a window
+            // of its own (announce.mjs, read by import() as the Sound tile reads music.mjs).
+            { key: "announce", icon: "fa-bullhorn", labelKey: "DRPG.Announce.tile", run: () => import("./announce.mjs").then(m => m.openAnnounce()) },
+            // The players' motives (2.0 line T5, D2-23): its own function, below.
+            motivesTile()
         ]
     },
     {
@@ -344,7 +351,8 @@ const PANEL_SECTIONS = [
                   const { resetVoiceFromHere } = await import("./voice.mjs");
                   const { avclientActive } = await import("./voice-client.mjs");
                   const n = await resetVoiceFromHere();
-                  // A second GM's refusal is the bridge's to say (E128); below is this browser's own.
+                  // A second GM's refusal is said already: the primary's relayed reason (voice.mjs `resetVoiceFromHere`, 2.0 line
+                  // T3 VOICE-09), or the bridge's (E128); below is this browser's own.
                   if (n === null && !isPrimaryGm()) return null;
                   if (n !== null) return ui.notifications.info(plural("DRPG.Voice.resetDone", { n }));
                   const name = game.users.get(primaryGmId())?.name ?? "";
@@ -357,7 +365,9 @@ const PANEL_SECTIONS = [
             // lives only in GM browsers - the answer keys, the traces, the cast, the Mastermind - to one file and back.
             // gm-stores.mjs `openCaseWindow`: Back up (`backupCase({ ask: true })`) and Restore from a file
             // (`openRestoreDialog`, its preview first), the same functions the two tiles called.
-            { key: "caseWindow", icon: "fa-box-archive", labelKey: "DRPG.Case.tile", subtitle: () => backupAge(),
+            // Its second line says when the copy on the server is impossible (2.0 line T4, FORGE-01): case-copy.mjs `copyImpossible`.
+            { key: "caseWindow", icon: "fa-box-archive", labelKey: "DRPG.Case.tile",
+              subtitle: () => (copyImpossible() ? game.i18n.format("DRPG.Case.copy.tileNoCopy", { when: backupAge() }) : backupAge()),
               run: () => import("./gm-stores.mjs").then(m => m.openCaseWindow()) },
             // GONE FROM HERE: the search-token report is two columns in Room
             // Setup, editing a Remnant's flags is the dashboard's Traces tab,
@@ -372,6 +382,21 @@ const PANEL_SECTIONS = [
             // a way to lose track of which time of day the table is actually
             // in. `game.drpg.resetAllActions()` is still there for a GM who
             // genuinely needs to repair a botched advance.
+            //
+            // 2.0 LINE T4'S TILES, TOGETHER AT THE END (27.11.2026; docs/dev/v2/LINE-T4.md). EVERYBODY IN ONE VOICE ROOM
+            // (VOICE-03): the way out when LiveKit cannot keep up with the rooms, named by what a press does now (its
+            // words follow `voiceEnabled`), asked first before the rooms go; the setting's own `onChange` does the rest.
+            // repair-window.mjs's header says more.
+            // Its label a getter, read each time `tileHtml` draws it; written with defineProperty, as R22 reads a getter's
+            // name as a call.
+            Object.defineProperty({ key: "voiceRooms", icon: "fa-people-group",
+                disabled: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) !== null,
+                disabledReason: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) ?? "",
+                run: () => toggleVoiceRooms({ refusal: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) }) },
+            "labelKey", { get: () => voiceRoomsLabelKey(), enumerable: true }),
+            // REPAIRS (PANEL-01): the console's repair tools in a window of their own, each the function it was, asked
+            // first; "Refill everyone's actions" among them, last and with this comment's warning beside it.
+            { key: "repairs", icon: "fa-screwdriver-wrench", labelKey: "DRPG.Repair.tile", run: () => openRepairs() }
         ]
     }
 ];
@@ -489,6 +514,21 @@ const EXTRA_ACTIONS = {
    again after each tile pressed in them. The sections as they stood when the tile was pressed are kept here, read by the
    next panel's first build and then dropped; the redraws inside one window keep theirs as before (live.mjs `capture`). */
 let keptFolds = null;
+
+/**
+ * THE PANEL'S TILE "MOTIVES" (2.0 line T5, D2-23 and D2-24; SPEC-MOTIVES.md "Interfejs": "Panel GM-a, Students: cele
+ * kazdego ucznia, ich stan i przycisk zaliczenia"). Opens the overview (motives-ui.mjs `openMotivesOverview`): the
+ * Monokuma Motive, the reports waiting, every student's two motives. Greyed while the table plays without motives (the
+ * world setting `motivesEnabled`, D2-24 #1), with the reason.
+ */
+function motivesTile() {
+    return {
+        key: "motives", icon: "fa-bullseye", labelKey: "DRPG.Motives.tile",
+        disabled: () => getSetting(SETTINGS.motivesEnabled) === false,
+        disabledReason: "DRPG.Motives.tileOff",
+        run: () => import("./motives-ui.mjs").then(m => m.openMotivesOverview())
+    };
+}
 
 export function buildSections() {
     // The clock decides what opens. See the note on PANEL_SECTIONS.
@@ -684,19 +724,24 @@ function keepPanelFresh(dialog) {
         /* And the two sources the Next line and the red case line read that none of these wakes (1.2.122 line ITEMS; the
            audit's REFR-46): the bodies waiting for the GM's word (a GM store whose write fires only its own key) and the
            case's last health report (`drpgCaseHealthChanged`). A GM connecting or leaving changes who the primary is,
-           which the Next line's two primary-only buttons read (CTRL-85). */
+           which the Next line's two primary-only buttons read (CTRL-85), and so does `drpgPrimaryChanged` since 2.0 (line T2,
+           PRIM-01): the primary moves at a GM's `bridge.gmReady` and a role written as well, and the standing names it. */
         /* And the Eclipse's crossings (1.2.128, S0-GMLIST): the roster's Moves column reads the GMs' store of crossings
            made (`eclipseMoveStore`) and a room action's extra crossings (`timedEffectStore`), neither an actor's write. */
         watch: { actors: true, items: true, tokens: true, stores: [keyPlanStore, caseSchemaStore, pendingBodyStore, eclipseMoveStore, timedEffectStore],
-            hooks: ["drpgCaseHealthChanged", "userConnected"] }
+            hooks: ["drpgCaseHealthChanged", "userConnected", "drpgPrimaryChanged"] }
     });
 
     /* THE TILES WAKE ON THEIR OWN KEYS (E44 C2b, 04.11.2026; audit S10-58). Without `settings` every write of a
        module setting redrew the thirteen tiles, a player's action among them. What the tiles print is the clock (the
        phase opens a section, `clock.eclipse` shuts the murder tile: `isEclipse`), the incident (since E47-C3 it keeps
-       the murder tile live in an Eclipse and marks it current: `murderState`) and the case's backup mark (the case
-       tile's age, `backupAge`), read by `buildSections` and nothing else, in every state; R1317 builds the
-       region with `game.settings.get` counted and holds the reads to this list.
+       the murder tile live in an Eclipse and marks it current: `murderState`), the case's backup mark (the case
+       tile's age, `backupAge`) and, since the 2.0 line T4 (VOICE-03, 27.11.2026), the voice rooms' switch (the voice
+       rooms tile's words, `voiceEnabled`) and, since the 2.0 line T5 (D2-24 #1), the motives' switch (the Motives tile
+       drawn off while the table plays without motives, `motivesTile`: `motivesEnabled`), read by `buildSections` and
+       nothing else, in every state; R1317 builds the region with `game.settings.get` counted and holds the reads to this
+       list. (R1317 reads the call's `watch` within 900 characters of its `keepLive(`, comments counted as blanks: the
+       sentence on `motivesEnabled` stands here, not beside the list, since the assembly of the 2.0 lines.)
        The standing block above keeps no list, deliberately: `nextStep` reads a different setting on each of its
        branches (the incident, the readiness round, a stopped chapter's end, the trial's progress and floor, the
        body's hold), and one build reads only the branch the world is on - a list measured from it would leave the
@@ -706,9 +751,10 @@ function keepPanelFresh(dialog) {
         build: () => buildSections(),
         /* And Foundry's permission table (1.2.122 line ITEMS; the audit's REFR-47: the Settings tile is drawn disabled for
            a GM who may not modify settings, and a grant while the panel stood left it so) and a GM connecting or leaving
-           (the voice reset is drawn disabled off the primary, CTRL-85). Neither is a key of the module, which R1317
+           (the voice reset is drawn disabled off the primary, CTRL-85), and the primary moving at a GM's `bridge.gmReady`
+           or a role written (`drpgPrimaryChanged`, 2.0 line T2, PRIM-02). Neither is a key of the module, which R1317
            holds `settings` to. */
-        watch: { settings: [SETTINGS.clock, SETTINGS.murderState, SETTINGS.caseMark], settingKeys: ["core.permissions"], hooks: ["userConnected"] }
+        watch: { settings: [SETTINGS.clock, SETTINGS.murderState, SETTINGS.caseMark, SETTINGS.voiceEnabled, SETTINGS.motivesEnabled], settingKeys: ["core.permissions"], hooks: ["userConnected", "drpgPrimaryChanged"] }
     });
 }
 
@@ -763,8 +809,9 @@ async function openFailureLog() {
        while the GM read the log - a new row, a count rising - showed only on a reopen, and Copy copied the rows of the
        open. utils.mjs `record` fires no hook (a hook inside the error road could fail into it again), so the window
        reads the log twice a second while it stands and redraws its list when what it would print has changed; Copy
-       reads the log at the press. */
-    const signature = () => JSON.stringify([sessionFailuresDropped(), sessionFailures().map(r => [r.at, r.count, r.message])]);
+       reads the log at the press. The primary GM is part of what it prints since PRIM-08 (the line above the rows, below),
+       so a move of the role while the log stands redraws it too. */
+    const signature = () => JSON.stringify([primaryGmId(), sessionFailuresDropped(), sessionFailures().map(r => [r.at, r.count, r.message])]);
 
     // On the kit (E21 C2b): Close the default, Copy secondary, and Clear the log destructive - it throws away what
     // this browser kept, and nothing brings it back (E22, A4).
@@ -774,7 +821,7 @@ async function openFailureLog() {
         width: "wide",
         body: `<div>
             <p class="notes">${esc(game.i18n.localize("DRPG.Failures.intro"))}</p>
-            <div class="drpg-failure-live">${head(dropped, rows.length)}${listOf(rows)}</div>
+            <div class="drpg-failure-live">${failureLogElsewhereHtml()}${head(dropped, rows.length)}${listOf(rows)}</div>
         </div>`,
         footer: {
             close: { role: "close", action: "close" },
@@ -811,7 +858,7 @@ async function openFailureLog() {
                 if (now === seen) return;
                 seen = now;
                 const fresh = sessionFailures();
-                region.innerHTML = `${head(sessionFailuresDropped(), fresh.length)}${listOf(fresh)}`;
+                region.innerHTML = `${failureLogElsewhereHtml()}${head(sessionFailuresDropped(), fresh.length)}${listOf(fresh)}`;
                 showButtons(fresh.length);
             }, 500);
         },
@@ -860,6 +907,22 @@ async function openFailureLog() {
 }
 
 /**
+ * WHERE THE REST OF THE LOG IS (2.0 line T2, PRIM-08, 28.11.2026; F1-infra PRIM-08, TRIAGE-3: a hint). The Debug log is
+ * this browser's alone (`openFailureLog`, above), and what the table's automation fails at - the voice, the players'
+ * rolls, the sheet audit - and the refusals of requests handed to the primary GM are written on the primary's browser,
+ * so a second GM who opened its own log after "it did nothing" found no row and nothing said where to look. On a GM who
+ * is not the primary the log says so above its rows, naming the primary (`DRPG.Failures.elsewhere`); on the primary's
+ * own log, and with no primary to name, nothing. Drawn at the open and at each redraw of the log's live region, whose
+ * signature reads the primary, so the line follows a move of the role while the log stands. Not in the Copy text, which
+ * is this browser's rows for whoever debugs them. Exported for R9058; the arguments are the suite's stand-ins.
+ */
+export function failureLogElsewhereHtml({ id = primaryGmId(), me = game.user?.id, users = game.users } = {}) {
+    if (!id || id === me) return "";
+    const name = users?.get?.(id)?.name ?? "?";
+    return `<p class="notes drpg-failure-elsewhere" data-drpg-primary="${esc(id)}">${esc(game.i18n.format("DRPG.Failures.elsewhere", { name }))}</p>`;
+}
+
+/**
  * What to do next.
  * ---------------------------------------------------------------------------
  * The panel is a list of tools, and a list of tools is the answer to "what can
@@ -897,7 +960,12 @@ export function nextStep(clock, { setupList, incident = game.drpg?.murderState?.
        or `toggleEclipse`): it joins the round and opens the window, or, when the GM who opened it is not connected,
        ends it and asks again. `round` is the world's unless handed (R1204). */
     if (round) {
-        return { text: game.i18n.localize("DRPG.Panel.nextReady"), action: round.kind === "next" ? "advance" : "eclipse" };
+        /* ANOTHER GM'S ROUND NAMES THAT GM (2.0 line T2b, DAY-06, 28.11.2026): its button joins it (a press of the round's
+           own kind, `openRoundOnPrimary`). The round's kind as its window's title says it (boundary.mjs `roundOpenLine`). */
+        const by = round.by && round.by !== game.user?.id ? game.users?.get(round.by)?.name ?? null : null;
+        const text = by ? game.i18n.format("DRPG.Panel.nextReadyBy", { gm: by, kind: round.kind === "next" ? game.i18n.localize("DRPG.Ready.titleNext") : eclipseLabel(clock) })
+            : game.i18n.localize("DRPG.Panel.nextReady");
+        return { text, action: round.kind === "next" ? "advance" : "eclipse" };
     }
 
     if (eclipse) {
@@ -1171,8 +1239,10 @@ function buildPanelContent() {
     const advance = advanceHtml(clock);
 
     // THE CASE IS INCOMPLETE ON THIS BROWSER (E04): the primary's health check
-    // found a row missing and the GM chose Continue. It stays, at the top, until
-    // a check passes - a restore, or the next load with the copy in place.
+    // found a row missing and the GM chose Continue, or since 2.0 (line T2, PRIM-04)
+    // another GM's quiet check found one (gm-stores.mjs `quietHealthCheck`). It stays,
+    // at the top, until a check passes - a restore, a merge, or the next load with the
+    // copy in place.
     const warning = caseWarning();
     // A kit box since E47-C3 (E21's carried warning site, homed in E47): the GMs' words, never red.
     const caseLine = warning
@@ -1182,6 +1252,8 @@ function buildPanelContent() {
 
     return `<div class="drpg-gmp-standing">
                 ${caseLine}
+                ${primaryLineHtml()}
+                ${connectedListHtml()}
                 ${PANEL_ROSTER ? rosterTableHtml() : ""}
                 <h3>${foundry.utils.escapeHTML(campaignName(clock))}</h3>
                 <p class="drpg-gmp-clockline"><strong>${clockSummary(clock)}</strong>
@@ -1195,6 +1267,51 @@ function buildPanelContent() {
                      the Investigation window's Map, Place on the map (investigation.mjs placeIncident). */ ""}
                 ${studentsLeftHtml()}
             </div>`;
+}
+
+/**
+ * WHO THE PRIMARY GM IS, AT THE TOP OF THE STANDING (2.0 line T2, PRIM-01, 27.11.2026; F1-infra PRIM-01, F3 S2 J2 and
+ * S3 D2). The primary was readable only in the console (`diagnose()`, `voicePlan()`) and in the tooltip of a disabled
+ * tile, and handbook 20.7 told a GM to look for the lowest user id, which no screen shows. One line, "Primary GM: {name}",
+ * "(you)" on the primary's own screen, the first of the standing under the case's warning (which stays above it all,
+ * E04), with what the primary's browser runs as its tooltip; the standing redraws on `drpgPrimaryChanged` (gm-bridge.mjs
+ * `notePrimary`, PRIM-02), which moves at a connect, a leave, a GM's `bridge.gmReady` and a role written. The words and
+ * the name are one element's own text, under 160 characters: the Forge kit (page-kit.mjs `uiProbe`) looks for an element
+ * whose own text names the primary beside "primary"/"główn". Exported for R9049 and E132 PRIM-02; the arguments are the
+ * suite's stand-ins.
+ */
+export function primaryLineHtml({ id = primaryGmId(), me = game.user?.id, users = game.users } = {}) {
+    const name = users?.get?.(id ?? "")?.name ?? "?";
+    const words = game.i18n.format(id && id === me ? "DRPG.Panel.primaryGmYou" : "DRPG.Panel.primaryGm", { name });
+    return `<p class="drpg-gmp-primary" data-drpg-primary="${esc(id ?? "")}"${tipAttr("DRPG.Panel.primaryGmTooltip")}>${esc(words)}</p>`;
+}
+
+/**
+ * WHO IS CONNECTED, UNDER THE PRIMARY'S LINE (2.0 line T2c, EXP-GM-01, split from line T2, 28.11.2026; F1-blind-gm
+ * EXP-GM-01, E-GM-97; F3 S2 J1 red on both GMs). The module hides Foundry's players list from everybody, GMs too
+ * (danganronpa.css, `#players`), and said its own windows stood in for it - none showed a connection, but the readiness
+ * round's window and a vote's list of addressees. One line a player's account, never a GM's: the account's name, the
+ * character it plays (its assigned character, else the first student it owns, else `DRPG.Panel.noCharacter`) and
+ * `DRPG.Panel.connected` "connected" or `DRPG.Panel.notConnected` "not connected", with `data-drpg-connected` "yes" or
+ * "no" on the line - the same line in both states, so a connection changes its look and never the panel's layout (the
+ * owner's rule of 10.11). The panel is a GM's window, so nothing changes for a player: Foundry's list stays hidden there
+ * as before. The standing block redraws on `userConnected` (`keepPanelFresh`). No player account: nothing is drawn.
+ * Exported for R9060 and E132 T2c EXP-GM-01; `users` is the suite's stand-in.
+ */
+export function connectedListHtml({ users = game.users } = {}) {
+    const L = key => game.i18n.localize(key);
+    const players = [...(users ?? [])].filter(u => u && !u.isGM).sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
+    if (!players.length) return "";
+    const playing = user => user.character?.name
+        ?? studentActors().find(a => a.testUserPermission?.(user, "OWNER"))?.name ?? L("DRPG.Panel.noCharacter");
+    const rows = players.map(user => {
+        const on = Boolean(user.active);
+        return `<li data-drpg-connected="${on ? "yes" : "no"}" data-drpg-user="${esc(user.id)}">`
+            + `<span class="drpg-gmp-connected-name">${esc(user.name ?? "?")}</span> `
+            + `<span class="drpg-gmp-connected-character">${esc(game.i18n.format("DRPG.Panel.plays", { actor: playing(user) }))}</span> `
+            + `<span class="drpg-gmp-connected-state">${esc(L(on ? "DRPG.Panel.connected" : "DRPG.Panel.notConnected"))}</span></li>`;
+    }).join("");
+    return `<div class="drpg-gmp-connected"${tipAttr("DRPG.Panel.connectedTooltip")}><h4>${esc(L("DRPG.Panel.connectedHeading"))}</h4><ul>${rows}</ul></div>`;
 }
 
 /**

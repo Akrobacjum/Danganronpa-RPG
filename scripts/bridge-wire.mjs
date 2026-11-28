@@ -227,3 +227,34 @@ export const ACTION_CARD_CLAIM = "card.claim";
 
 /** GM -> primary GM: Give a Truth Bullet, carried to the primary so its copy is made in the one receiver's finds' queue (E38; D153). */
 export const ACTION_BULLET_GIVE = "bullet.give";
+
+/** primary GM -> GM: another GM took over the card this GM's claim held; its window of the card closes and nothing from it
+    is ruled (2.0 line T2, CALLS-01, 27.11.2026) - see call-gm.mjs `claimOnPrimary`, card-takeover.mjs `onCardTakenOver`. */
+export const ACTION_CARD_TAKEN = "card.takenOver";
+
+/** player -> primary GM: an ask the player withdrew from its waiting card, its card ended for everyone (2.0 line T2, EXP-PL-12,
+    28.11.2026) - see ask-withdraw.mjs `withdrawAsk`, `withdrawnOnPrimary`. */
+export const ACTION_ASK_WITHDRAW = "ask.withdraw";
+/** primary GM -> player: a GM took the card of this player's ask (`ruling`) or let it go (`waiting`), naming no GM (2.0 line T2,
+    EXP-PL-12) - see call-gm.mjs `tellAskState`; taken by bridge-guards.mjs `createWaiter` from the primary alone. */
+export const ACTION_ASK_STATE = "ask.state";
+/** player -> GMs: this player's browser has loaded, so it waits on no ask it sent before (2.0 line T2, CALLS-04, 28.11.2026) - see
+    gm-bridge.mjs `tellGmsPlayerReady`, `onPlayerReady`; no field but its name: whose asks end is Foundry's sender. */
+export const ACTION_PLAYER_READY = "bridge.playerReady";
+/** GM -> primary GM: where each declaration of an Eclipse stands at its lights, read on the primary's record of lawful places (2.0 line T1 DAY-03). */
+export const ACTION_ECLIPSE_JUDGE = "eclipse.judge";
+
+/** GM -> primary GM: a second full GM's Reset the season, the plan its window gave (2.0 line T3 TRIAL-04; season-wipe.mjs `runSeasonReset`). */
+export const ACTION_SEASON_RESET = "season.reset";
+
+/** Player -> primary GM: an Observe or Analyze whose resolve went unanswered, told to the GMs (2.0 line T3 INV-12; bridge-runs-records.mjs `handleResolveLost`). */
+export const ACTION_RESOLVE_LOST = "resolve.lost";
+
+/* The players' motives (2.0 line T5, D2-23 and D2-24; scripts/motives.mjs): written by a GM on the primary, a player's
+   report of one done, a GM's pass or reject - each run there, where the GMs' store `motives` is written. */
+/** GM -> primary GM: write a student's Personal or Relationship Motive, or take it away (motives.mjs `setMotiveOnPrimary`). */
+export const ACTION_MOTIVE_SET = "motive.set";
+/** player -> GM: my character did its motive - a claim the GM reads (motives.mjs `reportMotiveOnPrimary`). */
+export const ACTION_MOTIVE_REPORT = "motive.report";
+/** GM -> primary GM: pass or reject a motive, once (motives.mjs `ruleMotiveOnPrimary`). */
+export const ACTION_MOTIVE_RULE = "motive.rule";

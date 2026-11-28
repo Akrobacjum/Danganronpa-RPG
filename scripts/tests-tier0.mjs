@@ -271,6 +271,8 @@ const REGRESSIONS = [
             "note.save": "the player's own notebook (a User flag), which a Spectator may keep: no character acts, nothing of the game moves",
             "ruling.expired": "a card's bookkeeping on the primary: the asker's own ruling card ends, no character acts",
             "ruling.received": "a card's bookkeeping on the primary: the asker's own ruling card is marked seen, no character acts",
+            // 2.0 line T2, EXP-PL-12 (28.11.2026).
+            "ask.withdraw": "a card's bookkeeping on the primary: the asker's own ask ends and its card with it, no character acts",
             "action.friskAnswer": "the answer to a Frisk aimed at the sender's character; a Spectator is no Frisk's target (movement.mjs `othersInRoom` leaves it out), and the Frisk itself is guarded",
             "searchTokens.returnPlant": "gives back what a guarded take handed out (`guardPlantReturn` holds it to the same user), nothing new",
             "searchTokens.returnToken": "gives back a token a guarded spend took (`guardTokenReturn` holds it to the same user), nothing new"
@@ -465,7 +467,7 @@ const REGRESSIONS = [
             "voice.mjs": "room membership, keyed by the sender",
             "voice-client.mjs": "room membership, keyed by the sender",
             // E31 review: it passed on text elsewhere in the file (the runner, the guards); this is its own reason.
-            "bridge-guards.mjs": "the answers to this client's own requests: taken only from a GM, for its own pending id; acts on no actor",
+            "bridge-guards.mjs": "the answers to this client's own requests: taken only from a GM, for its own pending id; and since 2.0 (line T2, EXP-PL-12) an ask's state, taken only from the primary GM by Foundry's sender, addressed to this user, for its own pending id; acts on no actor",
             // E79 C1 (1.2.79): `payload.userId` is the copy's address, compared with this user's own id; R555 holds the rule (`passageRowsRefusal`).
             "passages.mjs": "a player's copy of the secret passages: taken only from the primary GM, addressed to this user, and cut to the characters it stamps; acts on no actor",
             // E79 C4 (1.2.79): `payload.userId` is the address, `sceneId` and `tokenId` only name the room the line says; `sentBackRefusal` holds the rule.
@@ -474,7 +476,7 @@ const REGRESSIONS = [
             "frisk.mjs": "an open Frisk's window and its withdrawal: taken only from the primary GM, addressed to this user; the window's answer goes back on the bridge (`action.friskAnswer`), judged there by its sender, and acts on no actor",
             // E41 C2b: read from E41 C5b, when the table leaves gm-bridge.mjs for bridge-table.mjs; until then the file
             // is a table file and skipped as one, above. Not idle: gm-bridge.mjs listens on the socket.
-            "gm-bridge.mjs": "GM -> player only: the opening roll's invitation and its withdrawal, the Level Up offers and a GM's ready signal, each taken only from a GM (`game.users.get(senderId)?.isGM`, `replyForMe`) and addressed to this user; the players' requests are the table file's `onSocket`, read above"
+            "gm-bridge.mjs": "GM -> player only: the opening roll's invitation and its withdrawal, the Level Up offers and a GM's ready signal, each taken only from a GM (`game.users.get(senderId)?.isGM`, `replyForMe`) and addressed to this user; the players' requests are the table file's `onSocket`, read above; and GM -> GM since 2.0 (line T2, CALLS-01) the primary's word that a card was taken over (card-takeover.mjs `onCardTakenOver`): taken on a GM's browser only from the primary by Foundry's sender, addressed to this user, its card's id naming only which of this browser's own claims ends; and player -> GMs since 2.0 (line T2, CALLS-04) a player's browser loaded (`onPlayerReady`): it carries no field, its sender is Foundry's and must be a player, and only that sender's own asks held on the primary end; and since 2.0 (the end review's T2-COR-01) a GM's ready signal sent again when its socket comes back (`gmSocketBack`, on the socket's \"connect\", which carries no packet); acts on no actor"
             // E10 C2 (1.2.71): vote.mjs is off the list. A ballot reaches the GMs on the bridge (`vote.cast`), and
             // the one packet its listener still takes, a GM's ballot, names no id.
         };
@@ -483,7 +485,10 @@ const REGRESSIONS = [
            below, so gm-bridge.mjs's row holds only while what it excuses is what was read when it was written: the five
            listeners gm-bridge.mjs registers at 69f8f661 (a GM's ready, the table file's `onSocket`, the opening roll's
            ask and its withdrawal, the Level Up offers) and no run of BRIDGE_ACTIONS imported - a sixth listener acting
-           on a packet's id, or a run called past `judge`, would pass under the row unread. */
+           on a packet's id, or a run called past `judge`, would pass under the row unread. The sixth since 2.0 (line T2,
+           CALLS-01, 27.11.2026) is `onCardTakenOver`, read when it was added and named in the row, and the seventh (CALLS-04,
+           28.11.2026) `onPlayerReady`, the same. The eighth `game.socket.on` (the end review's T2-COR-01, 28.11.2026) is the
+           socket's own "connect", which carries no packet: `gmSocketBack` takes nothing and sends a GM's ready signal. */
         const facade = stripComments((await otherSources()).find(([file]) => file === "gm-bridge.mjs")?.[1] ?? "");
         must(facade.length > 1000, "gm-bridge.mjs did not load - its row below would excuse nothing that was read");
         const bridgeRuns = new Set(Object.values(tables.find(t => t.name === "BRIDGE_ACTIONS")?.table ?? {}).map(d => d.run?.name).filter(Boolean));
@@ -493,7 +498,7 @@ const REGRESSIONS = [
         equal(JSON.stringify({ on: (facade.match(/game\.socket\.on\(/g) ?? []).length,
             listeners: [...facade.matchAll(/game\.socket\.on\(\s*SOCKET_EVENT\s*,\s*(\w+)\s*\)/g)].map(m => m[1]).sort(),
             runs: facadeImports.filter(name => bridgeRuns.has(name)) }),
-        JSON.stringify({ on: 5, listeners: ["onAdvancementOffers", "onGmReady", "onOpeningAsk", "onOpeningCancel", "onSocket"], runs: [] }),
+        JSON.stringify({ on: 8, listeners: ["onAdvancementOffers", "onCardTakenOver", "onGmReady", "onOpeningAsk", "onOpeningCancel", "onPlayerReady", "onSocket"], runs: [] }),
             "gm-bridge.mjs registers other listeners than its exemption row was written for, or imports a run of BRIDGE_ACTIONS - the row excuses what nobody read "
             + "({ on: its game.socket.on calls, listeners: the handlers they name, runs: the runs it imports })");
 
@@ -4073,7 +4078,8 @@ const REGRESSIONS = [
         /* E05 C10 adds the deaths store's hook: a death nobody has found writes no actor, and a
            hook more widens the net - a `settings` filter is what would narrow it. */
         // A store too (1.2.122, REFR-48: the standing offers' `offerStore`): a store is heard by its own key, no wider net.
-        ok(/watch: \{ actors: true(?:, hooks: \[[^\]]*\])?(?:, stores: \[[^\]]*\])? \}/.test(window),
+        // Tokens too (2.0 line T2c, EXP-GM-17, 28.11.2026: the Room column), a document hook and no settings filter either.
+        ok(/watch: \{ actors: true(?:, tokens: true)?(?:,\s*hooks: \[[^\]]*\])?(?:, stores: \[[^\]]*\])? \}/.test(window),
             "this window's live watch was narrowed - an omitted settings filter is the wide "
             + "net, and the table is built out of several settings");
     }],
@@ -6804,7 +6810,11 @@ const REGRESSIONS = [
             // E37 C3: the readiness round's open, answer and end, judged on the primary (boundary.mjs), whose runs pass their
             // `{ refused }` on.
             openRoundOnPrimary: "refused", answerOnPrimary: "refused", endRoundOnPrimary: "refused",
-            resolveObserve: "passes", hopeCallRefusal: "wraps"
+            resolveObserve: "passes", hopeCallRefusal: "wraps",
+            // 2.0 line T3 TRIAL-02 (27.11.2026): the collector a relay of a second full GM's press hands its function in place
+            // of a toast (bridge-guards.mjs). It gives no reason of the bridge: what it takes is answered as a reply's
+            // `relayedRefusal` (bridge-runs-records.mjs `relayed`), and a relay with nothing taken refuses with its own literal.
+            relayRefusal: "passes"
         };
         const sources = [...await otherSources()].map(([file, raw]) => [file, stripComments(raw)]);
         const functions = [], texts = [];
@@ -9520,6 +9530,7 @@ const REGRESSIONS = [
             ["SHEET verdict.mjs#verdictHeld", "judged (C5, fix r2-G3): who is executed, who advances and which Blackened a wrong verdict keeps, read once as the GMs hold them - `flagsHeldNow(actor)` in one synchronous pass, after `verdictReading` awaits `judgedFor` of the executed, the Blackened and every student - and dead is the death the table knows (`isDeceased`; Q-E10-2 (a)) in all three, the Blackened's since fix r2-G3; `isDeadForGm` names only `unfound`, the kept Blackened whose death the GMs hold, for the rule's window on the GM [1b.2]"],
             ["SHEET trial-progress.mjs#carryOutSentence", "judged (C5, fix r1-G4; since E70 C4 at the trial's end, not in the verdict): each execution awaits `judgedFor(id)`, reads `flagsHeldNow(actor)` and, with nothing awaited after that read (H3), calls `killCharacter`, whose own head check is `isDeadForGm`, or for a death the GMs hold and nobody has found `publishDeath`, whose head reads the GMs' row (Q-E10-2 (a)); one the table knows dead is passed over, not killed twice; `killCharacter` is told `secret: false`, so an execution is public, an open incident's living victim's too (fix r2-G3), and `phase: \"classTrial\"` on both branches, so a verdict given after End the trial is no body to discover (E11 fix r1-G1); and `cause: \"executed\"`, in the trial's own chapter, once (`executedAt`) [1b.2]"],
             ["SHEET trial-progress.mjs#pendingSentence", "out of scope: a display on the GM's own End the trial question (GM gate); names the sentenced the table does not know dead (`isDeceased` of the document) and decides nothing - the execution reads them held (`carryOutSentence`) (E70 C4)"],
+            ["SHEET trial-progress.mjs#holdSentence", "out of scope (2.0 line T3 TRIAL-07): the GMs' card of a sentence a primary did not answer, on a GM's browser; names the sentenced the table does not know dead (`isDeceased` of the document), as `pendingSentence` does, and decides nothing - its button asks `executeAtExit` again, whose execution reads them held (`carryOutSentence`)"],
             ["SHEET level-up.mjs#buildDetail", "out of scope: the picker's display on the player's own browser (R4); the GM decides in `handleAdvancement` [1b.2]"],
             ["SHEET level-up.mjs#givenCounts", "held (E42 fix FG4; the end review's S-M3): a Level Up row's `advances` before its write and at a Finish (`rowGrew`), read as the GMs hold them (`flagsHeldNow` after `judgedFor`) - a player's own raised value, standing until its put-back lands, no longer reads as the row given; the offers are the GMs' store's (`standingOffers`) [1b.2]"],
             ["SHEET level-up.mjs#applyAdvancement", "judged (C8): one `meansWrite` from `numberHeld` (E29 r2-H24/H25); a statistic not among TRAITS, an experience to raise with none named, or one not on the sheet the GMs hold (read in the job) stops the whole Level Up, nothing written; the `actor.system.experiences[id].name` read is a label in the GM's summary; R318 pins it [1b.2]"],
@@ -9829,6 +9840,7 @@ const REGRESSIONS = [
             ["SHEET vault-store.mjs#repointDeadKey", "out of scope as a reader (H84): `itemsHeldNow` inside `grantKeyNow`'s step, after its `judgedFor`; for the room's owner alone it points their one dead key at the room (`trustedWrite`, `setup`), no new road"],
             ["SHEET murder-rules.mjs#registerMurder", "judged where it acts: the `updateToken` hook runs on the primary (`maybeBodyFound` -> `checkBodyFound`); its `isDeadForGm`/resources reads are the incident's (E05). E11 C1 changed only the discovery it calls, whose walk-in tier 2 measures (\"a living convict the verdict executes after End the trial is no body to find\", \"a student revived and killed again in the chapter is found again - once\") and 65-season's B"],
             ["SHEET murder-rules.mjs#closeIncident", "out of scope as a reader (`isDeadForGm` of the victim, E05). C9 adds `conclude: false` for the reset only: the self-inflicted kill, ties, register, broken tool, case keys and the close's card are skipped [3.1] (E11 C9)"],
+            ["SHEET eclipse.mjs#sweepLostDeclarations", "judged on the primary (2.0 line T1 DAY-04): at its ready, a parked declaration of an Eclipse no longer running is dropped and its killer told and refunded (`loseDeclaration`), or opened where the lights' answer stands for this hour and both are alive as the GMs hold them (`isDeadForGm`); it reads the GMs' rows (`pendingMurderStore`), not a player's write; tier 2 \"T1 DAY-04 - an unjudged row of an ended Eclipse ...\" [1b.2]"],
             ["SHEET settings.mjs#deathRecordFor", "out of scope: the GM's record (flag or `deaths` row); since E11 C1 it answers the row's `phase` and `epoch` too, since fix r1-G1 its `deathId` (the death a discovery's stamp names, `announcedIn`), and C12's `sameSeason` reads `epoch` (E11 C12)"],
             ["STORE settings.mjs#bodyFound", "not a source: a world setting only a GM writes (`setBodyDiscovery`); since E11 C2 its freshness compares the chapter, the day and the time of day (`holdFreshAt`, R350). since E11 C3 `startEclipse` refuses while it is set"],
             ["STORE settings.mjs#bodiesFound", "not a source: a world setting (`config: false`) only a GM writes (`recordBodyFound`), whose one caller is `announceBody` (R349); cut by the reset's `bodyFound` group (E11 C1)"],
@@ -10716,6 +10728,9 @@ const REGRESSIONS = [
             ["SURFACE trial.mjs#registerTrial", "the evidence card, drawn only when a GM authored it (E70 fix p2-G2); kept as evidence, one entry for its message, and cleaned at save (R297, R294); the tile's corner button counts it among the unread and shows none of its words (R298)"],
             ["SURFACE hide.mjs#showEndInCorner", "this browser's own hide ended (S0-HIDE, 1.2.128; the call `tellHideEnd` makes through `showEndInCorner`, R8909's stand-in point): i18n words of the module's own (`DRPG.Hide.ended.*`) with the time of day's name, escaped, read off the token's `hideEnd` flag by its owner on a player's browser (`hideEndNotice`: no GM, no other player); kept as a notice like any other, once per end (`at`; R8908, scenario 22's phase gm)"],
             ["SURFACE voice-client.mjs#dropCard", "this browser's own dropped voice (E19 C2): frozen i18n text, nothing of anybody else's; kept as this client's own (`source` \"mine\"), and taken off the screen, not out of the history, once voice is back (R812, scenario 75's phase H)"],
+            // 2.0 line T4 (FORGE-01, 27.11.2026): the case's own corner card.
+            ["SURFACE case-copy.mjs#showCaseCard", "a GM's own case card (2.0 line T4, FORGE-01): the planner empty on this browser with no other GM online, or at a new session the case to save to a file while its copy on the server is impossible - the module's own i18n words, escaped (`caseCardBody`), and one button of its own; sticky; kept as this client's own (`source` \"mine\": no chat card, nobody else's words; R9224)"],
+            ["SURFACE gm-bridge.mjs#tellPrimaryChange", "this GM's own notice that the primary GM moved (2.0 line T2, PRIM-02, 27.11.2026): i18n words of the module's own (`DRPG.Panel.primaryNowYou`, `primaryNow`, `primaryBack`) with the new primary's user name, escaped (`esc`), chosen by `primaryNoticeOf` on a GM's browser alone (a player and the first reading at a load get none); kept as this client's own (`source` \"mine\"), once a change (R9050, R9051, E132 PRIM-02, scenario 97's phase PRIM)"],
             ["RECORD bridge-guards.mjs#sayNotDone", "after `notify(text)`, whoever `notify` is: kind error, source notDone, state read, the text this client composed from closed lists - a GM's reason chooses none of its words; a history error never stops the toast (R297)"],
             ["RECORD frisk.mjs#toast", "an open Frisk's line beside its toast (E80 part 2 C3): kind info, source mine, state unread, the row's label as its title and text this client composed from its language file with names as text - the ask it waits on, a withdrawn window, or for a GM the notice that nobody was asked; no markup, and a history error never stops the toast"],
             ["RECORD popup.mjs#showPopup", "the recorder: `recordNotice` in try/catch after the body is filled and before a host takes the card; the snapshot followed while the card is on screen and its state set by the close's reason; a history error never stops the card (R293); an entry the history cannot save is kept in memory until this page closes, the window's footer saying so (`status`, R292)"],
@@ -10772,7 +10787,7 @@ const REGRESSIONS = [
             ["NOTDONE gm-bridge.mjs#requestRepoint", "composed on this client from closed lists (`sayNotDone`: the action a literal here, the primary GM's refusal checked against `REASONS`); a GM's re-point refused kept like the rest, as a notDone entry (R297; E79 C16)"],
             ["NOTDONE gm-bridge.mjs#callGm", "composed on this client from closed lists (`sayNotDone`: the action the caller names, `CALL_GM_WHAT` by default, read through `requestLabel`, the reason the literal noGm); a call on the GM with no GM connected, kept as a notDone entry: read, these words and no others (R297; E18 C0)"],
             ["NOTDONE gm-bridge.mjs#promptForRequest", "composed on this client from closed lists (`sayNotDone`: the action the caller names, `CALL_GM_WHAT` by default, read through `requestLabel`, the reason the literal noGm); a request window with no GM connected, kept as a notDone entry: read, these words and no others (R297; E18 C0, moved out of `promptAndCallGm` by E16 part 2 C1, which asks it first)"],
-            ["NOTDONE gm-bridge.mjs#requestReadyOpen", "composed on this client from closed lists (`sayNotDone`: the action a literal here, the primary GM's refusal checked against `REASONS`); a readiness round the primary would not open kept like the rest, as a notDone entry (R297; E37 C3)"],
+            ["NOTDONE boundary.mjs#sayOpenRefusal", "composed on this client from closed lists (`sayNotDone`: the action the bridge's constant, the primary GM's refusal checked against `REASONS`); a readiness round the primary would not open kept like the rest, as a notDone entry (R297; E37 C3). Said here, for the remote press and the primary's own, since 2.0 line T2b DAY-06 (bridge-asks.mjs `requestReadyOpen` asks with `sayRefused: false`); another kind of round open is said as `roundOpenLine` instead"],
             ["NOTDONE gm-bridge.mjs#requestReadyEnd", "composed on this client from closed lists (`sayNotDone`: the action a literal here, the primary GM's refusal checked against `REASONS`); a readiness round the primary would not end kept like the rest, as a notDone entry (R297; E37 C3)"],
             ["NOTDONE monocub.mjs#performCubAbility", "composed on this client from closed lists (`sayNotDone`: the action a literal here, the reason checked against `REASONS`); kept as a notDone entry: read, these words and no others (R297)"],
             ["NOTDONE monocub.mjs#performCubAbility (2)", "composed on this client from closed lists (`sayNotDone`: the action a literal here, the reason capReached or capDay, a GM's own ask of a student who has had its share of Monocub moves, E72 C4); kept as a notDone entry: read, these words and no others (R297)"],
@@ -10791,6 +10806,8 @@ const REGRESSIONS = [
                no longer reads the flag - notice-centre.mjs `centredNotice` does, a name of its closed list from a GM's card
                or a player's own (R8670, R8671); where the card stands, not what it says, and the card is kept as before. */
             ["FLAG popup.mjs#onCreateChatMessage#popupTone", "a closed list (`TONES`) on draw; a tone outside it refused on read (E81 C2)"],
+            // 2.0 line T2c, EXP-GM-14 (28.11.2026): what one GM tells the others (`tellOtherGms`).
+            ["FLAG popup.mjs#onCreateChatMessage#TOLD_GMS", "it only takes away: a card carrying it is not drawn on its own author's browser (Foundry's author stamp), and on any other reader it changes nothing the rule above would draw or keep (R9065)"],
             ["DELETE incident-store.mjs#retireOpeningNotices", "the module takes back the opening's request cards with its withdraw option: every browser's entry of them goes with the card (R295, 13-murder-signals)"],
             ["DELETE murder-rules.mjs#undoLastCrisis", "a crisis taken back deletes its receipt card with the withdraw option: every browser's entry of it goes with the card (R295)"],
             ["DELETE season-wipe.mjs#deleteMessages", "the season reset deletes in batches without the withdraw option (R295): an entry stays, marked deleted, until the epoch clears every section of this world at the next read or write (R297)"],
@@ -11347,6 +11364,7 @@ const REGRESSIONS = [
             ["CLIENT voice-tile.mjs#unhidePeer -> *", "`users.<id>.blocked` false only, for a remote participant of the own Room, on the viewer's click (R538)"],
             ["CLIENT voice-panel.mjs#writeVoiceSetting -> *", "an allowlist of `audioSrc`, `audioSink` and `voice.mode` (always or ptt), strings only, this browser's own A/V client settings; nothing of the camera or the server (R542)"],
             ["HOLD voice-tile.mjs#paintList#moduleHoldsMic -> block", "the block is built only for a GM's list and disabled with its line where `moduleHoldsMic` holds; a secret death's line says only that a block would give it away (R539)"],
+            ["HOLD voice-tile.mjs#micCellState#moduleHoldsMic -> block", "the Students window's Microphone cell (2.0 line T4, VOICE-04, 27.11.2026): drawn greyed with its line where `moduleHoldsMic` holds, and `toggleBlock` asks again at the press, writing nothing while it holds (R9252, R539)"],
             ["HOLD voice-tile.mjs#toggleBlock#moduleHoldsMic -> block", "asked again at the click on the GM's client from the world's facts, not the button's state; held, nothing is written (R539)"],
             // E70 C5 (1.2.90; amend 6, answer 3 (b)): the trial's own block of the dead's microphones, on the primary (R1035).
             ["BLOCK voice.mjs#grantOf -> block", "a read (E70 C5): the user's own grant off its source, `{ had, value }`, for the trial's block and its restore; writes nothing"],
@@ -12974,6 +12992,8 @@ const REGRESSIONS = [
          */
         const FLOAT_SURVEY = {
             "action-menus.mjs": [2, "an action's request field and a parked declaration's note (kit windows)"],
+            // 2.0 line T4 (EXP-GM-08, 27.11.2026).
+            "announce.mjs": [1, "Monokuma's announcement's words (a kit window)"],
             "action-search.mjs": [1, "Search's request field (its kit window)"],
             "call-gm.mjs": [1, "the request to the GM (a kit window)"],
             "call-pickers.mjs": [3, "a Call's text, motive and consequence (kit windows)"],
@@ -12983,7 +13003,10 @@ const REGRESSIONS = [
             "gm-items.mjs": [4, "Give's description, a Truth Bullet's texts, the autopsy's two"],
             // 16 since E104 (the 1.2.112 tree): a planned Remnant's, Final Truth's and Truth Bullet's three each, the case map's node editor.
             "investigation.mjs": [16, "the Remnants table's text and analysis, the Key tab's two, the case map's node text, a planned Autopsy node's player text and GM note, a planned Remnant's, Final Truth's and Truth Bullet's words, analysis and note (the dashboard)"],
-            "messenger-app.mjs": [3, "the messenger's input and note, a GM's ruling reply"],
+            // 4 since 2.0 line T2c, EXP-PL-09 (28.11.2026): a player's My notes, in the messenger's own window as the Note's is.
+            "messenger-app.mjs": [4, "the messenger's input, note and a player's My notes, a GM's ruling reply"],
+            // 2.0 line T5 (D2-23): a player's report, a GM's reason for refusing one, and a student's two motives (kit windows).
+            "motives-ui.mjs": [4, "a motive's report, a refusal's reason, the Personal and Relationship Motives (kit windows)"],
             "observe.mjs": [3, "a critical's hint, a find's description and its analysed text (Observe's kit window)"],
             "projects-ui.mjs": [1, "a project's description"],
             "remnant-ring.mjs": [2, "the GM's Remnant card, in the trace's actor sheet"],
@@ -13239,9 +13262,10 @@ const REGRESSIONS = [
         ok(run.guards?.[0]?.factory === "gmOnly", "a player can run a step of the vote through the bridge");
         equal(JSON.stringify(run.sanitize?.fields ?? null), JSON.stringify({ op: "oneOf", picks: "num" }),
             "vote.run's packet is not a step from a list and a number");
-        must(VOTE_OPS?.length === 5, `vote.mjs lists ${VOTE_OPS?.length ?? "no"} step(s) of the vote, not five`);
+        // six since 2.0 line T3 EXP-GM-04: "announce", the count's card posted by the GMs' Announce
+        must(VOTE_OPS?.length === 6, `vote.mjs lists ${VOTE_OPS?.length ?? "no"} step(s) of the vote, not six`);
         ok(VOTE_OPS.every(op => run.sanitize({ op }).op === op), "a step of the vote the primary runs is not passed by vote.run's packet");
-        equal(run.sanitize({ op: "count" }).op, null, "vote.run passes a step that is not one of the five");
+        equal(run.sanitize({ op: "count" }).op, null, "vote.run passes a step that is not one of the six");
         equal(run.answer, "reply", "vote.run does not hand back the primary's reply");
 
         // E41 C10a (1.2.97): vote.mjs's record and sentence left it for trial-progress.mjs, its verdict for verdict.mjs; the vote's family's text (the kit's `voteText`).
@@ -14041,12 +14065,14 @@ const REGRESSIONS = [
             finalConsole: /if \(inFinalTrial\(\)\) return openFinalVerdictDialog\(\);/.test(floorUi),
             season: /season: \(clock\.season \?\? 1\) \+ 1,\s*finalTrial: false/.test(wipe),
             deadObjector: /isDeceased\(await flagsAsHeld\(actor\)\)/.test(fnSource(code("trial.mjs"), "seizeFloor")),
-            // Since E128 through `finishRoute`: a second full GM's press while the primary runs it is the primary's.
-            finishRunner: /const runner = verdictRunner\(progress\);\s*const route = finishRoute\(\{ runner \}\);[\s\S]{0,400}if \(route === "refuse"\) \{\s*ui\.notifications\.warn\(game\.i18n\.format\("DRPG\.Vote\.finishOtherGm"/
-                .test(fnSource(vote, "finishVerdict"))
+            // Since E128 through `finishRoute`; since 2.0 line T3 TRIAL-03 (27.11.2026) every full GM's press claims the verdict
+            // on the primary and runs it here, and an Assistant GM's is refused naming the runner.
+            finishRunner: /if \(full\) return "claim";\s*return !runner \|\| runner === me \? "here" : "refuse";/.test(fnSource(vote, "finishRoute"))
+                && /if \(route === "refuse"\) \{\s*say\("DRPG\.Vote\.finishOtherGm"[\s\S]{0,600}if \(route === "claim"\) \{[\s\S]{0,200}claimVerdict\(game\.user/.test(fnSource(vote, "finishVerdict"))
                 && /return by\?\.active \? by\.id : primaryGmId\(\);/.test(fnSource(vote, "verdictRunner"))
-                // The console's next step is trial-floor.mjs's table since E47 C1: the two rows of a verdict another GM runs.
-                && /\[view => view\.progress\.verdictApplied && notMine\(view\) && view\.stopped, "finishElsewhere"\],\s*\[view => view\.progress\.verdictApplied && notMine\(view\), "verdictElsewhere"\]/.test(floorCode)
+                // The console's next step is trial-floor.mjs's table since E47 C1: the two rows of a verdict another GM runs,
+                // the first an Assistant GM's alone since 2.0 line T3 TRIAL-05 (`mayFinish`).
+                && /\[view => view\.progress\.verdictApplied && notMine\(view\) && view\.stopped && !view\.mayFinish, "finishElsewhere"\],\s*\[view => view\.progress\.verdictApplied && notMine\(view\) && !\(view\.stopped && view\.mayFinish\), "verdictElsewhere"\]/.test(floorCode)
                 && /const notMine = view => Boolean\(view\.runner\) && view\.runner !== game\.user\?\.id;/.test(floorCode),
             noRepeat: /if \(verdictCardPosted\(context\.record\)\) return;/.test(fnSource(vote, "verdictCard"))
                 && /given: context\.record\.given \?\? \[\]/.test(fnSource(vote, "verdictLevelUps"))
@@ -14092,8 +14118,8 @@ const REGRESSIONS = [
                     finalConsole: [/the console's verdict button opens \*\*Final Trial verdict\*\*/, /^\| A final verdict \| given from the trial console's verdict button, which opens \*\*Final Trial verdict\*\* in a Final Trial \|/],
                     season: [/the season counted one on and the Final Trial flag down/],
                     deadObjector: [/an Objection posted in a dead student's name is refused on the primary GM's browser/],
-                    finishRunner: [/It runs on the browser of the GM who gave the verdict while they are connected, otherwise on the primary GM's - a second full Gamemaster's press is then carried out by the primary GM's \(since 1\.2\.128\); on any other GM's the console names whom to ask, and Enter presses nothing there/],
-                    noRepeat: [/it gives no survivor a second Level Up and posts no second card/],
+                    finishRunner: [/Since 1\.2\.130 any full Gamemaster can press it, also on a verdict another GM gave once a step failed or that GM left: the press first takes the verdict on the primary GM's browser, and the steps left, with their windows - the Level Ups, the Blackened's rule - run on the browser of the GM who pressed\. Of two presses at once one takes the verdict and the other GM is told who is finishing it[\s\S]{0,300}An Assistant GM finishes only a verdict they gave; on their console the step names whom to ask/],
+                    noRepeat: [/gives no survivor a second Level Up and posts no second card/],
                     givenGap: [/a GM who leaves between a row's Level Up and the write that records it no longer leaves that row to be given again/],
                     takeBackBusy: [/A take-back is refused, and you are told, while that character's Level Up is being written\./],
                     enterGives: [/\*\*Hand them out\*\* - the first button and the default, so Enter does it - follows the rows/],
@@ -14130,8 +14156,8 @@ const REGRESSIONS = [
                     finalConsole: [/przycisk werdyktu w konsoli otwiera \*\*Werdykt Final Trial\*\*/, /^\| Werdykt finału \| wydawany przyciskiem werdyktu w konsoli Class Trial, który w Final Trial otwiera \*\*Werdykt Final Trial\*\* \|/],
                     season: [/licznikiem sezonu o jeden dalej i zdjętą flagą Final Trial/],
                     deadObjector: [/Objection wniesione w imieniu martwego ucznia jest odrzucane w przeglądarce głównego GM-a/],
-                    finishRunner: [/Wykonuje się w przeglądarce GM-a, który wydał werdykt, dopóki jest połączony, a inaczej w przeglądarce głównego GM-a - naciśnięcie drugiego pełnego Gamemastera wykonuje wtedy przeglądarka głównego GM-a \(od 1\.2\.128\); w przeglądarce każdego innego GM-a konsola mówi, kogo poprosić, a Enter niczego tam nie naciska/],
-                    noRepeat: [/żadnemu ocalałemu nie daje drugiego Level Upa ani nie wysyła drugiej karty/],
+                    finishRunner: [/Od 1\.2\.130 może go nacisnąć każdy pełny Gamemaster, także przy werdykcie, który wydał inny GM, gdy któryś krok się nie udał albo ten GM wyszedł: naciśnięcie najpierw zajmuje werdykt w przeglądarce głównego GM-a, a pozostałe kroki z ich oknami - Level Upami i zasadą Blackened - wykonuje przeglądarka GM-a, który nacisnął\. Z dwóch naciśnięć naraz jedno zajmuje werdykt, a drugi GM dowiaduje się, kto go dokańcza[\s\S]{0,300}Asystent GM-a dokańcza tylko werdykt, który sam wydał; w jego konsoli krok mówi, kogo poprosić/],
+                    noRepeat: [/nie daje żadnemu ocalałemu drugiego Level Upa ani nie wysyła drugiej karty/],
                     givenGap: [/GM, który wyjdzie między Level Upem wiersza a zapisem, który go odnotowuje, nie zostawia już tego wiersza do przyznania jeszcze raz/],
                     takeBackBusy: [/Cofnięcie jest odmawiane, a ty się o tym dowiadujesz, dopóki Level Up tej postaci jest zapisywany\./],
                     enterGives: [/\*\*Przyznaj\*\* - pierwszy przycisk i domyślny, więc Enter robi to samo - wykonuje wiersze/],
@@ -16029,7 +16055,8 @@ const REGRESSIONS = [
                     secretDoors: ["| No Foundry secret doors (recommended) |", "**Convert to passages** makes each one an ordinary wall, shut",
                         "the primary GM's browser puts a secret door a player changed back as a GM last left it (the door itself keeps that; a door no GM has changed yet, as it stood when a GM's browser first found it)",
                         "and one changed while no GM was connected as soon as a GM connects, naming its scene on the GM's screen"],
-                    rulers: ["| The players' movement ruler is hidden (optional) |", "**Hide** takes the movement ruler from the Player and Trusted Player roles, and **Show** gives it back"]
+                    // Required since the 2.0 line T4 (EXP-PL-01, 27.11.2026): the row's title lost "(optional)".
+                    rulers: ["| The players' movement ruler is hidden |", "**Hide** takes the movement ruler from the Player and Trusted Player roles, and **Show** gives it back"]
                 },
                 player: {
                     tunnel: ["Some passages are a tunnel or stairs between two rooms, on one floor or two"],
@@ -16064,7 +16091,8 @@ const REGRESSIONS = [
                     secretDoors: ["| Brak sekretnych drzwi Foundry (zalecane) |", "**Zamień na przejścia** robi z każdych zwykłą, zamkniętą ścianę",
                         "przeglądarka głównego GM-a ustawia sekretne drzwi, które zmienił gracz, z powrotem tak, jak GM ostatnio je zostawił (to pamiętają same drzwi; drzwi, których żaden GM jeszcze nie zmieniał, tak, jak stały, kiedy przeglądarka GM-a pierwszy raz je zastała)",
                         "a te zmienione, kiedy nie był połączony żaden GM, zaraz po połączeniu się GM-a, wymieniając ich scenę na ekranie GM-a"],
-                    rulers: ["| Linijka ruchu graczy jest ukryta (opcjonalnie) |", "**Ukryj** zabiera linijkę ruchu rolom Gracz i Zaufany gracz, a **Pokaż** ją oddaje"]
+                    // Required since the 2.0 line T4 (EXP-PL-01, 27.11.2026): the row's Polish title lost "(opcjonalnie)".
+                    rulers: ["| Linijka ruchu graczy jest ukryta |", "**Ukryj** zabiera linijkę ruchu rolom Gracz i Zaufany gracz, a **Pokaż** ją oddaje"]
                 },
                 player: {
                     tunnel: ["Niektóre przejścia to tunel lub schody między dwoma pokojami, na jednym piętrze lub dwóch"],
@@ -18290,7 +18318,8 @@ const REGRESSIONS = [
             budget: /budget: \{ minutesAt16: 270 \}/.test(config) && /minutesAt16\) \|\| 270\) \* size \/ 16/.test(fnSource(floorUi, "trialTime")),
             // E72 C7: the wrong verdict's "remind" (a card to the Monocubs; it kills nobody either).
             // E72 C18 adds the step "bets" after the overflow on either verdict (the Ghost Bets settled; no death): changed on purpose.
-            noKill: /const VERDICT_STEPS = \{\s*(?:\/\/[^\n]*\n\s*)?correct: \["sentence", "card", "levelUps", "overflow", "bets"\],\s*(?:\/\/[^\n]*\n\s*)?wrong: \["sentence", "card", "offers", "despair", "rule", "remind", "overflow", "bets"\]\s*\};/.test(vote),
+            // 2.0 line T5 (D2-23): the motives' Level Ups after the class's ("motives"), and still no execution among the steps.
+            noKill: /const VERDICT_STEPS = \{\s*(?:\/\/[^\n]*\n\s*)*correct: \["sentence", "card", "levelUps", "motives", "overflow", "bets"\],\s*(?:\/\/[^\n]*\n\s*)?wrong: \["sentence", "card", "offers", "motives", "despair", "rule", "remind", "overflow", "bets"\]\s*\};/.test(vote),
             atExit: /\bexecuteAtExit\(\)/.test(reconcile) && /\bexecuteAtExit\(\)/.test(fnSource(floorUi, "closeTrial")),
             mutedDead: /\bisMutedDead\(actor\)/.test(fnSource(vote, "trialParticipants")) && fnSource(voice, "settleTrialVoices").length > 0,
             api: ["skipStep", "adjustTime", "overruleObjection", "endMode", "returnToDebate", "advanceFloorNow", "extendFloor", "endFloor"]
@@ -21299,8 +21328,9 @@ const REGRESSIONS = [
             "the reader does not name a Final step keyed \"card\" planted in FINAL_VERDICT_STEPS");
         equal(JSON.stringify(readOf(vote)), JSON.stringify({
             // E72 C7 (changed on purpose): the wrong verdict's "remind", after its card, before the overflow. E72 C18: "bets" last on both.
-            ordinary: { correct: ["sentence", "card", "levelUps", "overflow", "bets"], wrong: ["sentence", "card", "offers", "despair", "rule", "remind", "overflow", "bets"] },
-            needs: { card: "sentence", levelUps: "sentence", offers: "sentence", rule: "sentence", remind: "card", bets: "card", finalExecution: "finalSentence", mastermind: "finalSentence", finalBets: "finalCard" },
+            // 2.0 line T5 (D2-23): "motives", the motives' Level Ups, after the class's and the Blackened's offers, needing the sentence.
+            ordinary: { correct: ["sentence", "card", "levelUps", "motives", "overflow", "bets"], wrong: ["sentence", "card", "offers", "motives", "despair", "rule", "remind", "overflow", "bets"] },
+            needs: { card: "sentence", levelUps: "sentence", offers: "sentence", rule: "sentence", remind: "card", bets: "card", motives: "sentence", finalExecution: "finalSentence", mastermind: "finalSentence", finalBets: "finalCard" },
             final: FINAL, finalForbidden: [], unrun: [], unlabelled: [], finalTable: true, runners: []
         }), "the verdicts' step tables are not as E70 left the ordinary one and E42 wrote the Final Trial's, or a loop is not the one runner "
             + "(ordinary, needs, final: the tables; finalForbidden: a Final key that is card, sentence, executions or an ordinary key; unrun: a key with no "
@@ -21321,8 +21351,9 @@ const REGRESSIONS = [
                 .filter(key => ["en", "pl"].some(code => typeof foundry.utils.getProperty(lang[code], `DRPG.Chapter.step.${key}`) !== "string")),
             runner: [/\brunSteps\(\{/.test(runner), /\bstop:/.test(runner), /\bsave:/.test(runner), /\bstepsReport\(/.test(runner)]
         }), JSON.stringify({
-            keys: ["reveal", "sweep", "faint", "keys", "tools", "clock", "trial", "morning", "hold"],
-            asked: ["reveal", "sweep", "faint", "keys", "clock", "trial", "morning"],
+            // "players" since 2.0 line T3 EXP-PL-13: the table's card of the new chapter, last, asked with Next chapter
+            keys: ["reveal", "sweep", "faint", "keys", "tools", "clock", "trial", "morning", "hold", "players"],
+            asked: ["reveal", "sweep", "faint", "keys", "clock", "trial", "morning", "players"],
             unlabelled: [], runner: [true, true, true, true]
         }), "the chapter's end is not E11's nine steps on the one runner (keys in order; asked: those the choices ask for; unlabelled: a key with no "
             + "text in a language; runner: runChapterEnd on runSteps, with stop, save and stepsReport)");
@@ -21345,7 +21376,8 @@ const REGRESSIONS = [
             mastermind: "mastermind.mjs", passages: "passages-gm.mjs", deaths: "death.mjs", bodyFound: "death.mjs",
             remnants: "remnants.mjs", bullets: "truth-bullets.mjs", trialFloor: "trial.mjs", trialProgress: "trial-progress.mjs",
             discovered: "fog.mjs", searchTokens: "search-tokens.mjs", keyPlan: "key-remnants.mjs", eclipseMoves: "eclipse.mjs",
-            motive: "rules.mjs", rules: "rules.mjs", actions: "actions.mjs", despair: "despair.mjs", overflow: "overflow.mjs",
+            // 2.0 line T5 (D2-23): "motives" (the Monokuma Motive and the students' motives) is motives.mjs's, where "motive" was rules.mjs's.
+            motives: "motives.mjs", rules: "rules.mjs", actions: "actions.mjs", despair: "despair.mjs", overflow: "overflow.mjs",
             doors: "vault-store.mjs", preNotes: "pre-session-note.mjs",
             // D36 = 2 (E42 C4): the students' division between the Monokumas.
             assignments: "assignments.mjs",
@@ -21391,13 +21423,14 @@ const REGRESSIONS = [
             return out;
         };
         const plantedFiles = new Map([
-            ["rules.mjs", "export function clearSeasonMotive() {}\nregisterSeasonState({ group: \"motive\", clear: clearSeasonMotive });\n"
-                + "registerSeasonState({ group: \"motive\", clear: clearSeasonMotive });\n"],
+            // 2.0 line T5 (D2-23): the group is "motives" now, motives.mjs's - planted twice there.
+            ["motives.mjs", "export function clearSeasonMotives() {}\nregisterSeasonState({ group: \"motives\", clear: clearSeasonMotives });\n"
+                + "registerSeasonState({ group: \"motives\", clear: clearSeasonMotives });\n"],
             ["trial.mjs", "// registerSeasonState({ group: \"trialFloor\", clear: x });\nfunction f() {\n    registerSeasonState({ group: \"rules\", clear: x });\n}\n"],
             ["fog.mjs", "registerSeasonState({ group: \"keyPlan\", clear: clearSeasonKeyPlan });\n"]
         ]);
         const plantedProblems = problemsOf(registrations(new Map([...plantedFiles].map(([f, t]) => [f, blankComments(t)]))));
-        ok(["motive: 2 entries", "rules: no entry", "trialFloor: no entry", "keyPlan: registered in fog.mjs, not key-remnants.mjs"]
+        ok(["motives: 2 entries", "rules: no entry", "trialFloor: no entry", "keyPlan: registered in fog.mjs, not key-remnants.mjs"]
             .every(line => plantedProblems.includes(line)) && !plantedProblems.some(line => line.startsWith("bodyFound: registered")),
             `the reader of the registrations does not see the planted ones as they are: ${plantedProblems.slice(0, 8).join("; ")}`);
 
@@ -21515,8 +21548,10 @@ const REGRESSIONS = [
         }), JSON.stringify({
             // 20 season settings since E93 C1: `facilityClosed`, the GM room actions closed this time of day, cleared by the
             // "actions" entry (actions.mjs `clearSeasonActions`).
+            // 21 since 2.0 line T5 (D2-23): `monokumaMotive`, the Monokuma Motive's public record, cleared by the "motives" entry
+            // (motives.mjs `clearSeasonMotives`) with the old `motive`, which stays registered for the migration alone.
             season: ["bodiesFound", "bodyFound", "chapterEnd", "clock", "despairPools", "discoveredRooms", "facilityClosed", "gmAssignments", "killingGameRules",
-                "motive", "murderState", "overflow", "pendingGather", "projectMeta", "readyRound", "restrictions", "sealedRooms", "searchTokens",
+                "monokumaMotive", "motive", "murderState", "overflow", "pendingGather", "projectMeta", "readyRound", "restrictions", "sealedRooms", "searchTokens",
                 "trialProgress", "trialQueue"],
             // 35 table settings since E60 C5d: `diceDualityLook`, the table's Hope and Despair dice, outlives a season;
             // 36 since E68 C2: `autoApproveTraits`, the valve, a rule of play the GM switches;
@@ -21525,7 +21560,8 @@ const REGRESSIONS = [
             // 39 since E108: `diceLookKind`, which look the table's forced dice take, outlives a season as the switch does.
             // 40 since E53 C3: `balanceLog`, the balance log's switch, the table's as the rules of play the GM switches.
             // E129 S0-NOMUTE (23.11.2026): `trialVoicesFree`, a table's switch - 40 table settings until then.
-            counts: [20, 11, 41], clock: ["chapterEnd", "clock", "readyRound"], assignments: ["gmAssignments"], record: "campaign"
+            // 2.0 line T5 (D2-24 #1): `motivesEnabled`, whether the table plays with the players' motives - 42.
+            counts: [21, 11, 42], clock: ["chapterEnd", "clock", "readyRound"], assignments: ["gmAssignments"], record: "campaign"
         }), "the season's settings are not the twenty the reset clears, the lifetimes do not count 20, 11 and 41, the clock's entry does not "
             + "name the readiness round and the End of chapter's record, the assignments' entry does not name gmAssignments, or the reset's own record is not kept as the campaign's");
     }],
@@ -21565,7 +21601,9 @@ const REGRESSIONS = [
             // E73 (12.11.2026): the zone modes' Findings and the last Straw Poll's count, the trial's, a GM's to edit.
             "findings", "strawPoll",
             // E99 (12.11.2026, Q-E99-9): when the trial's case summary went out, the trial's.
-            "summaryShown"];
+            "summaryShown",
+            // 2.0 line T3 EXP-GM-04: the count's card and when the GMs' Announce posted it, the trial's.
+            "resultCard", "resultAnnouncedAt"];
         const KEPT = ["chapter", "mutedDead", "objections", "closing"];
         const blank = P.trialProgress(0);
         const patch = P.entryPatch({ ...blank, vote: { ...blank.vote, round: 3 } }, { seconds: 120 });
@@ -21578,12 +21616,12 @@ const REGRESSIONS = [
             blank: { chapter: 0, seconds: SECONDS, voteClosed: false, verdictApplied: false, keysCharged: false, tied: false, majority: 0,
                 noMajority: false, vote: { open: false, round: 0, picks: 1, issued: [], openedAt: null, closedAt: null }, accused: [], total: 0,
                 accusedIds: [], verdict: null, objections: {}, trialStartedAt: null, againAfterOverrule: null, topic: null, debateAgain: false,
-                voteOpenedAt: null, trialSize: 0, lastVerdictAt: null, executedAt: null, execution: null, closing: null, findings: [], strawPoll: null, summaryShown: null },
+                voteOpenedAt: null, trialSize: 0, lastVerdictAt: null, executedAt: null, execution: null, closing: null, findings: [], strawPoll: null, summaryShown: null, resultCard: null, resultAnnouncedAt: null },
             keys: BLANK, fields: BLANK.filter(key => !KEPT.includes(key)),
             entry: { seconds: 120, voteClosed: false, verdictApplied: false, tied: false, majority: 0, noMajority: false,
                 vote: { open: false, round: 3, picks: 1, issued: [], openedAt: null, closedAt: null }, accused: [], total: 0, accusedIds: [], verdict: null,
                 trialStartedAt: "number", againAfterOverrule: null, topic: null, debateAgain: false, voteOpenedAt: null, trialSize: "number",
-                executedAt: null, execution: null, closing: null, findings: [], strawPoll: null, summaryShown: null },
+                executedAt: null, execution: null, closing: null, findings: [], strawPoll: null, summaryShown: null, resultCard: null, resultAnnouncedAt: null },
             chapter: ["chapter", "keysCharged", "objections", "lastVerdictAt"], trial: ["mutedDead"]
         }), "the blank, the entry's patch or the whitelist of another GM's patch is not 1.2.96's, or the chapter's fields are not the chapter, the Key fee, the receipts "
             + "and the last verdict's stamp, or a trial's field in no blank is more than the trial's list of the dead (read: blank, its keys, RECORD_FIELDS, the entry's patch, the chapter's, the trial's outside the blank)");
@@ -23278,7 +23316,7 @@ const REGRESSIONS = [
             "trial-floor-ui.mjs:endClassTrial": [ui, "endClassTrial", 1, 1], "trial-floor-ui.mjs:confirmReveal": [ui, "confirmReveal", 1, 0],
             "trial-floor-ui.mjs:trialConsoleHtml": [ui, "trialConsoleHtml", 2, 3], "trial-floor-ui.mjs:openVoteDialog": [ui, "openVoteDialog", 2, 2],
             "verdict.mjs:openVerdictDialog": [verdict, "openVerdictDialog", 3, 0], "verdict.mjs:askBlackenedRule": [verdict, "askBlackenedRule", 1, 0],
-            "verdict.mjs:openFinalVerdictDialog": [verdict, "openFinalVerdictDialog", 0, 1], "vote.mjs:castBallot": [vote, "castBallot", 0, 1]
+            "verdict.mjs:openFinalVerdictDialog": [verdict, "openFinalVerdictDialog", 0, 1], "vote.mjs:castBallot": [vote, "ballotFormHtml", 0, 1] /* the ballot's form, out of castBallot since 2.0 line T3 EXP-PL-16 */
         };
         const count = (text, re) => (text.match(re) ?? []).length;
         const got = {}, want = {};
@@ -23525,12 +23563,12 @@ const REGRESSIONS = [
             ["gm-team-dialog.mjs", "wireMonokumaLive", "E46", 1, 0, 0], ["room-setup.mjs", "roomSetupContent", "E46", 2, 2, 0],
             ["season-wipe.mjs", "resetSeason", "E46", 2, 0, 0], ["tables-editor.mjs", "wireNewItemForm", "E46", 2, 0, 0],
             ["gm-panel.mjs", "buildPanelContent", "E47", 1, 0, 0], ["gm-stores.mjs", "backupCase", "E47", 1, 0, 0], ["gm-stores.mjs", "runHealthCheck", "E47", 0, 0, 0],
-            ["investigation.mjs", "caseKeyPanel", "E47", 2, 0, 0], ["murder-ui.mjs", "openMurderDialog", "E47", 2, 1, 0], ["murder-ui.mjs", "incidentTrackerHtml", "E47", 1, 0, 0],
+            ["investigation.mjs", "caseKeyPanel", "E47", 2, 0, 0], ["murder-ui.mjs", "openMurderDialog", "E47", 2, 1, 0], ["murder-ui.mjs", "incidentTrackerHtml", "E47", 2, 0, 0],
             ["projects-ui.mjs", "guardDescription", "E47", 1, 0, 0], ["projects-ui.mjs", "ownedFieldset", "E47", 1, 0, 0], ["projects-ui.mjs", "passageFieldset", "E47", 1, 0, 0],
             ["trial-floor-ui.mjs", "endClassTrial", "E47", 1, 1, 0], ["trial-floor-ui.mjs", "confirmReveal", "E47", 1, 0, 0],
             ["trial-floor-ui.mjs", "trialConsoleHtml", "E47", 2, 3, 0], ["trial-floor-ui.mjs", "openVoteDialog", "E47", 2, 2, 0],
             ["verdict.mjs", "openVerdictDialog", "E47", 3, 0, 0], ["verdict.mjs", "askBlackenedRule", "E47", 1, 0, 0], ["verdict.mjs", "openFinalVerdictDialog", "E47", 0, 1, 0],
-            ["vote.mjs", "castBallot", "E47", 0, 1, 0],
+            ["vote.mjs", "ballotFormHtml", "E47", 0, 1, 0], // castBallot's form until 2.0 line T3 EXP-PL-16
             ["action-project.mjs", "startProject", "open", 1, 0, 1], ["call-pickers.mjs", "callHeader", "open", 0, 0, 1],
             ["mastermind.mjs", "openMastermindDialog", "open", 0, 0, 1], ["reroll.mjs", "settleGmRuling", "open", 0, 0, 1],
             ["roll-dialog.mjs", "announceFreeCritical", "open", 0, 0, 1], ["trial.mjs", "pickObjectionEvidence", "open", 0, 0, 1],
@@ -23541,14 +23579,15 @@ const REGRESSIONS = [
             ["body.mjs", "runDiscovery", "E49", 1, 0, 0], ["chapter.mjs", "endChapterNow", "E49", 1, 0, 0], ["chapter.mjs", "runChapterEnd", "E49", 1, 0, 0],
             ["chapter.mjs", "finishEndNow", "E49", 1, 0, 0], ["cleanup-reshape.mjs", "reshapeCardParts", "E49", 1, 0, 0], ["cleanup-reshape.mjs", "proposeReshape", "E49", 1, 0, 0],
             ["cleanup.mjs", "undoLastCleanup", "E49", 2, 0, 0], ["cleanup.mjs", "paidBack", "E49", 1, 0, 0], ["eclipse.mjs", "ruleOnParkedMurder", "E49", 1, 0, 0],
-            ["eclipse.mjs", "judgePendingMurders", "E49", 1, 0, 0], ["inventory.mjs", "transferItem", "E49", 3, 0, 0], ["key-remnants.mjs", "chargeForUnfoundKeys", "E49", 1, 0, 0],
+            ["eclipse.mjs", "judgePendingMurders", "E49", 1, 0, 0], ["inventory.mjs", "transferItem", "E49", 3, 0, 0], ["key-remnants.mjs", "holdCharge", "E49", 1, 0, 0], // chargeForUnfoundKeys's held card until 2.0 line T3 INV-07, which drew it in `holdCharge` for an unanswered ask too
             ["migrate.mjs", "*", "E49", 1, 0, 0], ["movement-audit.mjs", "auditMove", "E49", 2, 0, 0], ["movement.mjs", "keepRoomFlag", "E49", 1, 0, 0],
             ["movement.mjs", "removeDrop", "E49", 1, 0, 0], ["movement.mjs", "tellUnlawful", "E49", 1, 0, 0], ["movement.mjs", "tellDropped", "E49", 1, 0, 0],
             ["murder-rules.mjs", "resolveVictimOpening", "E49", 1, 0, 0], ["murder-rules.mjs", "applyCrisisAction", "E49", 1, 0, 0], ["murder-rules.mjs", "swapRoles", "E49", 1, 0, 0],
             ["murder-rules.mjs", "refuseBetrayal", "E49", 1, 0, 0], ["murder-rules.mjs", "throwOpeningRoll", "E49", 2, 0, 0], ["observe.mjs", "resolveObserve", "E49", 2, 0, 0],
             ["relay-guard.mjs", "reportRefusal", "E49", 1, 0, 0], ["relay-guard.mjs", "unknownSender", "E49", 1, 0, 0], ["relay-guard.mjs", "shapeWarning", "E49", 1, 0, 0],
             ["relay-guard.mjs", "announce", "E49", 3, 0, 0], ["remnants.mjs", "dropRemnant", "E49", 1, 0, 0], ["reroll-receipts.mjs", "warnGms", "E49", 1, 0, 0],
-            ["roll-draw.mjs", "tellUnexpected", "E49", 1, 0, 0], ["rules.mjs", "setMotive", "E49", 1, 0, 0], ["rules.mjs", "dueCard", "E49", 1, 0, 0],
+            // 2.0 line T5 (D2-23): the Monokuma Motive's card - its penalty the warning - is drawn by `motiveCardHtml`, which `setMotive` and `revealMotive` post.
+            ["roll-draw.mjs", "tellUnexpected", "E49", 1, 0, 0], ["rules.mjs", "motiveCardHtml", "E49", 1, 0, 0], ["rules.mjs", "dueCard", "E49", 1, 0, 0],
             ["sheet-audit.mjs", "record", "E49", 1, 0, 0], ["sheet-audit.mjs", "onForgedCard", "E49", 1, 0, 0], ["steps.mjs", "stepsReport", "E49", 1, 0, 0],
             ["truth-bullets.mjs", "revertPlayerBulletEdit", "E49", 1, 0, 0], ["use-items.mjs", "discardBroken", "E49", 1, 0, 0], ["vault-store.mjs", "clearSplitPiece", "E49", 1, 0, 0]
         ];
@@ -23596,7 +23635,8 @@ const REGRESSIONS = [
         const PINNED = {
             // Option B (16.11.2026, Q-SC-4): projects-map.mjs `onPickedSceneDeleted`, the other GMs told that a picked scene
             // went, is a GMs' warning, so a warning card.
-            "action-analyze.mjs": {"line": 4},
+            // 2.0 line T3 INV-12: action-analyze.mjs +1 line (an Analyze nobody answered, `DRPG.Analyze.unresolved`)
+            "action-analyze.mjs": {"line": 5},
             // E69, E74, E93 (merged into this train with E49's count on 12.11.2026; the coordinator's rule of that day): the
             // result an action's roller reads - Shut, Force, Pick, a tail begun, a watch kept, a Dash, a room action, the GM's
             // text, a watch's summary - is E49's card; a note to another reader or a running report is a line (WHY.line); a
@@ -23608,22 +23648,27 @@ const REGRESSIONS = [
             // E129 S0-CARDS (1.2.128): `giveBackAfterRoll` tells its reader the price came back, one sentence and the roll's lines (WHY.line).
             "action-pipeline.mjs": {"action": 1, "line": 1}, "action-project.mjs": {"action": 1, "line": 1, "message": 3},
             "action-report.mjs": {"built": 1}, "action-tail.mjs": {"built": 1}, "action-watch.mjs": {"built": 1}, "analyze.mjs": {"card": 1, "heading": 1, "line": 2},
-            "anonymity.mjs": {"card": 2}, "body.mjs": {"card": 1, "message": 1}, "bridge-runs-acts.mjs": {"card": 1},
-            "bridge-runs-records.mjs": {"action": 1, "message": 1},
+            // 2.0 line T4 (EXP-GM-08, 27.11.2026): Monokuma's announcement to a room and to a student, each a `chatCard(...)` built
+            // before its thread post (built); the school's card is a ChatMessage the census does not read as a poster.
+            "announce.mjs": {"built": 2},
+            "anonymity.mjs": {"card": 2}, "body.mjs": {"card": 1, "line": 1, "message": 1}, "bridge-runs-acts.mjs": {"card": 1},
+            // 2.0 line T3 INV-12: bridge-runs-records.mjs +1 card (`handleResolveLost`, the GMs' card of a resolve nobody answered)
+            "bridge-runs-records.mjs": {"action": 1, "card": 1, "message": 1},
             "call-effects.mjs": {"action": 2, "card": 1, "message": 1}, "call-gm.mjs": {"built": 1},
             "call-world.mjs": {"message": 3}, "calls.mjs": {"heading": 1, "message": 2},
             // E99 C7: the case summary's one public card, built through chatCard with its flag (case-summary.mjs `showCaseSummary`)
             "case-summary.mjs": {"message": 1},
             
             
-            "chapter.mjs": {"card": 3}, "cleanup-reshape.mjs": {"action": 2, "card": 1, "line": 1}, "cleanup.mjs": {"action": 4, "built": 1, "card": 3, "heading": 2, "line": 6, "message": 1}, "clock.mjs": {"built": 1, "line": 1, "message": 1}, "context-loss.mjs": {"line": 1}, "death.mjs": {"heading": 1}, "despair.mjs": {"line": 1, "message": 1},
+            "chapter.mjs": {"card": 3, "message": 1} /* 2.0 line T3 EXP-PL-13: +1 message, the new chapter's card (announce with a chat-card spec) */, "cleanup-reshape.mjs": {"action": 2, "card": 1, "line": 1}, "cleanup.mjs": {"action": 4, "built": 1, "card": 3, "heading": 2, "line": 6, "message": 1}, "clock.mjs": {"built": 2, "line": 2, "message": 1} /* 2.0 line T3 TRIAL-08: +1 built, the GMs told a cut change of phase was finished (finishPhaseSteps); EXP-PL-11: +1 line, the Investigation's start */, "context-loss.mjs": {"line": 1}, "death.mjs": {"heading": 1}, "despair.mjs": {"line": 1, "message": 1},
             "diagnostics.mjs": {"card": 1}, "doors-gm.mjs": {"built": 2, "line": 3},
             // E69 C6, C7 (13.11.2026): the listener's line and Echoes' result are E49's card (action-listen.mjs); the GMs'
             // warning that voice per room is off is a warning card (eavesdrop-gm.mjs).
             // E59 on the 1.2.115 line (CHAINS.md B-H3, B-H2; R7180): eclipse.mjs `endEclipse`'s public end card during an incident
             // (a `message`, as the end without advancing), and overflow.mjs `announceOverflow`'s card built once and either
             // announced or whispered veiled to the incident's audience (a `built`).
-            "eavesdrop-gm.mjs": {"card": 1}, "eclipse.mjs": {"action": 3, "heading": 1, "line": 3, "message": 3},
+            // 2.0 line T1 D2-28 (28.11.2026): eclipse.mjs `awaitOpening`'s line to the GMs that the lights wait (a `line`).
+            "eavesdrop-gm.mjs": {"card": 1}, "eclipse.mjs": {"action": 3, "heading": 1, "line": 6, "message": 3},
             "enforced.mjs": {"line": 3}, "facilities-gm.mjs": {"card": 2}, "fog.mjs": {"line": 1}, "frisk.mjs": {"built": 7, "message": 2},
             "gm-items.mjs": {"action": 1, "heading": 2},
             // 1.2.122 line TEXT (TEXT-32): the missing answer key's one send to the owner and the GMs is two, the owner's and the GMs'
@@ -23639,11 +23684,14 @@ const REGRESSIONS = [
             // E69 C8 (13.11.2026): the killer's own cards behind the "?" (mask-gm.mjs), its start and its end at the time of day.
             // E112 (15.11.2026): the opening's veil adds the killer's one line before the roll (mask-gm.mjs `veilActor`).
             "mask-gm.mjs": {"card": 4}, "mastermind.mjs": {"message": 1},
-            "messenger-app.mjs": {"built": 1}, "migrate.mjs": {"card": 3, "line": 2},
+            // 2.0 line T5 (D2-23, D2-24): migrate.mjs `oldMotiveGone` whispers the GMs what the old Motive said, built of its lines;
+            // motives.mjs tells a student's owner a motive was given (built), passed or refused (lines), the GMs a ruling (a line),
+            // the GMs a report's card (built, with its two buttons) and the table a Monokuma Motive passed (message).
+            "messenger-app.mjs": {"built": 1}, "migrate.mjs": {"built": 1, "card": 3, "line": 2},
             /* Merged with E72 and E91 (12.11.2026): the Monocubs' veiled lines and its built cards (E72 C2-C17), the Final
                Trial's bets line (verdict.mjs), and the unlock card moved from room-setup.mjs to vault-store.mjs `writeRoomLock`
                (E91 C4, D038), every one in a form this census names. */
-            "monocub.mjs": {"built": 3, "line": 19, "message": 1}, "movement.mjs": {"action": 3, "card": 5},
+            "monocub.mjs": {"built": 3, "line": 19, "message": 1}, "motives.mjs": {"built": 2, "line": 3, "message": 1}, "movement.mjs": {"action": 3, "card": 5},
             // murder-rules.mjs message 6 -> 8 (1.2.121 line K, CASE-16): `announceCrisis` posts the GMs' card and, for the seats a
             // defence is hidden from, a second copy, by the same `announce({ content, whisper })` form as before.
             // line INVEST of 1.2.122: murder-rules.mjs +1 card (an opening that found no copy of the incident, R8183), observe.mjs
@@ -23651,8 +23699,13 @@ const REGRESSIONS = [
             /* 1.2.127 (line UI, OWNER-127-CENTRE): four of murder-rules.mjs's `announce({ content, whisper })` - the crisis
                card, its hidden copy and the opening's score - ask for the middle through notice-centre.mjs `withCentre`
                (built), as they were messages before. */
-            "murder-rules.mjs": {"action": 1, "built": 4, "card": 6, "heading": 3, "line": 9, "message": 4},
-            "music.mjs": {"card": 1}, "observe.mjs": {"card": 4, "heading": 1, "line": 3},
+            // 2.0 line T1 D2-08: murder-rules.mjs +1 line (a failed opening's one sentence to its victim, `tellVictimTheAttemptFailed`);
+            // body.mjs +1 line (EXP-GM-02, `tellGmsLoneFinder`); murder-rules.mjs +1 line (MURDER-14, `tellKillersStageSix`) and +1
+            // (MURDER-04, `tellOwnersGmThrows`); murder-ui.mjs +1 line (MURDER-06, `noteParticipantLeft`).
+            "murder-rules.mjs": {"action": 1, "built": 4, "card": 6, "heading": 3, "line": 12, "message": 4}, "murder-ui.mjs": {"line": 1},
+            // 2.0 line T3 INV-05: observe.mjs +1 card (a describe window run out, told to every GM: `describeTimedOutGms`);
+            // INV-03: +1 line (the finder told the GM is describing the find, `DRPG.Observe.describing`)
+            "music.mjs": {"card": 1}, "observe.mjs": {"card": 5, "heading": 1, "line": 4},
             "overflow.mjs": {"built": 1, "message": 2}, "palm.mjs": {"built": 2, "line": 2}, "passages-gm.mjs": {"line": 4},
             "price.mjs": {"line": 2}, "private-rolls.mjs": {"message": 1}, "projects-map.mjs": {"card": 1, "line": 1},
             // S17-31's three sight cards (522cd601, 12 lines) are a player's copy of the GMs' sight since E101's review, R2: 9.
@@ -23661,16 +23714,21 @@ const REGRESSIONS = [
             "remnants.mjs": {"built": 1, "card": 1, "heading": 2, "line": 1}, "requirements.mjs": {"built": 1},
             "reroll-receipts.mjs": {"card": 1}, "reroll.mjs": {"heading": 3, "line": 3}, "rest.mjs": {"action": 1},
             "roll-draw.mjs": {"built": 2, "card": 1, "message": 1},
-            "rules.mjs": {"built": 3, "message": 3}, "safeword.mjs": {"built": 3},
+            // 2.0 line T5 (D2-24): rules.mjs `revealMotive` posts the revealed Monokuma Motive's card, one message more.
+            "rules.mjs": {"built": 3, "message": 4}, "safeword.mjs": {"built": 3},
             "search-tokens.mjs": {"heading": 1, "line": 1}, "season-wipe.mjs": {"heading": 1},
             "secret.mjs": {"message": 1}, "sheet-audit.mjs": {"built": 2, "card": 2}, "stash-reach.mjs": {"line": 11},
             "states.mjs": {"line": 1}, "tables-editor.mjs": {"card": 1}, "tail-gm.mjs": {"line": 3}, "timed-effects.mjs": {"line": 1}, "traps.mjs": {"line": 1},
             // E129 S0-SKIP (23.11.2026): trial-floor.mjs `finishObjectionOnPrimary` whispers the GMs one line, the objector's finish.
-            "trial-floor-ui.mjs": {"message": 4}, "trial-floor.mjs": {"line": 1, "message": 1},
-            "trial-modes.mjs": {"heading": 1, "message": 1}, "trial-progress.mjs": {"line": 2, "message": 1},
-            "trial-scene.mjs": {"built": 1, "line": 10}, "trial-zones.mjs": {"card": 1, "message": 1}, "trial.mjs": {"line": 11, "message": 4},
-            "truth-bullets.mjs": {"card": 1, "heading": 2}, "use-items.mjs": {"card": 1, "line": 6},
-            "user-match.mjs": {"line": 1}, "utils.mjs": {"built": 1}, "vault-store.mjs": {"card": 1, "line": 3, "message": 1},
+            // 2.0 line T3 TRIAL-14: trial-floor.mjs +1 card (`holderGone`, the GMs told an Objection's or a Rebuttal's speaker left)
+            "trial-floor-ui.mjs": {"message": 4}, "trial-floor.mjs": {"card": 1, "line": 1, "message": 1},
+            "trial-modes.mjs": {"heading": 1, "message": 1}, "trial-progress.mjs": {"card": 2, "line": 2, "message": 1}, // 2.0 line T3 TRIAL-07: +1 card (`holdSentence`); TRIAL-15: +1 (`tellWrittenHere`)
+            // 2.0 line T5, TRIAL-09 (27.11.2026): trial.mjs `refundLapsedObjection` whispers the objector one line, the price given back.
+            "trial-scene.mjs": {"built": 1, "line": 10}, "trial-zones.mjs": {"card": 1, "message": 1}, "trial.mjs": {"line": 13, "message": 4} /* 2.0 line T3 TRIAL-10 after the assembly: +1 line, the takeover's card in a trial (registerTrial, speakersFreshOnChange) */,
+            "truth-bullets.mjs": {"card": 1, "heading": 2, "line": 1} /* 2.0 line T3 EXP-PL-08: +1 line, a copy changed by a GM */, "use-items.mjs": {"card": 1, "line": 6},
+            // user-match.mjs's one line went at the 2.0 line T4 (EXP-GM-09, 27.11.2026): `tellGms` posts through its parameter
+            // `whisper` (whisperToGms by default), which this grep does not match - the card it posts is the same `line`.
+            "utils.mjs": {"built": 1}, "vault-store.mjs": {"card": 1, "line": 3, "message": 1},
             "verdict.mjs": {"built": 3, "line": 1, "message": 1}, "voice.mjs": {"card": 1, "line": 1}, "vote.mjs": {"message": 2}, "watch-gm.mjs": {"card": 1, "line": 2}
         };
         const card = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/chat-card.mjs`).then(r => r.ok ? lfText(r) : ""));
@@ -24449,10 +24507,11 @@ const REGRESSIONS = [
                 // E53 C3: `balanceLog`, the balance log's switch, born in the rules section (no Foundry list showed it).
                 // E129 S0-NOMUTE (1.2.128): `trialVoicesFree`, the Class Trial's forced muting switched off, born in audio.
                 // E129 S0-HOVERNAME B (1.2.128 line MAP): `tokenCaptions`, the tokens' names as captions, born in look.
-                ["audio", "game", 3, true], ["rules", "game", 7, true], ["privacy", "game", 6, true], ["gm", "game", 3, true], ["foundry", "game", 7, true]],
+                ["audio", "game", 3, true], ["rules", "game", 8, true], ["privacy", "game", 6, true], ["gm", "game", 3, true], ["foundry", "game", 7, true]],
             // E61 C1 (12.11.2026): `sequences`, the table's switch for the sequences, a world setting born in this window
             // E57 C3 (D34): `documentLanguage` in gm, beside them.
-            once: [], others: ["tokenCaptions", "trialVoicesFree", "balanceLog", "sequences", "documentLanguage", "sfxVary"], mixed: [], configTrue: [], menuCalls: ["SETTINGS_MENU"], menuRestricted: true,
+            // 2.0 line T5 (D2-24 #1): `motivesEnabled`, last of the game's rules - 8 there, and one more key since the frozen list.
+            once: [], others: ["tokenCaptions", "trialVoicesFree", "balanceLog", "motivesEnabled", "sequences", "documentLanguage", "sfxVary"], mixed: [], configTrue: [], menuCalls: ["SETTINGS_MENU"], menuRestricted: true,
             menus: read.menus === "not modelled" ? "not modelled" : [[`${MODULE_ID}.drpgSettings`, false]],
             words: [], sectionWords: [true, true, true, true, true, true, true, true, true]
         }), "[the module loads; its sections (key, place, size, an icon); keys not in exactly one; keys no frozen one; keys of the other scope than their place; settings still config: true; "
@@ -27898,6 +27957,37 @@ const REGRESSIONS = [
             inFromFit: 0.1563, keptByApply: 0.125, transform: "translate(0px, 0px) scale(0.125)", road: [true, true, true, true, true], readout: true }),
             "{fitMin; fit: an 8000x2000 case in a 1000x400 view; tiny: one past the 5% floor; floor: the window's floor for it; smallFloor: a case that fits at 40%; unknownFloor: sizes not laid out; outAtFit, inFromFit: a step out and in from the fit; keptByApply: the clamp of the fit; transform; road: [wireCaseCamera asks the floor, fits the canvas to the box, zooms (buttons, keys, wheel) to the floor, clamps each apply to it, draws it]; readout: the toolbar's percent reads below 25%}");
     }],
+    // T4 voice-ui-text-infra-tests (2.0 line T4, E134, 27.11.2026: docs/dev/v2/LINE-T4.md). The line's tests stand in this block.
+    // T1 murder-death-eclipse
+    ["R8920 - the opening's veil stands only for an incident the Eclipse's lights opened (2.0 line T1 MURDER-01, D2-07; scripts/mask-gm.mjs `veilWanted`): a direct murder waiting on its opening veils nobody when it was opened outside an Eclipse, and its killer and a third on the killers' side when the lights opened it (`atLights`)", async () => {
+        /*
+         * 2.0 line T1, 27.11.2026 (MURDER-01; the owner's D2-07: "Poza Eclipse token zabojcy nie znika na czas rzutu
+         * otwarcia. Przy porazce nic sie na mapie nie zmienia"). Pure, over plain incidents. Red at 07c93d1: the open
+         * from the murder window's road (no `atLights`) read ["K"].
+         */
+        const K = await import("./mask-gm.mjs");
+        must(typeof K.veilWanted === "function", "mask-gm.mjs has no veilWanted - this would measure nothing");
+        const base = { active: true, stage: "openingRoll", killerId: "K", victimId: "V", thirdId: "T", thirdSide: "killer", indirect: false, selfInflicted: false };
+        equal(JSON.stringify([K.veilWanted(base), K.veilWanted({ ...base, atLights: false }), K.veilWanted({ ...base, atLights: true }),
+            K.veilWanted({ ...base, atLights: true, thirdSide: "victim" }), K.veilWanted({ ...base, atLights: true, stage: "incident" }),
+            K.veilWanted({ ...base, atLights: true, indirect: true })]),
+        JSON.stringify([[], [], ["K", "T"], ["K"], [], []]),
+        "[outside an Eclipse, atLights false, at the lights with a third on the killers' side, a third on the victim's, the fight's stage, a trap at the lights]");
+    }],
+    // T3 investigation-trial-chapter
+    ["R9134 - the summary's preview warns after a wrong verdict that sending it narrows the suspects, and only then (2.0 line T3 TRIAL-12; case-summary.mjs `summaryWarning`)", async () => {
+        /* 2.0 line T3 TRIAL-12, 27.11.2026. Pure on three payloads; nothing read or written. Red at c820fd7: no
+           `summaryWarning`. */
+        const S = await import("./case-summary.mjs");
+        must(typeof S.summaryWarning === "function", "case-summary.mjs has no summaryWarning: the preview of a wrong verdict's summary warns of nothing");
+        const node = { role: "evidence", name: "SUITE knife", text: "" };
+        equal(JSON.stringify([S.summaryWarning({ correct: false, nodes: [node] }), S.summaryWarning({ correct: false, nodes: [] }),
+            S.summaryWarning({ correct: true, nodes: [node] }), S.summaryWarning(null)]),
+        JSON.stringify(["DRPG.CaseSummary.wrongVerdictHint", null, null, null]),
+            "[a wrong verdict with evidence in the summary, a wrong verdict with nothing in it, a right verdict, no payload]");
+        ok(game.i18n.localize("DRPG.CaseSummary.wrongVerdictHint") !== "DRPG.CaseSummary.wrongVerdictHint", "the warning's words are missing");
+    }],
+    // T5 motives-trialprice (2.0 line T5, E135, 27.11.2026): D2-22, INV-08, TRIAL-09 and the motives (D2-23, D2-24).
 ];
 
 
