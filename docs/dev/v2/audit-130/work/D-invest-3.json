@@ -1,11 +1,252 @@
 {
  "chunk": "D-invest-3",
- "status": "partial - frisk, traps, case-map read; rest in progress",
  "files": [
-  {"path":"scripts/frisk.mjs","lines":1419,"readFully":true,"findings":0,"note":""},
-  {"path":"scripts/traps.mjs","lines":1201,"readFully":true,"findings":0,"note":""},
-  {"path":"scripts/case-map.mjs","lines":739,"readFully":true,"findings":0,"note":""}
+  {
+   "path": "scripts/frisk.mjs",
+   "lines": 1419,
+   "readFully": true,
+   "findings": 2,
+   "note": "ask/answer/force/sweep/expiry przeczytane z wywołującymi w bridge-guards, roll-draw, config TIMING"
+  },
+  {
+   "path": "scripts/traps.mjs",
+   "lines": 1201,
+   "readFully": true,
+   "findings": 1,
+   "note": "klucze dynamiczne DRPG.Trap.trigger/why sprawdzone dla wszystkich TRAP_TRIGGERS (próba)"
+  },
+  {
+   "path": "scripts/case-map.mjs",
+   "lines": 739,
+   "readFully": true,
+   "findings": 1,
+   "note": ""
+  },
+  {
+   "path": "scripts/case-view.mjs",
+   "lines": 864,
+   "readFully": true,
+   "findings": 1,
+   "note": ""
+  },
+  {
+   "path": "scripts/stash-reach.mjs",
+   "lines": 902,
+   "readFully": true,
+   "findings": 2,
+   "note": ""
+  },
+  {
+   "path": "scripts/remnant-ring.mjs",
+   "lines": 880,
+   "readFully": true,
+   "findings": 1,
+   "note": ""
+  },
+  {
+   "path": "scripts/case-schema.mjs",
+   "lines": 731,
+   "readFully": true,
+   "findings": 3,
+   "note": "reachability zmierzona próbą node"
+  },
+  {
+   "path": "scripts/cleanup-reshape.mjs",
+   "lines": 837,
+   "readFully": true,
+   "findings": 1,
+   "note": ""
+  },
+  {
+   "path": "scripts/case-trial.mjs",
+   "lines": 182,
+   "readFully": true,
+   "findings": 2,
+   "note": ""
+  }
  ],
- "strengths": [],
- "findings": []
+ "strengths": [
+  {
+   "title": "Okno Frisk i odpowiedź sądzone po nadawcy Foundry, wygaśnięcie traktowane jako roszczenie",
+   "detail": "Pakiet frisk.ask/cancel przyjmowany tylko od głównego GM-a i tylko dla adresata; odpowiedź liczy się tylko od answerUserIds (Foundry senderId), a 'ruling.expired' gracza jest sprawdzane wobec zegara wiersza zamiast przyjmowane na słowo.",
+   "evidence": "scripts/frisk.mjs:1124-1129, scripts/frisk.mjs:944-949, scripts/frisk.mjs:1046-1062"
+  },
+  {
+   "title": "Kradzież ze skrytki sprawdzana w całości po stronie GM-a, bez wycieku o ukrytej skrytce",
+   "detail": "stealFromVault czyta przedmiot tak, jak trzymają go GM-owie (judgedFor/itemAsHeld), skrytkę ukrytą i brak przedmiotu zwraca tym samym kodem, a licznik 'raz na porę dnia' stempluje bez await między odczytem a zapisem i zdejmuje go, gdy nic nie przeszło.",
+   "evidence": "scripts/stash-reach.mjs:477-507, scripts/stash-reach.mjs:517-537, scripts/stash-reach.mjs:548-568"
+  },
+  {
+   "title": "Jedno orzeczenie na propozycję i słowa gracza ograniczane przy zapisie",
+   "detail": "claimRuling czyta i oznacza wiersz 'ruled' w jednym synchronicznym kroku (dwa kliknięcia Approve/Decline wykonują się raz), słowa reshape idą z wiersza GM-ów, nie z przycisku, a plainText usuwa też niedomknięte nawiasy kątowe (zmierzony wcześniej XSS S05-05).",
+   "evidence": "scripts/cleanup-reshape.mjs:594-608, scripts/cleanup-reshape.mjs:521-523, scripts/cleanup-reshape.mjs:303-316"
+  }
+ ],
+ "findings": [
+  {
+   "id": "D-invest-3-01",
+   "title": "reachability na cyklu: węzeł bywa osiągalny, a wynik zależy od kolejności wierszy w magazynie - wbrew komentarzowi 'nor one on a cycle'",
+   "severity": "minor",
+   "area": "Investigation / mapa sprawy (jakość, komentarz niezgodny z kodem)",
+   "where": "scripts/case-schema.mjs:604-636",
+   "evidence": "Próba docs/dev/v2/audit-130/probes/D-invest-3/reach-cycle.mjs (node, importuje czysty case-schema.mjs): A inputs [B,e1,e2], B inputs [A,e3,e4], e1..e4 trzymane -> A reachable 3/3, B reachable 2/3 (obie na cyklu). Ten sam graf A[B,e1,e2], B[A,e3] w dwóch kolejnościach wierszy: B przed A -> A 2/3 reachable, B 2/2 reachable; A przed B -> A 2/3 reachable, B 1/2 NIE. `visiting` zwraca false dla partnera cyklu i memoizuje częściowy wynik (out[id]) zależnie od tego, od którego węzła zaczęła pętla w linii 635.",
+   "repro": "1. W planerze dwie dedukcje wzajemnie wskazujące się jako input plus dowody trzymane przez uczniów. 2. Licznik 'x/y' na mapie (investigation.mjs:1356) i podpowiedzi na rozprawie (case-hints.mjs:37) pokazują 'osiągalne' dla węzłów na cyklu, a wynik zmienia się od kolejności wierszy caseSchemaStore.",
+   "impact": "GM widzi niespójny odczyt osiągalności i podpowiedź 'hinted' na rozprawie dla węzła, którego cykl sam checkCase oznacza jako problem; komentarz (źródło prawdy w tym repo) obiecuje coś innego. Cykl jest błędem GM-a już zgłaszanym przez checkCase ('cycle'), stąd minor.",
+   "recommendation": "Przed obliczeniem wykryć silnie spójne składowe (albo przyjąć `cycle` z case-layout) i dla węzłów na cyklu ustawić reachable:false bez memoizacji częściowych wyników; albo poprawić komentarz i dodać test R3376 na cykl.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "red",
+   "refutationTried": "Szukałem straży: R3376 (tests-tier0.mjs:24626) nie zawiera przypadku cyklu (grep 'cycle' w jego ciele pusty); wywołujący (investigation.mjs:1356, case-hints.mjs:37) podają pełny graf, nie odfiltrowują węzłów cyklu."
+  },
+  {
+   "id": "D-invest-3-02",
+   "title": "Relay 'action' pułapek: gracz może zgłosić nieodbytą akcję i odpalić (a tym samym rozbroić) pułapkę projektu/sabotażu z dowolnego miejsca",
+   "severity": "minor",
+   "area": "Model zaufania D2 (pułapki)",
+   "where": "scripts/traps.mjs:870-884, 1049-1077, 294",
+   "evidence": "Z czytania: TRAP_ACTIONS przyjmuje {kind:'action', actionKey, hit, projectId} z sanitize as.text/as.bool/as.id; guardRelayRoom nie ma pola pokoju dla 'action' (RELAYED_ROOM bez 'action', traps.mjs:907), więc nic nie wiąże zgłoszenia z rzutem w magazynie `rolls`. onActionResolved dla projectId z byProject wywołuje alert(), który najpierw stempluje firedAt (stampFired, linia 294), czyli rozbraja pułapkę do Rearm. Dla actionKey 'search' z hit:true wystarczy stać w pokoju (roomOf aktora na GM). Komentarz linii 866-869 przyznaje: 'Which project an action touched is taken as sent ... which the E31 design wrote down rather than fixed'.",
+   "repro": "Gracz (konsola) na swoim kliencie: bridgeRequest('trap.event', {kind:'action', actorId:<swój>, actionKey:'sabotage', hit:true, projectId:<id projektu celu pułapki>}). GM dostaje kartę alarmu z nazwiskiem gracza, pułapka ma firedAt i milknie do Rearm.",
+   "impact": "Fałszywy alarm z gotowym przyciskiem Fire i rozbrojenie cudzej pułapki bez wykonania akcji; GM nadal decyduje o Fire, więc nie ma automatycznej szkody. Znana luka, nie nowa w 1.2.130.",
+   "recommendation": "Wymagać rollId akcji i sprawdzać go z rekordem GM-ów (`rolled` jak w BRIDGE_ACTIONS), albo dla akcji project/sabotage/search podnosić drpgActionResolved na głównym GM-ie, który rozstrzyga postęp, jak zrobiono dla stash/passage (E80 fix r1-G1).",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdziłem guardRelayRoom (bridge-guards.mjs:1324-1334): dla 'action' field undefined -> przepuszcza; guardRelayOwner tylko własność postaci. Komentarz w pliku potwierdza świadome pozostawienie."
+  },
+  {
+   "id": "D-invest-3-03",
+   "title": "Komentarz ringPassNow mówi 'Exported for the suite (E90-T3)', a funkcja nie jest eksportowana ani wołana przez testy",
+   "severity": "nit",
+   "area": "Jakość / komentarz",
+   "where": "scripts/remnant-ring.mjs:604-610",
+   "evidence": "`function ringPassNow(...)` bez export; grep 'ringPassNow' w scripts/ i audit/harness poza plikiem: brak; E90-T3 (tests-tier2.mjs:96235) nie odwołuje się do niej.",
+   "repro": "-",
+   "impact": "Komentarz wprowadza w błąd co do tego, czym test mierzy przejście.",
+   "recommendation": "Usunąć zdanie albo wyeksportować i użyć w E90-T3.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "grep -a po tests-tier*.mjs i harness."
+  },
+  {
+   "id": "D-invest-3-04",
+   "title": "Nagłówki stash-reach.mjs i vault.mjs mówią o 13 nazwach re-eksportowanych, vault.mjs re-eksportuje 12 (bez tellStashDisturbed)",
+   "severity": "nit",
+   "area": "Jakość / komentarz",
+   "where": "scripts/stash-reach.mjs:16-17; scripts/vault.mjs:16, 36-39",
+   "evidence": "vault.mjs:37-38 wymienia 12 nazw ze stash-reach.mjs; stash-reach eksportuje 13 (tellStashDisturbed dodane w 1.2.112, wołane bezpośrednio z traps.mjs:971). .claude/rules/code.md mówi poprawnie '13 names exported, 12 of them re-exported'.",
+   "repro": "-",
+   "impact": "Niezgodność komentarza z kodem (fasada).",
+   "recommendation": "Poprawić oba nagłówki na 12 (vault.mjs: 'twelve of stash-reach.mjs's').",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Policzyłem eksporty i listę re-eksportu."
+  },
+  {
+   "id": "D-invest-3-05",
+   "title": "Nagłówek case-schema.mjs wylicza META_FIELDS bez `shift`",
+   "severity": "nit",
+   "area": "Jakość / komentarz",
+   "where": "scripts/case-schema.mjs:7-8 wobec 409",
+   "evidence": "Nagłówek: META_FIELDS `{ sort, manual, run, askedAt, made, autopsies, autopsySent }` (7); kod linia 409 ma 8 pól z `shift` (line INVEST 1.2.123). NODE_FIELDS 32 się zgadza.",
+   "repro": "-",
+   "impact": "Drobny dryf komentarza.",
+   "recommendation": "Dopisać `shift`.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Policzyłem tablice."
+  },
+  {
+   "id": "D-invest-3-06",
+   "title": "wireCaseCamera: komentarz 'Answers { apply, zoomBy, fit, reveal }' pomija `centre`",
+   "severity": "nit",
+   "area": "Jakość / komentarz",
+   "where": "scripts/case-view.mjs:720-725, 783, 844",
+   "evidence": "Funkcja zwraca też `centre`, którego używa case-map.mjs:712 i 727.",
+   "repro": "-",
+   "impact": "Drobny dryf komentarza.",
+   "recommendation": "Dopisać `centre`.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "-"
+  },
+  {
+   "id": "D-invest-3-07",
+   "title": "Zbędne dynamiczne importy nazw już importowanych statycznie",
+   "severity": "nit",
+   "area": "Jakość / duplikacja",
+   "where": "scripts/cleanup-reshape.mjs:186, 369-370; scripts/frisk.mjs:360, 414, 1014, 473; scripts/case-trial.mjs:178",
+   "evidence": "cleanup-reshape importuje statycznie REMNANT_VISIBILITY_LABELS, REMNANT_TYPES (linia 10) i remnantData (13), a askTransform/reshapeTrace importują je ponownie przez import() i przesłaniają; frisk.mjs importuje config.mjs statycznie (17), a ACTIONS bierze przez import(); frisk.mjs:473 importuje palm.mjs drugi raz, choć PA (443) już go trzyma; case-trial.mjs importuje case-schema.mjs statycznie (24), a caseRows/caseNodeOf przez import().",
+   "repro": "-",
+   "impact": "Brak błędu; szum i mylący sygnał, że istnieje powód cyklu.",
+   "recommendation": "Dołożyć nazwy do importów statycznych i usunąć import().",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Sprawdziłem, że moduły są już w statycznym grafie pliku, więc import() nie łamie cyklu."
+  },
+  {
+   "id": "D-invest-3-08",
+   "title": "Martwe eksporty: CASE_TYPE_ORDER, CASE_KIND_ORDER, AUTOPSY_NODE",
+   "severity": "nit",
+   "area": "Jakość / martwy kod",
+   "where": "scripts/case-map.mjs:96, 111; scripts/case-schema.mjs:43",
+   "evidence": "grep -rlaw po scripts/ (z testami), audit/harness, tools: używane tylko we własnym pliku (CASE_MODE_ORDER natomiast czyta R7831).",
+   "repro": "-",
+   "impact": "Eksport bez czytelnika.",
+   "recommendation": "Zdjąć `export` albo użyć w teście (np. R7831 dla typów).",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "grep w całym repo poza node_modules; trafienia tylko w audit/findings i docs."
+  },
+  {
+   "id": "D-invest-3-09",
+   "title": "JSDoc openStashesHere: @returns {...|null}, a funkcja zawsze zwraca tablicę",
+   "severity": "nit",
+   "area": "Jakość / komentarz",
+   "where": "scripts/stash-reach.mjs:224-227",
+   "evidence": "Zwraca [] lub tablicę obiektów; `openStashHere` (270) jest tym, co zwraca null.",
+   "repro": "-",
+   "impact": "Mylący typ.",
+   "recommendation": "@returns {Array<{owner, room, items}>}.",
+   "confidence": "high",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "-"
+  },
+  {
+   "id": "D-invest-3-10",
+   "title": "Schemat w konsoli rozprawy przypięty do rozdziału z chwili montażu",
+   "severity": "nit",
+   "area": "Investigation / rozprawa",
+   "where": "scripts/case-trial.mjs:165-167, 98-153",
+   "evidence": "mountTrialSchema czyta getClock().chapter raz; keepLive obserwuje SETTINGS.clock, ale build używa zamkniętego `chapter`, więc zmiana rozdziału przy otwartej konsoli rysuje dalej stary rozdział (ticki, podpowiedzi).",
+   "repro": "Konsola rozprawy otwarta, GM kończy rozdział (zegar chapter+1) bez zamknięcia okna -> schemat pokazuje poprzedni rozdział.",
+   "impact": "Rzadki scenariusz; po ponownym otwarciu konsoli poprawnie.",
+   "recommendation": "Czytać getClock().chapter w build/state przy każdym przerysowaniu.",
+   "confidence": "medium",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Nie znalazłem zamknięcia konsoli przy zmianie rozdziału w tym pliku; nie sprawdzałem trial-floor-ui (poza porcją)."
+  },
+  {
+   "id": "D-invest-3-11",
+   "title": "Para przerwanego asku Frisk zostaje w askedPairs - ponowna próba w tej porze dnia dostaje askedAlready, choć akcja wróciła",
+   "severity": "nit",
+   "area": "Investigation / Frisk",
+   "where": "scripts/frisk.mjs:850-866, 639-680",
+   "evidence": "askedPairs.set przed claimTicket; usuwane tylko przy odmowie płatności (864). Ask zakończony 'interrupted' (Eclipse, początek rozprawy, wygaśnięcie oczekiwania) oddaje akcję (FRISK_HANDED_BACK), ale para zostaje, więc kolejny ask tej samej pary w tej porze dnia kończy się askedAlready.",
+   "repro": "Gracz pyta o Frisk, zanim cel odpowie zaczyna się Eclipse/rozprawa (interrupted, akcja zwrócona); po jej końcu w tej samej porze dnia ponowny ask -> 'askedAlready'.",
+   "impact": "Prawdopodobnie zamierzone ('one ask a pair a time of day (chosen)'), ale niespójne z 'no dice thrown, the action handed back'.",
+   "recommendation": "Rozstrzygnąć z właścicielem; jeśli przerwany ask nie ma się liczyć, zdjąć parę w endAsk dla 'interrupted'.",
+   "confidence": "low",
+   "needsTable": false,
+   "verified": "read",
+   "refutationTried": "Komentarz 528 mówi 'one ask a pair a time of day (chosen)' bez wyjątku dla przerwanych; nie znalazłem testu przypadku."
+  }
+ ]
 }

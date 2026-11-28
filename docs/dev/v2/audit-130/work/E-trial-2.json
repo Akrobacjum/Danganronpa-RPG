@@ -1,4 +1,160 @@
-{"chunk":"E-trial-2","files":[
-{"path":"scripts/trial.mjs","lines":1877,"readFully":true,"findings":0,"note":"w toku"},
-{"path":"scripts/sequence.mjs","lines":1305,"readFully":true,"findings":0,"note":"w toku"}
-],"strengths":[],"findings":[]}
+{
+ "chunk": "E-trial-2",
+ "files": [
+  {"path":"scripts/trial.mjs","lines":1877,"readFully":true,"findings":1,"note":"plik spoza fal 2-3, wiec check lengths go nie liczy; 1877 linii, brak reguly, ktora by go obejmowala"},
+  {"path":"scripts/sequence.mjs","lines":1305,"readFully":true,"findings":2,"note":""},
+  {"path":"scripts/chapter.mjs","lines":1257,"readFully":true,"findings":2,"note":"zmiany 1.2.130 (TRIAL-01, TRIAL-02, EXP-PL-13) przeczytane"},
+  {"path":"scripts/vote.mjs","lines":1231,"readFully":true,"findings":1,"note":"zmiany 1.2.130 (EXP-GM-04, EXP-PL-16, TRIAL-06) przeczytane"},
+  {"path":"scripts/trial-progress.mjs","lines":804,"readFully":true,"findings":1,"note":"zmiany 1.2.130 (TRIAL-07, TRIAL-15) przeczytane"},
+  {"path":"scripts/trial-zones-ui.mjs","lines":843,"readFully":true,"findings":1,"note":""},
+  {"path":"scripts/trial-prompt.mjs","lines":419,"readFully":true,"findings":1,"note":""}
+ ],
+ "strengths": [
+  {"title":"Tajne glosowanie oparte na nadawcy i liscie liczonej na glownym GM-ie","detail":"Glos jest kluczowany id nadawcy z Foundry, nie id aktora z pakietu, i sprawdzany wzgledem rundy swiata, uprawnienia nadawcy (trialParticipants na flagach trzymanych przez GM-ow po studentsJudged) i listy kandydatow liczonej po stronie GM-a; nie trafia do danych swiata, tylko do ballotStore. Kolejka voteTurn porzadkuje glos wzgledem zamkniecia.","evidence":"scripts/vote.mjs:188-229, 1118-1130"},
+  {"title":"Objection: osad przed zaplata, zwrot i sprzatniecie karty, gdy podloga sie nie ruszyla","detail":"objectOnPrimary trzyma caly osad pod SEIZE_KEY, smierc czyta z flagsAsHeld przed cena, placi dopiero po wszystkich odmowach, a gdy openObjectionInStep nie dal glosu (ponowny odczyt floor.holderId i messageId), oddaje cene dokladnie z paragonu i usuwa karte.","evidence":"scripts/trial.mjs:1094-1194"},
+  {"title":"Koniec rozdzialu idempotentny wzgledem zapisu rekordu","detail":"endMoves liczy cele zegara i poranka z rekordu konca (ending), nie z biezacego zegara, wiec Finish po kroku, ktorego praca juz wyladowala, nie przesuwa sesji ani dnia drugi raz; endHeldPhase rozroznia faze przesunieta przez wlasny krok od cudzej.","evidence":"scripts/chapter.mjs:689-713, 802-816, 865-890"}
+ ],
+ "findings": [
+  {
+   "id":"E-trial-2-01",
+   "title":"Komentarz i test R9132 twierdza, ze ballotRefusal odrzuca drugi glos; nie odrzuca - drugi glos zastepuje pierwszy",
+   "severity":"major",
+   "area":"jakosc / zaufanie (glosowanie)",
+   "where":"scripts/vote.mjs:845-847 (komentarz ballotFormHtml), scripts/vote.mjs:221-229 (ballotRefusal), scripts/vote.mjs:186 i 197-199 (recordBallot), scripts/tests-tier1.mjs:73173 (R9132)",
+   "evidence":"Z czytania kodu: ballotRefusal sprawdza tylko otwarta runde, nadawce, duplikaty, liczbe nazw i liste kandydatow - nie ma warunku 'glos juz oddany'. recordBallot zapisuje ballotStore.patch(sender.id, ...) bezwarunkowo, a jego wlasny naglowek mowi 'a second, before the close, replaces the first'. Tymczasem komentarz nad ballotFormHtml (1.2.130, EXP-PL-16) mowi 'A vote once cast cannot be changed - `ballotRefusal` refuses a second as cast already', test R9132 powtarza to samo jako przeslanke i mierzy tylko, czy zdanie jest w formularzu, a karta glosu mowi graczowi DRPG.Vote.ballotFinal 'Once you cast your vote, you cannot change it.'",
+   "repro":"Glosowanie otwarte; gracz oddaje glos na A ('Your vote is in.'). Z konsoli gracza: (await import('/modules/danganronpa-rpg/scripts/gm-bridge.mjs')).requestBallotCast(<runda>, ['<id B>']). Primary przyjmuje, wiersz ballotStore gracza ma choice [B], liczenie liczy B. Uczciwy klient nie dostaje drugiego okna (ballotFor zwraca cast:true, remind/resend pomijaja oddanych), wiec zmiana jest mozliwa tylko konsola.",
+   "impact":"Komentarz i test klamia o zachowaniu, a obietnica z karty glosu nie jest egzekwowana na glownym GM-ie; gracz moze zmienic tylko wlasny glos (nie cudzy), wiec szkoda dla gry jest ograniczona, ale nastepna osoba ufajaca komentarzowi uzna to za zabezpieczone.",
+   "recommendation":"Zdecydowac: albo dodac w ballotRefusal odmowe, gdy roundBallots(progress) ma juz wiersz sender.id (z kodem z REASONS, np. jak 'cast already'), i poprawic naglowek recordBallot, albo poprawic komentarz ballotFormHtml i R9132, ze glos konsoli moze zastapic poprzedni. Test R9132 powinien wtedy mierzyc odmowe na primary, nie tylko obecnosc zdania.",
+   "confidence":"high",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Szukalem straży wyzej: handleBallot (bridge-runs-records.mjs:902-907) przekazuje dalej bez sprawdzenia; grep 'cast already|already cast' w scripts/ znajduje tylko ten komentarz; tier1/tier2 nie maja testu drugiego glosu. Komentarz recordBallot mowi wprost o zastepowaniu, wiec to nie jest celowe 'refuses'."
+  },
+  {
+   "id":"E-trial-2-02",
+   "title":"Zwrot ceny Objection, ktora wygasla bez GM-a (TRIAL-09), sledzi przejecie roli glownego GM-a hookiem userConnected, nie drpgPrimaryChanged - stary wasPrimary gubi przejecie",
+   "severity":"minor",
+   "area":"wyscig dwoch GM-ow / F5",
+   "where":"scripts/trial.mjs:1798-1811, 1864-1877",
+   "evidence":"Z czytania kodu: registerListening woła noteListening na ready, socket 'connect' i userConnected tylko gdy now && !wasPrimary; wasPrimary aktualizuje sie wylacznie w tych miejscach. Od PRIM-03 (utils.mjs:595-605 primaryGmId z gmLoading) rola przechodzi tez przy bridge.gmReady, bez userConnected - dlatego chapter.mjs:666-678 (TRIAL-01 po scaleniu) przeszedl na drpgPrimaryChanged. Tu tego nie zrobiono.",
+   "repro":"GM A (nizsze id) i GM B. A robi F5: userConnected(A,false) na B -> B primary, noteListening, wasPrimary=true. A wraca: userConnected(A,true) - A jeszcze gmLoading, B nadal primary, nic. gmReady A -> A primary, na B wasPrimary zostaje true. Gracz podnosi Objection (pending, startedAt pozniej niz listeningAt B). A traci polaczenie: userConnected(A,false) na B -> now=true, wasPrimary=true -> noteListening NIE jest wolane. Pierwszy tick B wygasza Objection; lapseRefundDue(floor) porownuje startedAt z przestarzalym listeningAt B -> false, cena nie wraca.",
+   "impact":"W stole z dwoma pelnymi GM-ami po jednym przeladowaniu glownego zwrot TRIAL-09 nie zadziala przy nastepnym zniknieciu glownego; gracz traci akcje/Hope/Sanity za Objection, ktorej nikt nie mogl przyjac.",
+   "recommendation":"Sluchac drpgPrimaryChanged (change.to === game.user.id && change.from) i tam wolac noteListening, jak registerHaltedEnd i speakersFreshOnChange; ewentualnie ustawiac wasPrimary takze w tym hooku.",
+   "confidence":"medium",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem, czy noteListening wola cos jeszcze (grep: tylko ready, connect, userConnected i suite); czy primaryGmId zalezy od gmLoading (tak, utils.mjs:596); czy drpgPrimaryChanged jest wysylany przy gmReady (gm-bridge.mjs:171-197 tak opisuje). Nie uruchomilem harnessu: scenariusz wymaga dwoch GM-ow z F5 i zrywaniem polaczenia."
+  },
+  {
+   "id":"E-trial-2-03",
+   "title":"Sweep klucza Truth Bullet: answer key usuwany przed deleteEmbeddedDocuments; gdy usuniecie rzuci, przedmioty zostaja bez klucza, a krok 'sweep' liczy sie jako zrobiony",
+   "severity":"minor",
+   "area":"utrata danych GM-a",
+   "where":"scripts/chapter.mjs:244-250, 771-772",
+   "evidence":"Z czytania kodu: for (item of doomed) await dropSecret(item.uuid); potem try { deleteEmbeddedDocuments } catch { error(...) }. Wyjatek jest polykany, sweepTruthBullets zwraca removed bez tych pozycji, a krok CHAPTER_END_STEPS 'sweep' nie rzuca ani nie zwraca false, wiec rekord konca uznaje go za zrobiony i Finish go nie powtorzy.",
+   "repro":"End the chapter z zaznaczonym Sweep; deleteEmbeddedDocuments na jednym aktorze rzuca (blad serwera/sieci). Rezultat: dropSecret juz wykonane, bulletsy na arkuszu bez realType; kolejny reveal liczy je jako 'typeless', Present odmawia 'answer key missing'; raport GM-a: 'Swept N' bez tych.",
+   "impact":"Rzadki, ale nieodwracalny: wiedza GM-ow o tych dowodach znika, a koniec rozdzialu nie zglasza bledu kroku.",
+   "recommendation":"Usuwac klucz po udanym usunieciu przedmiotu (albo przywracac/pozostawiac go przy bledzie) i w razie bledu zwracac false z kroku 'sweep', by stepsReport nazwal go nieudanym. Ta sama kolejnosc jest w death.mjs destroyBullets - celowa ('the ledger entries first, while the items still exist to be read'), wiec wystarczy odczyt przed i drop po.",
+   "confidence":"medium",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem komentarz death.mjs:451-465: kolejnosc 'klucz najpierw' jest tam swiadoma, ale uzasadnienie (odczyt, poki przedmiot istnieje) nie wymaga dropu przed usunieciem. Nie znalazlem testu z rzucajacym deleteEmbeddedDocuments."
+  },
+  {
+   "id":"E-trial-2-04",
+   "title":"Okno wyboru strefy nie wraca po odmowie lub braku odpowiedzi na 'trial.side'",
+   "severity":"minor",
+   "area":"poprawnosc przy stole (strefy)",
+   "where":"scripts/trial-zones-ui.mjs:563-566, 595-601",
+   "evidence":"Z czytania kodu: pickOpenFor = key jest czyszczone tylko w timerze ponownej oferty po zamknieciu bez odpowiedzi. Po wyborze A/B, gdy requestTrialSide zwroci !ok (brak GM-a, brak odpowiedzi w czasie - wiersz bridge-table.mjs ~1460 nie ma patient/resend), funkcja konczy sie, pickOpenFor zostaje == key i offerSidePick nie otworzy okna ponownie dla tego samego wyboru.",
+   "repro":"Straw Poll, gracz bez tokenu w sali. Glowny GM przeladowuje sie w chwili klikniecia 'A'. Bridge mowi 'nie zrobione'; okno nie wraca, a zone.picks nie ma gracza do konca trybu (Logic Dive: do konca pytania).",
+   "impact":"Student nie stoi w zadnej strefie przez caly tryb/pytanie i nie jest liczony; jedyna droga to GM recznie.",
+   "recommendation":"Po !res.ok (i nie refused z powodu zmiany pytania) wyczyscic pickOpenFor albo uzbroic ten sam timer PICK_AGAIN_MS co przy zamknieciu bez odpowiedzi.",
+   "confidence":"medium",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem, czy renderTrialFloor przy nastepnym zapisie podlogi resetuje pickOpenFor - nie, czysci go tylko timer; czy zone.picks gracza ustawia sie i tak - nie, tylko przez trial.side na primary."
+  },
+  {
+   "id":"E-trial-2-05",
+   "title":"Your turn: po Done/Pass odrzuconym przez primary okno nie wraca do konca tury",
+   "severity":"nit",
+   "area":"poprawnosc przy stole (tury)",
+   "where":"scripts/trial-prompt.mjs:282-283, 352-353",
+   "evidence":"Z czytania kodu: promptedFor = key ustawiane przed oknem; po wyborze done/pass i requestTurn wynik nie jest czytany, promptedFor nie jest czyszczone, wiec przy odmowie (brak GM-a, timeout) tick nie otworzy okna ponownie w tej turze. Tura i tak konczy sie zegarem (tick wola 'over'), stad nit.",
+   "repro":"Testimony; mowca klika Done w chwili przeladowania glownego GM-a; bridge odmawia; okna Done/Pass brak do konca tury.",
+   "impact":"Mowca nie moze skrocic tury; tura biegnie do zera.",
+   "recommendation":"Gdy !res.ok i turnKey(trialFloor()) === key, wyczyscic promptedFor (moze z opoznieniem KEEP_SPEAKING_MS).",
+   "confidence":"medium",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem wiersz bridge-table dla trial.turn - bez patient/resend; promptedFor czysci tylko gałąź Keep speaking i thesis."
+  },
+  {
+   "id":"E-trial-2-06",
+   "title":"Finish konca rozdzialu: rekord zachowuje stare notRun az do ostatniego zapisu, wiec drugi GM widzi koniec 'zatrzymany' podczas jego biegu",
+   "severity":"nit",
+   "area":"dwoch GM-ow (UI)",
+   "where":"scripts/chapter.mjs:625-632, 1149-1153, 1233",
+   "evidence":"Z czytania kodu: finishEndNow przekazuje rekord z notRun z poprzedniego biegu; save po kazdym kroku pisze {...written, stage, ending, done, failed} bez czyszczenia notRun, a chapterEndStopped na innym GM-ie traktuje niepuste notRun jako zatrzymane, niezaleznie od tego, ze by == aktywny primary.",
+   "repro":"Koniec zatrzymany (zmiana fazy). Primary klika Finish; w trakcie krokow drugi GM otwiera End of chapter: dostaje Finish/Drop. Jego Finish albo Drop idzie do kolejki primary i po biegu dostaje 'notStopped' (finishEndNow czyta chapterEndStopped() juz po biegu, rekord 'done').",
+   "impact":"Mylace okno na drugim GM-ie przez czas biegu Finish; bez utraty danych.",
+   "recommendation":"W pierwszym zapisie biegu (save) wyczyscic notRun (i halted), jak robi to ostatni zapis.",
+   "confidence":"medium",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem, ze druga prosba trafia do tej samej kolejki chapterEnds na primary i nie moze zrobic Drop na biegnacym koncu (po biegu rekord jest 'done' albo znowu zatrzymany) - stad tylko nit."
+  },
+  {
+   "id":"E-trial-2-07",
+   "title":"playDayEnd wola then dwa razy, gdy rysowanie planszy rzuci",
+   "severity":"nit",
+   "area":"sekwencje",
+   "where":"scripts/sequence.mjs:251-257, 166, 1188",
+   "evidence":"Z czytania kodu: gdy draw(ctx) rzuci, playSequence wola endSequence('ended'), ktore kolejkuje run.then('ended'), i zwraca null; playDayEnd przy played === null woła then('none') drugi raz. Dla 'both' then = playDayStart, ktore drugi raz zwraca null (ten sam klucz w started), wiec skutek jest niewidoczny; naglowek playSequence obiecuje then 'once'.",
+   "repro":"Wyjatek w dayBoardElement/drawDayBoard (np. brak portretu w dziwnym stanie) na przejsciu chapter end z rano.",
+   "impact":"Brak widocznego; podwojne wywolanie kontynuacji, ktora akurat jest idempotentna.",
+   "recommendation":"W galezi catch playSequence nie wolac then (albo zwracac osobny wynik 'failed'), lub w playDayEnd odroznic null z bledu od null z 'nie gram'.",
+   "confidence":"high",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem, ze druga playDayStart zwraca null przez started (sequence.mjs:186-187), stad nit."
+  },
+  {
+   "id":"E-trial-2-08",
+   "title":"trialSizeNow sadza ucznia przy pierwszym wlascicielu, a trialParticipants od 1.2.129 po user.character - dwie reguly miejsc rozjechaly sie",
+   "severity":"nit",
+   "area":"duplikacja logiki",
+   "where":"scripts/trial-progress.mjs:793-804; scripts/vote.mjs:617-640",
+   "evidence":"Z czytania kodu: trialParticipants (S0-CUT P1, TRIAL.seatByCharacter) sadza gracza najpierw przy jego user.character, potem kazdego pozostalego ucznia przy pierwszym niesadzonym wlascicielu; trialSizeNow bierze game.users.find pierwszego wlasciciela. Komentarz trialSizeNow mowi, ze rozmiar to 'the ballot's count' rozszerzony o nieobecnych. Przy uczniu wspoldzielonym przez dwoch graczy (przypadek, dla ktorego P1 powstal) rozmiar wychodzi mniejszy niz liczba miejsc.",
+   "repro":"Gracz X wlasciciel S1 i S2, gracz Y wlasciciel S2 z character = S2. trialParticipants({connected:false}) daje 2 miejsca, trialSizeNow daje 1 (oba S1 i S2 do X, jesli X jest pierwszy na liscie) - budzet 270 x N/16 liczony od N=1.",
+   "impact":"Rzadka konfiguracja; budzet czasu procesu nieco za krotki.",
+   "recommendation":"Liczyc rozmiar z trialParticipants({ connected: false }) (z listed jako dodatkowym filtrem), zamiast osobnej petli.",
+   "confidence":"medium",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"Sprawdzilem, czy voice.mjs settleTrialVoices nadpisuje trialSize inna regula - wola trialSizeNow(listed), ta sama funkcja."
+  },
+  {
+   "id":"E-trial-2-09",
+   "title":"caseBoardOf eksportowany, czytany tylko w swoim pliku",
+   "severity":"nit",
+   "area":"martwy eksport",
+   "where":"scripts/sequence.mjs:827",
+   "evidence":"grep -rnaw caseBoardOf po scripts/, audit/, tools/: brak uzycia poza sequence.mjs (jedno wspomnienie w audit/findings-1.2.118 jako tekst). Wszystkie pozostale eksporty siedmiu plikow maja czytelnika gdzies w repo (petla grep -w po scripts, audit, tools).",
+   "repro":"-",
+   "impact":"Kosmetyka; komentarz nazywa go 'pure', jakby dla testu, ale test go nie czyta.",
+   "recommendation":"Zdjac export albo dopisac test czystej funkcji (limity 80/160/200/1200 i odrzucanie rol).",
+   "confidence":"high",
+   "needsTable":false,
+   "verified":"read",
+   "refutationTried":"grep -a (tests-tier1.mjs jest 'binary') - brak trafien."
+  }
+ ],
+ "checks": [
+  "Probe docs/dev/v2/audit-130/probes/E-trial-2/keys.mjs: kazdy literalny klucz DRPG.* z siedmiu plikow istnieje w en.json i pl.json, klucze plural() maja one/other i one/few/many/other: 'all literal keys present'.",
+  "Klucze dynamiczne (DRPG.Chapter.step.*, DRPG.Zones.panel.<tryb>.<faza>, DRPG.Zones.picker.hint.*, DRPG.Sequence.mood.*, DRPG.CaseSummary.role.*, DRPG.Zones.dive.outcome.*): wszystkie obecne w obu jezykach dla faz z zone-machine.mjs.",
+  "node tools/check.mjs lengths: zielone; zaden z siedmiu plikow nie jest plikiem fali 2-3 (trial.mjs 1877 linii nie podlega temu limitowi).",
+  "Brak '-=key', brak dlugiej kreski w kodzie tych plikow (z czytania)."
+ ]
+}
