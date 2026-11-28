@@ -1,0 +1,314 @@
+{
+  "audit": "design",
+  "strengths": [
+    {
+      "title": "Liczby mają zapisane powody",
+      "detail": "Prawie każda stała ma w komentarzu pomiar albo decyzję, która ją wybrała; następny projektant wie, co ruszać.",
+      "evidence": "config.mjs:1308-1320 (OBSERVE_FAIL_STRESS), config.mjs:3062 (New Rule 9), config.mjs:2709-2737 (Overflow 20)"
+    },
+    {
+      "title": "Ryzyko i nagroda w jednej liczbie",
+      "detail": "Dynamic Action z odwróconą skalą (łatwiej - głośniejszy Remnant), Search broni zostawia głośniejszy Prep Remnant przy lepszym znalezisku, skrzyżowane drabiny Observe/Analyze.",
+      "evidence": "player-handbook.en.md sekcje 4 i 8"
+    },
+    {
+      "title": "Agencja ofiary i świadków w incydencie",
+      "detail": "Ofiara zaczyna i ma Leave a Clue, Secure a Trace, Self-Defense, Survive, Role Reversal; trzecia osoba cztery wybory; czwarta przerywa incydent.",
+      "evidence": "player-handbook.en.md sekcja 10; gm-handbook.en.md 13.2"
+    },
+    {
+      "title": "Morderstwo zasila śledztwo",
+      "detail": "Rzut otwarcia ustala 5/4/3 Key Remnanty, nieznalezione klucze kosztują Despair, sprzątanie płaci Sanity, a publiczna plakietka Breakdown staje się wskazówką.",
+      "evidence": "config.mjs MURDER_OPENING.keyRemnants, KEY_REMNANTS.unfoundDespair; player-handbook.en.md 1 (plakietki), 10 (Stage 6 za Sanity)"
+    },
+    {
+      "title": "Narzędzia dedukcji w Daily Life",
+      "detail": "Listen, Echoes, Tail Someone, Keep Watch, Hide, Shut the Door, Pick the Lock, Force the Door dają informację i kontrinformację przeważnie bez GM-a.",
+      "evidence": "player-handbook.en.md sekcja 4 (Infiltrate)"
+    },
+    {
+      "title": "Class Trial wierny gatunkowi",
+      "detail": "Nonstop Debate z OBJECTION!, Testimony, Panic Round, Closing Argument, Straw Poll, Logic Dive, Scrum Debate; darmowy Present, dziennik dowodów, Findings, tajny głos.",
+      "evidence": "player-handbook.en.md sekcja 12; gm-handbook.en.md 15"
+    },
+    {
+      "title": "Zmarli mają co robić",
+      "detail": "Widz z mapą i kanałem zmarłych; Monocub z Confusion, Tinker, Redeem, Ask for Hope, Ghost Bet i Bribe; reguła Monocuba i crime witness.",
+      "evidence": "player-handbook.en.md sekcja 13; gm-handbook.en.md 8"
+    },
+    {
+      "title": "Narzędzia bezpieczeństwa",
+      "detail": "Zgoda na Direct Murder, notatka przed sesją z granicami, anonimowy safeword, poza morderstwem zero Health nie zabija.",
+      "evidence": "player-handbook.en.md sekcje 1, 14, 15"
+    },
+    {
+      "title": "Overflow zamienia zmarnowany Despair w presję",
+      "detail": "Losowe zaciemnienie z puli GM-a, z podłogami, opróżniane werdyktem.",
+      "evidence": "config.mjs:2709-2857 (OVERFLOW); gm-handbook.en.md 7"
+    },
+    {
+      "title": "Uczciwość rzutów w grze z ukrytą rolą",
+      "detail": "Kości i modyfikatory są po stronie głównego GM-a; gracz z konsolą nie podrobi wyniku.",
+      "evidence": ".claude/rules/trust-model.md, warstwa druga (E28, E29)"
+    },
+    {
+      "title": "Onboarding gracza",
+      "detail": "Broszura 2,2 tys. słów; okno akcji z kosztem, statystykami, progami i kosztem Sanity; znaczek GM; zablokowane okno rzutu.",
+      "evidence": "player-brochure.en.md; player-handbook.en.md sekcja 4"
+    },
+    {
+      "title": "Cele graczy naprawdę tajne i opcjonalne",
+      "detail": "Magazyn GM-ów i prywatna kopia właściciela, nic w danych świata; jedno ustawienie wyłącza całość.",
+      "evidence": "motives.mjs:23-31; gm-handbook.en.md 8.1"
+    }
+  ],
+  "findings": [
+    {
+      "id": "GD-01",
+      "title": "Balans 2.0 nie był sprawdzony z ludźmi przy stole",
+      "severity": "major",
+      "area": "meta / balans",
+      "where": "docs/dev/v2/DECISIONS.md D2-14; scripts/config.mjs:1308-1312, 4737",
+      "evidence": "D2-14: 'Sesje z ludźmi nie są etapem przed 2.0', kryterium '2 czyste sesje' usunięte. Liczby w config.mjs opierają się na 'the E18 season run', która jest symulacją ('The simulation measured...', 'The simulation walked into this'). Testy Forge S0-S8 mierzą działanie, nie zabawę.",
+      "repro": "Brak danych: czas pory dnia (30 min), rozprawy (270 min dla 16 graczy), częstość morderstw, trafność werdyktów i ekonomia Hope/Despair nie były zmierzone przy stole.",
+      "impact": "Każda liczba balansu jest hipotezą; GD-02, GD-03, GD-05 to miejsca, gdzie model może się mylić w obie strony.",
+      "recommendation": "Jedna pełna rozdziałowa kampania testowa (5 sesji) z zapisem: rzuty i Despair na porę dnia, czas rozprawy, wynik głosowania, czy i dlaczego padło morderstwo.",
+      "confidence": "high",
+      "needsTable": true
+    },
+    {
+      "id": "GD-02",
+      "title": "Brak mechanicznego bodźca do zabójstwa po usunięciu starego motywu",
+      "severity": "major",
+      "area": "pętla rozgrywki / wierność gatunkowi",
+      "where": "scripts/config.mjs:3040-3058; docs/dev/v2/SPEC-MOTIVES.md; player-handbook.en.md 2, 12",
+      "evidence": "config.mjs: 'Until 2.0 this was Motive, the guide's p. 16: a roleplay reason to kill ... The owner retired it (D2-24 #9)'. SPEC-MOTIVES: Monokuma Motive 'zawsze dotyczy współpracy'. Nagroda Blackened przy złym werdykcie: Reinforced Level Up (czeka na następny Level Up klasy) i nowa zasada; przy dobrym - śmierć postaci. Rozdział zakłada morderstwo ('the third usually carries the murder').",
+      "repro": "Rachunek: zabójca ryzykuje postać za 3 punkty rozwoju odroczone do następnego dobrego werdyktu; Monokuma płaci 6 z 12 Despair, by dać wszystkim po 3 Hope. Przy ostrożnym stole nikt nie zgłasza zamiaru zabójstwa w notatce i rozdział się wydłuża.",
+      "impact": "Częstość morderstw zależy wyłącznie od ochotników; Investigation i Class Trial, najmocniejsze części modułu, mogą się nie wydarzać.",
+      "recommendation": "Przywrócić narzędzie presji Monokumy (np. osobny Despair Call 'Motive to kill' obok Monokuma Motive) albo jawny mechaniczny zysk Blackened (np. Reinforced Level Up od razu, w tajemnicy). Decyzja właściciela.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-03",
+      "title": "Próg skazania strukturalnie sprzyja zabójcy",
+      "severity": "major",
+      "area": "Class Trial / głosowanie",
+      "where": "player-handbook.en.md 12 (The vote); gm-handbook.en.md 15 (The vote, The verdict); config.mjs KEY_REMNANTS.suspectRange",
+      "evidence": "'A conviction needs more than half of the ballots issued ... A tie counts as a wrong vote unless the table settles it'; niezwrócone karty liczą się do wydanych (LINE-T3 P1: tylko ostrzeżenie); suspectRange [2, 4]; okno werdyktu po braku większości otwiera się na 'Nobody is executed'.",
+      "repro": "design-sim.mjs: 15 kart, 3 podejrzanych, zabójca głosuje na kozła, niewinni trafiają z p: p=0,5 skazanie 39% (pluralność 68%); p=0,6 69% (88%); p=0,6 i 2 nieobecnych 44%; 8 kart, p=0,6 42%.",
+      "impact": "Zabójca wygrywa często przez samo rozproszenie głosów; zły werdykt bez większości może skończyć się bez egzekucji, a Blackened i tak dostaje nagrodę.",
+      "recommendation": "Rozważyć większość głosów oddanych albo pluralność z dogrywką dwóch najwyższych; co najmniej podpowiedź 'Start the vote over' w konsoli przy braku większości.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-04",
+      "title": "Nieudane otwarcie i tak zdradza ofierze, kto próbował",
+      "severity": "major",
+      "area": "morderstwo / tajność",
+      "where": "scripts/eclipse.mjs:465-469; gm-handbook.en.md 12.5; player-handbook.en.md 4 (Direct Murder), 10; DECISIONS D2-10, D2-28",
+      "evidence": "Direct Murder trzyma się tylko, gdy przy świetle zabójca jest 'alone with exactly one other person'. Przy porażce 'nothing happens on the map'. eclipse.mjs i gm-handbook 12.5 twierdzą: 'the map by day tells nobody who tried'.",
+      "repro": "Noc: Kira deklaruje Direct Murder na Mio, oboje sami. Otwarcie 7, porażka. Światła: Mio widzi w pokoju tylko Kirę i dostaje 'Someone tried to kill you, and failed.' - wniosek natychmiastowy.",
+      "impact": "D2-10 niespełnione w praktycznie każdym przypadku, zdanie handbooka GM-a fałszywe; porażka otwarcia ~5-9% przy statystyce +1/+2, ale zabójca zostaje ujawniony bez ciała.",
+      "recommendation": "Albo przyjąć świadomie i poprawić zdanie w handbookach, albo przy porażce przesunąć token zabójcy przed światłami, albo nie powiadamiać ofiary, gdy byli sami.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-05",
+      "title": "Pułapka (Indirect Murder) rzadko zabija",
+      "severity": "major",
+      "area": "morderstwo / balans",
+      "where": "gm-handbook.en.md 13.1-13.2; player-handbook.en.md 9, 10; config.mjs MURDER_OPENING.victim, INCIDENT.drain",
+      "evidence": "Ofiara rzuca Eye/Head przeciw 20 (każdy sukces: pułapka się nie zamyka); w incydencie sama, przewaga na każdym rzucie kryzysu, każda tura jej, drenaż 2 od drugiej tury. Okno GM-a: 'losing double'. Koszt: 7-10 postępu w tajnych projektach.",
+      "repro": "design-sim.mjs (Self-Defense z Hope, potem Survive, oba 18 z przewagą): ofiara +1: zauważa 21%, przeżywa 48%, ginie 31%; +2: 25/51/24%; 0: 17/45/38%; z ukrytą obroną budowniczego (+1) ginie 29-43%. Direct Murder w tym samym modelu: ginie 62-77%.",
+      "impact": "Typowa dla gatunku droga daje 1 na 3-4 przy większym koszcie; gracze przestaną budować pułapki.",
+      "recommendation": "Zdecydować, czy zamierzone; jeśli nie: bez przewagi na rzutach kryzysu w pułapce, albo Survive zależny od skali projektu, albo drenaż od pierwszej tury; policzyć ponownie.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-06",
+      "title": "Obciążenie GM-a rośnie liniowo z liczbą graczy",
+      "severity": "major",
+      "area": "obciążenie GM-a",
+      "where": "docs/dev/v2/SPEC-MOTIVES.md; player-handbook.en.md 4, 10, 11; gm-handbook.en.md 7, 13, 14 (92 800 słów)",
+      "evidence": "Ręcznie pisane Personal i Relationship Motive dla każdego ucznia 'bez gotowych wzorów' i weryfikacja zgłoszeń; 3-5 Key Remnantów, autopsja i klasyfikacja Faint Prep po morderstwie; opis każdego nowego znaleziska; rozstrzyganie statystyki każdej wielostatystycznej akcji kryzysu, Tail, Search poza Eye, Talent, Dynamic, Observe Focus/Examine, projekty, reshape.",
+      "repro": "16 graczy: 32 cele na rozdział plus zgłoszenia, przy porze dnia 30 min i kolejce kart do jednego GM-a.",
+      "impact": "Przy jednym GM-ie kolejka decyzji staje się wąskim gardłem tempa; handbook mówi 'shaped for at least two GMs', moduł 'works with one'.",
+      "recommendation": "Strona 'minimalny zestaw na pierwszą sesję', jawna rekomendacja liczby GM-ów na liczbę graczy, opcja bez celów prywatnych albo cel nienadany liczony jako neutralny.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-07",
+      "title": "Monokuma Motive jako bramka całej klasy, z odwróconym bodźcem dla GM-a",
+      "severity": "minor",
+      "area": "cele / Level Up",
+      "where": "scripts/motives.mjs:440-455 (levelUpReading); LINE-T5-REPORT.md pytania 8.2-8.4; DECISIONS D2-29",
+      "evidence": "levelUpReading zaznacza ucznia tylko, gdy oba prywatne cele są 'done' i wszystkie Monokuma Motive rozdziału zaliczone; trwający przy werdykcie liczy się jako niezaliczony; uczeń bez nadanego celu nie ma kompletu.",
+      "repro": "Monokuma: 'ukończcie projekt w bibliotece'; uczeń ma tajny Personal Motive 'sabotuj projekt'. Sabotaż udany: nikt nie ma Level Upu za cele, on też; sabotaż zaniechany: jego cel niezaliczony. Konflikt jest przegrany zawsze. GM, który nie ogłosi żadnego Monokuma Motive (6 Despair, Hope dla graczy), ułatwia klasie Level Up.",
+      "impact": "Szkodliwe cele osobiste sprzeczne z Monokuma Motive tracą sens; GM ma powód nie używać Monokuma Motive.",
+      "recommendation": "Trwający przy werdykcie Monokuma Motive wyłączyć z liczenia; zdanie o konflikcie celów w handbooku GM-a; rozważyć cenę 3.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "GD-08",
+      "title": "Level Upy bez limitu statystyki przy stałych progach",
+      "severity": "minor",
+      "area": "ekonomia / progresja",
+      "where": "scripts/level-up.mjs:1021-1023; config.mjs LEVEL_UP; player-handbook.en.md 12 (Level Up)",
+      "evidence": "Punkt statystyki dodawany bez górnej granicy; do 2 Level Upów na rozdział (werdykt i cele), 6 rozdziałów; progi Observe do 21, pułapka 20, Self-Defense 18 stałe.",
+      "repro": "Eye +2 -> +6: Observe ukrytego klucza (15) z 58% do ~83%; ofiara Leg +6: Survive 18 ~65%.",
+      "impact": "Późne rozdziały łatwiejsze dla śledczych i ofiar; pułapka jeszcze słabsza.",
+      "recommendation": "Limit statystyki (np. +4 lub +5) albo progi rosnące z rozdziałem; zmierzyć w kampanii testowej.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-09",
+      "title": "Nagroda 3 Hope za cel często częściowo przepada",
+      "severity": "minor",
+      "area": "cele / ekonomia Hope",
+      "where": "scripts/motives.mjs:33 (Math.min); config.mjs STARTING.hopeMax 6, MOTIVES.hope 3; DECISIONS D2-24 #3",
+      "evidence": "Hope max 6, bez overflow; przychód z rzutów ~0,6 Hope na rzut (Hope 46% za 1, krytyk 8% za 2).",
+      "repro": "Gracz z 4 Hope zalicza cel: dostaje 2, 1 przepada.",
+      "impact": "Nagroda głównie symboliczna; realna nagroda to Level Up zależny od GD-07.",
+      "recommendation": "Nadmiar ponad 6 do końca pory dnia albo nagroda trwała (np. darmowy Talent).",
+      "confidence": "medium",
+      "needsTable": false
+    },
+    {
+      "id": "GD-10",
+      "title": "Światła czekające na rzut otwarcia mogą zdradzać próbę morderstwa",
+      "severity": "minor",
+      "area": "morderstwo / przecieki",
+      "where": "docs/dev/v2/LINE-T1-REPORT.md sekcja 6 (D2-28); scripts/eclipse.mjs:1213",
+      "evidence": "Zegar czeka na wynik otwarcia, które może czekać na wybór statystyki przez GM-a i na rzut gracza.",
+      "repro": "Nocne Zaćmienie trwa wyraźnie dłużej niż zwykle; stół czeka i wie, że coś się dzieje.",
+      "impact": "Meta-wskazówka dla stołu i bezczynne czekanie wszystkich.",
+      "recommendation": "Zmierzyć czas od End Eclipse do świateł z otwarciem i bez; przy wyraźnej różnicy stałe opóźnienie albo krótki limit i rzut za gracza.",
+      "confidence": "low",
+      "needsTable": true
+    },
+    {
+      "id": "GD-11",
+      "title": "Przecieki przez konsolę zaakceptowane w grze z ukrytą rolą",
+      "severity": "minor",
+      "area": "uczciwość / przecieki",
+      "where": "docs/dev/v2/TRIAGE-3.md EXP-PL-15, MURDER-16, TRIAL-13; gm-handbook.en.md 13.1",
+      "evidence": "'A player who reads the browser's console ... can still tell who is behind the ?'; aktor Widza powstaje przy śmierci; wyciszony mikrofon zmarłego zdradza nieznalezioną śmierć. Klasa 'zostaje'.",
+      "repro": "Gracz otwiera konsolę i odczytuje właściciela tokenu '?'.",
+      "impact": "Uczciwość dedukcji opiera się na zaufaniu, o czym handbook gracza nie mówi.",
+      "recommendation": "Zdanie w broszurze i handbooku gracza: konsola pokazuje tajemnice, nie zaglądamy (zasada stołu jak reguła Monocuba).",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "GD-12",
+      "title": "Kolejność D2-22 wypycha graczy z rozprawy w Breakdown",
+      "severity": "minor",
+      "area": "Class Trial / ekonomia Sanity",
+      "where": "scripts/config.mjs PRICE_CHAINS; DECISIONS D2-22, D2-29; player-handbook.en.md 1, 12",
+      "evidence": "Płatność: akcja, Sanity, Hope; ostatni znacznik Sanity to Breakdown; plakietka publiczna; Breakdown trwa do Meal.",
+      "repro": "Aktywny gracz: 2 Objection za akcje, kolejne 6 za Sanity - wychodzi z rozprawy w Breakdown z nietkniętym Hope.",
+      "impact": "Niedogodność na każdy rzut na początku następnego Daily Life.",
+      "recommendation": "Nic nie zmieniać przed pomiarem; zdanie w handbookach, że Breakdown z rozprawy zostaje do odpoczynku.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-13",
+      "title": "Relationship Motive bez reguły na śmierć drugiej osoby",
+      "severity": "minor",
+      "area": "cele",
+      "where": "docs/dev/v2/SPEC-MOTIVES.md; scripts/motives.mjs (brak obsługi śmierci drugiej osoby; holdsMotives:82-86 dotyczy posiadacza)",
+      "evidence": "Cel 'zawsze dotyczy innego gracza' (np. 'dopilnować, by ktoś przeżył'); nic nie mówi, co gdy ta osoba zginie albo zostanie stracona.",
+      "repro": "Relationship Motive 'chroń Mio'; Mio jest ofiarą rozdziału. Cel nie do zaliczenia, Level Up za cele przepada.",
+      "impact": "Gracz traci nagrodę bez własnej winy.",
+      "recommendation": "Zasada w handbooku GM-a: cel związany z osobą zmarłą GM ocenia ręcznie albo zastępuje.",
+      "confidence": "medium",
+      "needsTable": false
+    },
+    {
+      "id": "GD-14",
+      "title": "Zgoda wymagana tylko dla Direct Murder",
+      "severity": "minor",
+      "area": "bezpieczeństwo / spójność zasad",
+      "where": "player-handbook.en.md 4 (Direct Murder), 9, 10; gm-handbook.en.md 13.1",
+      "evidence": "Direct Murder: 'consented to by the victim's player'; dla pułapki i zdrady handbooki nie mówią o zgodzie.",
+      "repro": "Pułapka zamyka się na graczu, który w notatce nie zgodził się na śmierć.",
+      "impact": "Niespójność zasad bezpieczeństwa.",
+      "recommendation": "Jedno zdanie: każda śmierć gracza, także od pułapki i zdrady, wymaga zgody z notatki przed sesją.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "GD-15",
+      "title": "Maska '?' za dnia i po przeżytym incydencie izoluje zabójcę głosowo",
+      "severity": "minor",
+      "area": "morderstwo",
+      "where": "DECISIONS D2-06, D2-12; gm-handbook.en.md 13.1; player-handbook.en.md 10",
+      "evidence": "D2-12: maska zakładana poza Eclipse, 'choć stół widzi zamianę'; D2-06: po przeżytym incydencie maska i cichy kanał do końca pory dnia albo wyjścia z pokoju.",
+      "repro": "Ofiara uciekła przez Survive; zabójca zostaje w pokoju jako '?' bez głosu przez resztę pory dnia.",
+      "impact": "Maska za dnia niczego nie ukrywa, a kosztuje głos; zabójca wypada z rozmowy.",
+      "recommendation": "W handbooku gracza wprost: wyjście z pokoju zdejmuje maskę i przywraca głos.",
+      "confidence": "medium",
+      "needsTable": true
+    },
+    {
+      "id": "GD-16",
+      "title": "Mastermind ma narzędzia, ale nie ma celu",
+      "severity": "minor",
+      "area": "role",
+      "where": "gm-handbook.en.md 8 (The Mastermind)",
+      "evidence": "Kryjówka z widokiem tokenów, otwarte zamki, tajne przejścia, Despair na Hope 1:1; Final Trial: trafnie - stracony; źle - 'nobody new dies'.",
+      "repro": "Gracz Masterminda pyta, jak wygrać; moduł nie ma odpowiedzi.",
+      "impact": "Motywacja zależy w całości od GM-a.",
+      "recommendation": "Wzorzec Personal Motive dla Masterminda w handbooku GM-a.",
+      "confidence": "low",
+      "needsTable": false
+    },
+    {
+      "id": "GD-17",
+      "title": "Ogłoszenie ciała przy dwóch świadkach, w kanonie przy trzech",
+      "severity": "nit",
+      "area": "wierność gatunkowi",
+      "where": "player-handbook.en.md 10 (The morning after)",
+      "evidence": "'It is found the moment two students stand in the room with it and at least one of them is not among its killers'.",
+      "repro": "-",
+      "impact": "Świadoma, rozsądna różnica, nienazwana.",
+      "recommendation": "Nazwać w handbooku jako świadomą różnicę od kanonu.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "GD-18",
+      "title": "Dobry werdykt daje Level Up także ukrytemu zmarłemu",
+      "severity": "nit",
+      "area": "Class Trial",
+      "where": "player-handbook.en.md 13; gm-handbook.en.md 13.4",
+      "evidence": "'A correct verdict's Level Up is still yours too, as it is every student's the table thinks alive'.",
+      "repro": "-",
+      "impact": "Nagroda dla martwej postaci, potrzebna dla tajemnicy.",
+      "recommendation": "Zdanie wyjaśnienia w handbooku GM-a.",
+      "confidence": "high",
+      "needsTable": false
+    },
+    {
+      "id": "GD-19",
+      "title": "Zakładka 'Personal' przy wyłączonych celach",
+      "severity": "nit",
+      "area": "onboarding / UI zasad",
+      "where": "docs/dev/v2/LINE-T5-REPORT.md pytanie 11.4",
+      "evidence": "Przy wyłączonych celach zakładka bez sekcji celów dalej nazywa się 'Personal'.",
+      "repro": "-",
+      "impact": "Drobne zamieszanie.",
+      "recommendation": "Wrócić do 'Biography', gdy cele są wyłączone.",
+      "confidence": "high",
+      "needsTable": false
+    }
+  ]
+}
