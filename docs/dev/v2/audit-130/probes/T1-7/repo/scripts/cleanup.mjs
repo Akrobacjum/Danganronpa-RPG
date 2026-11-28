@@ -317,7 +317,7 @@ export function cleanableTracesForPlayer(actorId, { mine = false } = {}) {
      * Analyze. The unfiltered list goes to the killer of the incident that is
      * in Stage 6, and to nobody else, whatever the request says.
      */
-    const unfiltered = !mine;
+    const unfiltered = !mine && isCleaner(actor);
     const known = copiedRemnants(actor);
     const watched = incidentParticipant(actor);
     const wanted = !unfiltered

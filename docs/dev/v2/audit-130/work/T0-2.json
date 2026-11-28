@@ -1,1 +1,56 @@
-{"chunk":"T0-2","files":[{"path":"scripts/tests-tier0.mjs","lines":"9113-14441","readFully":false,"findings":0,"note":"w toku"}],"strengths":[],"findings":[]}
+{
+ "chunk": "T0-2",
+ "files": [
+  {"path": "scripts/tests-tier0.mjs", "lines": "8744-14482", "readFully": true, "findings": 4,
+   "note": "Porcja 9113-14441; zaczyna sie w srodku R220 (od 8744), konczy w srodku R118 (do 14481) - oba testy przeczytane w calosci. Tabele wierszy censusow (R304, R311, R346, R379, R432, R472, R503, R534, R553) przeczytane; ich kod (reader, judge, fixture) czytany dokladnie. Proba: docs/dev/v2/audit-130/probes/T0-2/hookdup.mjs (bez harnessu)."}
+ ],
+ "strengths": [
+  {"title": "Kazdy census najpierw sprawdza wlasny czytnik na zasadzonym fixture, z wierszem bez miejsca i miejscem bez wiersza",
+   "detail": "Reader i judge sa uruchamiane na planted (np. komentarz, string, deklaracja, stale row) zanim dotkna modulu, a potem must() pilnuje, ze kazdy rodzaj (PACKET/SOCKET/HOOK...) cos przeczytal - test nie moze przejsc na pustym odczycie.",
+   "evidence": "scripts/tests-tier0.mjs:9324-9346, 10303-10326, 11838-11894"},
+  {"title": "R472 i R503 licza powtorzone miejsce w jednej deklaracji jako osobna droge \"(2)\"",
+   "detail": "E81 fix r1-G3 naprawil wlasnie ten slepy punkt (druga wywolanie w tej samej deklaracji nie bylo nowa droga); add() trzyma licznik per klucz i fixture sprawdza \"kept (2)\".",
+   "evidence": "scripts/tests-tier0.mjs:10843-10847, 10901-10903, 11097-11100"},
+  {"title": "Testy kolejnosci w zrodle pilnuja -1 z indexOf",
+   "detail": "R113 i R436 porownuja pozycje z warunkiem at >= 0 dla kazdego elementu, a R321 laczy kazdy fakt kodu z jego zdaniami w obu jezykach i asertuje, ze podreczniki sie wczytaly - nic nie przechodzi na pustym odczycie.",
+   "evidence": "scripts/tests-tier0.mjs:12724, 12799-12800, 14183-14203"}
+ ],
+ "findings": [
+  {"id": "T0-2-01", "title": "R379 i R553 sklejaja kilka listenerow tego samego zdarzenia w jednej deklaracji w jeden klucz; wiersz drugiego listenera spectator-dead.mjs mowi nieprawde",
+   "severity": "minor", "area": "tests / census (rule 1, komentarz niezgodny z kodem)",
+   "where": "scripts/tests-tier0.mjs:10283, 10297-10299, 10182, 11760-11763, 11625; scripts/spectator-dead.mjs:516-522, 457-461",
+   "evidence": "R379 sklada klucz HOOK z pliku, deklaracji, zdarzenia i nazwy albo \"inline\" (10283), a judge robi z wierszy Set (10298), wiec drugi listener o tym samym kluczu nie potrzebuje wiersza. R553 deduplikuje wprost (found.includes, 11762). Proba docs/dev/v2/audit-130/probes/T0-2/hookdup.mjs (regexy EVENTS/TOP z R379 na scripts/*.mjs) daje 4 klucze po 2 listenery: spectator-dead.mjs#registerDeadSpectator#createToken:inline, hover-name.mjs#registerHoverName#updateToken:inline, sheet.mjs#registerSheetTweaks#updateToken:inline, voice-tile.mjs#registerVoiceTile#updateToken:inline. Drugi createToken w spectator-dead.mjs:522 wola onWatcherMade, ktory na primary GM kasuje token (deleteEmbeddedDocuments, :460), a wiersze R379 (10182: \"reads, writes nothing ... creates and deletes nothing\") i R553 (11625: \"the curtain's hook and the Death fade on the dead student's browser\") opisuja tylko pierwszy. R432 kluczuje strzalki po numerze i ma dla tego samego listenera poprawny wiersz arrow2 (10475: \"deleted, not judged\"). Przy okazji: voice-tile ma w R379 dwa wiersze o identycznym kluczu (10186 i 10201), a w R553 tez (11629, 11646) - jeden z nich jest martwy, Set go zjada. Do tego Hooks.on(hook, ...) ze zmiennym zdarzeniem (sheet.mjs:174, petla po createToken/deleteToken) nie widzi zaden z R379, R432, R553 (EVENTS i HOOKS wymagaja literalu; R553 bierze 'computed' tylko w plikach FAMILY).",
+   "repro": "1) Usun jeden z dwoch wierszy voice-tile w R379 (10186 albo 10201) - R379 dalej zielony. 2) Dopisz w registerDeadSpectator trzeci Hooks.on(\"createToken\", t => t.delete()) - R379 i R553 nie zglosza miejsca bez wiersza; zglosi je tylko R432 (arrow3).",
+   "impact": "Census, ktory ma byc zrodlem prawdy o drogach pokoju/sceny i przejsc, deklaruje 'creates and deletes nothing' dla miejsca, ktore kasuje token na primary. Dzis szkoda jest w opisie (listener jest GM-only i nieszkodliwy), ale nowy listener tego samego zdarzenia w juz wymienionej deklaracji przechodzi bez wiersza i werdyktu - dokladnie to, przed czym R472 sie juz zabezpieczyl.",
+   "recommendation": "W R379 numerowac powtorzenia jak R472/R503 (\"<key> (2)\") albo kluczowac po nazwie handlera/ordynale jak R432; przepisac wiersze spectator-dead createToken w R379 i R553 (drugi listener kasuje token na primary), usunac zdublowany wiersz voice-tile; w komentarzu R379 napisac wprost, ze klucz to droga, nie listener (jak R534/R553), jesli tak ma zostac. Zdarzenie ze zmiennej (Hooks.on(hook, ...)) liczyc jako 'computed' we wszystkich trzech.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy to celowe: R534 (11271-11272) i R553 (11531-11532) mowia 'one key is one road however many places', wiec dedup jest ich regula - ale R379 tego nie mowi, a wiersze obu tabel i tak opisuja tylko pierwszy listener. Sprawdzilem R432: tam ten sam drugi listener ma wlasny, prawdziwy wiersz (10475), wiec nikt nie mial na mysli 'arrow2 nic nie robi'. Kod onWatcherMade przeczytany (457-465): pod isPrimaryGm kasuje token zgubionego watchera."},
+  {"id": "T0-2-02", "title": "R354: asercja 'grupa przed placeCast' przechodzi trywialnie dla grupy, ktorej nie ma w RESET_STEPS",
+   "severity": "minor", "area": "tests (asercja na -1)",
+   "where": "scripts/tests-tier0.mjs:13127-13132",
+   "evidence": "const at = key => steps.indexOf(key); for (const key of [\"deaths\",\"items\",\"advancement\",\"actions\",\"despair\",\"stashesFound\"]) ok(at(key) < at(\"placeCast\"), ...). Dla klucza nieobecnego indexOf daje -1 < 26, wiec ok przechodzi. Druga petla (13133-13135) jest szczelna, bo -1 > placeCast pada. Dzis wszystkie szesc kluczy jest w RESET_STEPS (season-wipe.mjs:446-454), wiec szkody nie ma - luka jest ukryta. Poza tym petla sprawdza tylko 6 z ok. 25 grup przed placeCast (np. motives, rules, assignments, overflow, doors nie).",
+   "repro": "Zmien nazwe grupy 'stashesFound' w RESET_STEPS (albo usun ja) - pierwsza petla R354 dalej zielona, choc nie ma juz grupy, ktora ma sie wykonac przed ustawieniem obsady.",
+   "impact": "Test obiecuje 'the cast's tokens go ... after the cast's groups', a mierzy to tylko dla grup, ktore istnieja pod dokladnie ta nazwa; przemianowanie grupy (np. w kolejnym E42) przechodzi cicho.",
+   "recommendation": "ok(at(key) >= 0 && at(key) < at(\"placeCast\")) jak w R113 (12724); rozwazyc wziecie listy grup z rejestru stanu sezonu zamiast recznej szostki.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy inny test pilnuje obecnosci tych grup: komentarz w season-wipe.mjs:456 mowi, ze R50 trzyma reszte krokow do grup - to moze lapac usuniecie grupy, ale nie przemianowanie w obu miejscach naraz; sama R354 i tak ma tu asercje, ktora niczego nie mierzy dla brakujacego klucza."},
+  {"id": "T0-2-03", "title": "R346: wiersze z werdyktem 'held' nie sa sprawdzane, a HELD dalej liczy samo judgedFor(",
+   "severity": "minor", "area": "tests / census (luzniejszy blizniak)",
+   "where": "scripts/tests-tier0.mjs:9826-9827, 9837-9838, 9870, 9918-9924; por. 9575-9581, 9666-9681",
+   "evidence": "R311 od E42 fix FG4 / E73 C7 sprawdza, ze wiersz zaczynajacy sie od 'held' nazywa miejsce czytajace przez znak GM-ow (unheld, 9667, 9681), a HELD nie liczy juz samego judgedFor( (komentarz 9575-9579: mutant e42fix-m13 przechodzil ze starym wzorcem). R346 ma cztery wiersze 'held (...)' (stampStartingSheet, restoreStartingSheet, applyAdvancement, keysHeldBy), ale nie ma odpowiednika unheld, a jego HELD (9870) nadal zaczyna sie od judgedFor. Werdykt 'held' w R346 jest wiec proza bez pomiaru. R379 i R432 tez nie maja unheld, ale ich wiersze nie zaczynaja sie od 'held' (poza 'held on the primary' bedroomShut w R379, 10207).",
+   "repro": "W kopii przepisz keysHeldBy tak, by czytal actor.items zamiast itemsHeldNow (zostaw judgedFor obok) - R346 zostaje zielony, bo miejsce dalej jest 'SHEET ...#keysHeldBy' (RAW lub HELD), a wiersz 'held (E11 C10)' nie jest z niczym porownywany.",
+   "impact": "Ta sama klasa luki, ktora E73 C7 zamknal w R311, zostaje otwarta w blizniaczym censusie sezonu; wiersz moze twierdzic 'held' o miejscu czytajacym dokument.",
+   "recommendation": "Przeniesc unheld i scisly HELD z R311 do R346 (i do R379 dla wierszy 'held'), albo przepisac te werdykty bez slowa 'held'.",
+   "confidence": "medium", "needsTable": false, "verified": "read",
+   "refutationTried": "Sprawdzilem, czy R311 obejmuje te same miejsca: R311 ma applyAdvancement i stampStartingSheet z werdyktem 'judged (C8)', nie 'held', wiec jego unheld ich nie bada; keysHeldBy i restoreStartingSheet nie sa w R311 wcale. Nie uruchamialem mutacji (finding minor)."},
+  {"id": "T0-2-04", "title": "R309: negatywny warunek 'count pushed to the far edge' przechodzi tez wtedy, gdy regula zniknie",
+   "severity": "nit", "area": "tests (negacja na pustym odczycie)",
+   "where": "scripts/tests-tier0.mjs:13874, 13883",
+   "evidence": "bodies(/^\\.drpg-trace-filters \\.notes$/).some(b => /margin-left\\s*:\\s*auto/.test(b)) z oczekiwanym false: brak reguly .drpg-trace-filters .notes daje [] i false, czyli przechodzi. Pozostale elementy tablicy sa pozytywne i padaja przy braku reguly, wiec to drobiazg.",
+   "repro": "Usun regule .drpg-trace-filters .notes z arkusza - R309 zielony.",
+   "impact": "Znikoma: asercja mowi 'licznik nie jest dopychany do prawej', a przechodzi takze, gdy arkusz w ogole o nim nie mowi.",
+   "recommendation": "Dodac bodies(...).length > 0 obok negacji, jesli regula ma istniec.",
+   "confidence": "high", "needsTable": false, "verified": "read",
+   "refutationTried": "Moze to celowe (brak reguly = brak dopychania, czyli dobry stan); dlatego tylko nit."}
+ ]
+}

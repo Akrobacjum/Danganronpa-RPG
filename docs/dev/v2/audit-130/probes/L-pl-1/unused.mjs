@@ -22,5 +22,5 @@ for (const r of rows) {
   const dyn = text.includes(parent + ".${") || text.includes(parent + ".\" +") || text.includes(`"${parent}."`) || text.includes(`\`${parent}.`) || text.includes(`'${parent}.'`);
   const quotedLast = new RegExp(`["'\`]${last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\`]`).test(text);
   const inTests = testText.includes(key);
-  if (!dyn && !quotedLast) console.log(`${r.line} ${key} ${inTests ? "[tests]" : ""}`);
+  if (process.env.WEAK ? (!dyn && quotedLast) : (!dyn && !quotedLast)) console.log(`${r.line} ${key} ${inTests ? "[tests]" : ""}`);
 }
