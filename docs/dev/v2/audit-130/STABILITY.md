@@ -28,7 +28,7 @@ Raport ma dwa przejścia:
 - błąd jednej funkcji przy starcie nie zatrzymuje reszty.
 
 **Wyniki uruchomień.** Każdy z 55 scenariuszy CI przeszedł bez czerwonej kontroli. Jedyny wyjątek to jednorazowa czerwień
-10-murder F3, zielona w powtórce. Wynik suite'u w shardach jest w tabeli niżej. S6 na Forge przeszło dwie godziny bez
+10-murder F3, zielona w powtórce. Suite w 8 shardach jest zielony (4195 passed, 0 failed, 27 skipped, 0 red). S6 na Forge przeszło dwie godziny bez
 wyjątku modułu.
 
 **Liczba znalezisk.** Jest ich 60: 0 blokujących, 3 poważne, 41 drobnych, 16 kosmetycznych.
@@ -63,7 +63,7 @@ Każde z tych miejsc z osobna wymaga wąskiego okna albo rzadkiego błędu zapis
 | --- | --- |
 | `npm run quick` (lint, 26 części `tools/check.mjs`, self-test bramy), także po dodaniu raportu | zielone |
 | 55 scenariuszy CI, każdy raz (tabela pokrycia niżej) | 54 bez czerwonych; 10-murder F3 czerwone raz (44/45), w powtórce 45/45; wszystkie oczekiwane czerwone to opisane ograniczenia Foundry |
-| suite w 8 shardach i `suite-merge.mjs` | w toku (shardy 1 i 3-8 jeszcze biegną; shard 2: 284 passed, 0 failed) |
+| suite w 8 shardach i `suite-merge.mjs` | zielone: 8 z 8 shardów, `suite-merge.mjs` 4195 passed, 0 failed, 27 skipped, 0 red (1953 testów tier 2 na liście) |
 | tier 2 `--only E40-T5`, trzy razy | 3 z 3 zielone |
 | tier 1 `--only R9223 R9224 R9225 R9038` (przegląd A2) | 5 passed |
 | próby `probes/eclipse-lights-reload.mjs`, `eclipse-lights-reload-failed.mjs` (ST-01) i `eclipse-double-end.mjs` (ST-28) | odtworzone |
@@ -826,7 +826,7 @@ Próby to pliki `.mjs` w `probes/`, czyli scenariusze harness. Uruchamia się je
 | Wymaga stołu | nie |
 | Gdzie | scripts/tests-tier2.mjs:43036 (E40-T5), 81101 (S16-02); audit/harness/scenarios/65-season.mjs:997 (LC5), 93-spectator.mjs:77-108; .github/release-notes/v1.2.130.md (## Checked); audit/harness/scenarios/10-murder.mjs:466-486 |
 
-- **Dowód:** Szczegóły w sekcji 'Niestabilne testy' raportu MD. W skrócie: E40-T5 liczy każde game.socket.emit i każdy odczyt magazynu w oknie, a bicie zegara głównego (hud-elapsed.mjs:154-158, co 60 s) pisze do magazynu - to test, nie moduł. LC5 i 93 chat zależą od czasu (liczba rysunków HUD, chwila usunięcia wiadomości widza przez GM-a, ten drugi to znany wyciek 'foundry-spectator-chat'). S16-02 czeka 3 s na hook userConnected - możliwy realny, ale kosmetyczny wyścig (pierwszy rzut spóźnionego gracza w jego własnym wyglądzie kości). Maska zostawiona na żetonie dla następnego testu w shardzie 2 pasuje do klasy błędu ST-06 (stan maski przeżywający swój koniec), ale tego nie potwierdziłem. DRUGIE PRZEJŚCIE: Nowa niestabilność spoza listy noty: 10-murder F3 (MURDER-05, okno odkrycia ciała u każdego pełnego GM-a) czerwone w jednym przebiegu tutaj (44/45), zielone w powtórce (45/45); szczegóły kontroli ucięte w logu, a pola własne GM-a (pending, stored, jedno pytanie, liczba kart) były poprawne, więc odstaje część p2, p3 albo gm2. Kandydat: czas okna u gm2 (settle 600 + 900 ms). audit/harness/scenarios/10-murder.mjs:466-486.
+- **Dowód:** Szczegóły w sekcji 'Niestabilne testy' raportu MD. W skrócie: E40-T5 liczy każde game.socket.emit i każdy odczyt magazynu w oknie, a bicie zegara głównego (hud-elapsed.mjs:154-158, co 60 s) pisze do magazynu - to test, nie moduł. LC5 i 93 chat zależą od czasu (liczba rysunków HUD, chwila usunięcia wiadomości widza przez GM-a, ten drugi to znany wyciek 'foundry-spectator-chat'). S16-02 czeka 3 s na hook userConnected - możliwy realny, ale kosmetyczny wyścig (pierwszy rzut spóźnionego gracza w jego własnym wyglądzie kości). Maska zostawiona na żetonie dla następnego testu w shardzie 2 pasuje do klasy błędu ST-06 (stan maski przeżywający swój koniec), ale tego nie potwierdziłem. DRUGIE PRZEJŚCIE: Nowa niestabilność spoza listy noty: 10-murder F3 (MURDER-05, okno odkrycia ciała u każdego pełnego GM-a) czerwone w jednym przebiegu tutaj (44/45), zielone w powtórce (45/45); szczegóły kontroli ucięte w logu, a pola własne GM-a (pending, stored, jedno pytanie, liczba kart) były poprawne, więc odstaje część p2, p3 albo gm2. Kandydat: czas okna u gm2 (settle 600 + 900 ms). audit/harness/scenarios/10-murder.mjs:466-486. Suite w 8 shardach tutaj (29.11.2026): wszystkie zielone, scalenie suite-merge.mjs 4195 passed, 0 failed, 27 skipped, 0 red - w tym przebiegu ani E40-T5, ani maska z sharda 2 nie zaczerwieniły.
 - **Jak odtworzyć:** node run-tests.mjs --tier 2 --only E40-T5 kilka razy (wynik w MD); shard 2: DRPG_SUITE_SHARD=2/8 node run-all.mjs suite.
 - **Skutek przy stole:** Testy, które czasem czerwienieją bez zmiany kodu, uczą ignorowania czerwieni - właśnie tego CLAUDE.md każe unikać.
 - **Zalecenie:** E40-T5: wyłączyć bicie zegara na czas okna albo odfiltrować klucz clockBeat. Maskę z sharda 2: odnaleźć test i sprawdzić razem z ST-06. S16-02: sprawdzić, czy moduł wysyła wygląd kości także przy ready gracza, nie tylko przy userConnected na GM-ie.
@@ -1377,6 +1377,16 @@ nich dodało, jest w ich polu evidence po słowach "DRUGIE PRZEJŚCIE".
 
 ### Suite w shardach
 
+`DRPG_SUITE_SHARD=i/8 node run-all.mjs suite`, potem `node suite-merge.mjs <katalog>`: zielone, każdy test tier 2 w swoim shardzie, tiery 0-1 w shardzie 1, pominięcia równe `skip-baseline.json`. Shard 1 za pierwszym razem przekroczył mój własny limit 1800 s (tutaj suite biegnie ok. 2,3 razy wolniej niż czasy w CLAUDE.md) i był powtórzony w osobnej kopii roboczej, równolegle z shardami 3-8.
+
 | Shard | Wynik | Czas |
 | --- | --- | --- |
+| 1/8 (tiery 0-1 z częściami A i B) | 2218 passed, 0 failed, 16 skipped, 0 red | 2556 s |
 | 2/8 | 284 passed, 0 failed, 0 skipped, 0 red | 775 s |
+| 3/8 | 281 passed, 0 failed, 3 skipped, 0 red | 850 s |
+| 4/8 | 284 passed, 0 failed, 0 skipped, 0 red | 829 s |
+| 5/8 | 284 passed, 0 failed, 0 skipped, 0 red | 952 s |
+| 6/8 | 281 passed, 0 failed, 3 skipped, 0 red | 742 s |
+| 7/8 | 281 passed, 0 failed, 3 skipped, 0 red | 764 s |
+| 8/8 | 282 passed, 0 failed, 2 skipped, 0 red | 780 s |
+| razem (suite-merge) | 4195 passed, 0 failed, 27 skipped, 0 red | - |
