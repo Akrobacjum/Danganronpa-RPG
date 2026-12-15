@@ -105986,8 +105986,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             const tr = box.querySelector(`.drpg-gmp-roster tr[data-drpg-actor="${student.id}"]`);
             if (!tr) return null;
             // First under the case's warning and the primary GM's line (2.0 line T2, PRIM-01, 27.11.2026: gm-panel.mjs `primaryLineHtml`),
-            // and the list of who is connected under it (2.0 line T2c, EXP-GM-01, 28.11.2026: `connectedListHtml`).
-            return { first: standing?.querySelector(".drpg-gmp-roster") === standing?.querySelector(":scope > :not(.drpg-box):not(.drpg-gmp-primary):not(.drpg-gmp-connected)"),
+            // (the list of who is connected that stood under it, 2.0 line T2c, is the roster's Player column since 15.12.2026).
+            return { first: standing?.querySelector(".drpg-gmp-roster") === standing?.querySelector(":scope > :not(.drpg-box):not(.drpg-gmp-primary)"),
                 actions: tr.querySelector("[data-drpg-actions]")?.dataset.drpgActions ?? null,
                 free: tr.querySelector("[data-drpg-free-move]")?.dataset.drpgFreeMove ?? null,
                 eclipse: tr.querySelector("[data-drpg-eclipse-moves]")?.dataset.drpgEclipseMoves ?? null };
@@ -123340,7 +123340,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             "[the ruling, the reason kept, the owner told it, the second report refused, its state, Hope unchanged]");
     }],
 
-    ["E135 MOTIVES-M7 - the GM sets and passes a motive from the Students window and from the panel, and both redraw", async () => {
+    ["E135 MOTIVES-M7 - the GM sets and passes a motive from the Students window, and the window and the console's overview both redraw", async () => {
         /*
          * 2.0 line T5, D2-23 #5 (SPEC-MOTIVES.md "Interfejs GM-a" (b) and (c)). Both windows drawn on this GM as the GM
          * panel opens them - the Students window (gm-panel.mjs `openWhoIsAliveDialog`) and the Motives tile's run
@@ -123350,7 +123350,10 @@ equal(read.added, 3, "three additions to a purse at once lost one");
          * windows left open, never reopened: the Students row's cell and the overview's Personal cell (its words, its Pass
          * button) before, after the save, after the report and after the pass, the store's status and the Hope landed. Put
          * back: O's row, Hope, the messages, the windows. Red at 8028f21 (the line's report): the Students window's cell
-         * stood at "none" after the save - its `keepLive` watched no motive.
+         * stood at "none" after the save - its `keepLive` watched no motive. Since 15.12.2026 the Pass pressed is the
+         * Students cell's (motives-ui.mjs `motiveCell`: the panel's Motives tile went, the owner's "motives jako kolumne w
+         * students"), and the cell is read as its two lines' words and its Pass; the overview, the console's now, is
+         * still read for its redraw.
          */
         needs(env.dialogs(), "the windows are read drawn");
         const M = await import("./motives.mjs");
@@ -123370,7 +123373,11 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const seen = new Set(game.messages.map(m => m.id));
         const WORDS = "SUITE E135 M7 personal words";
         const rowIn = cls => of(cls)[0]?.element?.querySelector(`tr[data-actor="${CSS.escape(O.id)}"]`) ?? null;
-        const studentsCell = () => rowIn("drpg-window-alive")?.querySelector(".drpg-motive-cell")?.textContent?.replace(/\s+/g, " ").trim() ?? null;
+        const studentsCell = () => {
+            const cell = rowIn("drpg-window-alive")?.querySelector(".drpg-motive-cell");
+            return cell ? JSON.stringify([...[...cell.querySelectorAll(".drpg-motive-cell-words")].map(w => w.textContent.trim()),
+                Boolean(cell.querySelector('[data-drpg-motive-pass="personal"]'))]) : null;
+        };
         const overviewCell = () => {
             const cell = rowIn("drpg-window-motives")?.children?.[1];
             return cell ? [cell.firstChild?.textContent?.trim() ?? null, Boolean(cell.querySelector('[data-drpg-motive-pass="personal"]'))] : null;
@@ -123399,9 +123406,9 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             read.saved = [M.motivesOf(O.id).personal?.status ?? null, studentsCell(), overviewCell()];
             const reported = await M.reportMotiveOnPrimary({ actorId: O.id, kind: "personal", text: "SUITE E135 M7 report" }, owner);
             await settle();
-            await until(() => overviewCell()?.[1] === true, 3000);
+            await until(() => overviewCell()?.[1] === true && JSON.parse(studentsCell() ?? "[]").at(-1) === true, 3000);
             read.reported = [reported.refused ?? null, studentsCell(), overviewCell()];
-            rowIn("drpg-window-motives")?.querySelector('[data-drpg-motive-pass="personal"]')?.click();
+            rowIn("drpg-window-alive")?.querySelector('.drpg-motive-cell [data-drpg-motive-pass="personal"]')?.click();
             await until(() => M.motivesOf(O.id).personal?.status === "done", 6000);
             await sheetAuditIdle();
             await settle();
@@ -123417,7 +123424,8 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             await settle();
         }
         const state = s => game.i18n.localize(`DRPG.Motives.state.${s}`);
-        const cell = s => `${game.i18n.format("DRPG.Motives.cellPersonal", { state: state(s) })}, ${game.i18n.format("DRPG.Motives.cellRelationship", { state: state("none") })}`;
+        const cell = s => JSON.stringify([game.i18n.format("DRPG.Motives.cellPersonal", { state: state(s) }), game.i18n.format("DRPG.Motives.cellRelationship", { state: state("none") }),
+            s === "reported"]);
         const hope = Math.min(3, Number(O.system.resources.hope.max) || 0);
         equal(stableJson(read), stableJson({
             before: [cell("none"), [state("none"), false]],
@@ -123425,7 +123433,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             reported: [null, cell("reported"), [state("reported"), true]],
             passed: ["done", cell("done"), [state("done"), false], hope],
             open: [1, 1]
-        }), "{before, saved, reported, passed: [the store's status,] the Students row's motive cell, the overview's Personal cell [its words, its Pass button][, O's Hope from 0]; open: the Students and Motives windows still open}");
+        }), "{before, saved, reported, passed: [the store's status,] the Students row's motive cell [its two lines, its Pass], the overview's Personal cell [its words, its Pass button][, O's Hope from 0]; open: the Students and Motives windows still open}");
     }],
 
     ["E135 MOTIVES-M9 - a chapter with no motives adds no window to the verdict", async () => {
@@ -123661,7 +123669,7 @@ equal(read.added, 3, "three additions to a purse at once lost one");
             "[failed clauses, the GMs' whispers with its words, to GMs alone, the old key, the Monokuma Motive, whispers after a second run, the second run's report]");
     }],
     // T2c gm-tools-messenger (split from T2)
-    ["E132 T2c EXP-GM-01 - a GM sees who is connected in the panel and in Students: the GM panel's standing block lists every player account with `data-drpg-connected` as Foundry holds it, a player who connects while it stands is read connected without the panel closing, and the Students window's Connection column marks each student's player the same way (gm-panel.mjs `connectedListHtml`, gm-students.mjs `whereAndWhoCells`; 2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
+    ["E132 T2c EXP-GM-01 - a GM sees who is connected in the panel and in Students: the GM panel's roster, Player status, names every player account with `data-drpg-connected` as Foundry holds it (its Player column since 15.12.2026), a player who connects while it stands is read connected without the panel closing, and the Students window's Connection column marks each student's player the same way (gm-panel.mjs `playerCellHtml`, `unlistedPlayerRows`, gm-students.mjs `whereAndWhoCells`; 2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
         /*
          * F1-blind-gm EXP-GM-01 and F3 S2 J1 (red on both GMs on Forge: no window of the module said who was connected).
          * The GM panel opened as its tile opens it, its list read against `game.users`; then a stand-in player (tests-kit
@@ -123677,14 +123685,14 @@ equal(read.added, 3, "three additions to a purse at once lost one");
         const { studentActors } = await import("./monokuma.mjs");
         const panel = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector(".drpg-gmp-standing")) ?? null;
         const alive = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.classes?.includes("drpg-window-alive")) ?? null;
-        const lines = () => Object.fromEntries([...(panel()?.element?.querySelectorAll(".drpg-gmp-connected li[data-drpg-user]") ?? [])]
+        const lines = () => Object.fromEntries([...(panel()?.element?.querySelectorAll(".drpg-gmp-roster [data-drpg-user]") ?? [])]
             .map(li => [li.dataset.drpgUser, li.dataset.drpgConnected]));
         const late = standInUser({ name: "E132 T2c EXP-GM-01 late player", active: false });
         const read = {};
         let opened = null, answer = null;
         try {
             opened = Promise.resolve(P.openGmPanel()).catch(() => null);
-            await until(() => panel()?.element?.querySelector(".drpg-gmp-connected"), 6000).catch(() => {});
+            await until(() => panel()?.element?.querySelector(".drpg-gmp-roster [data-drpg-user]"), 6000).catch(() => {});
             const players = game.users.filter(u => !u.isGM);
             const first = lines();
             read.panel = players.every(u => first[u.id] === (u.active ? "yes" : "no")) && Object.keys(first).length === players.length;

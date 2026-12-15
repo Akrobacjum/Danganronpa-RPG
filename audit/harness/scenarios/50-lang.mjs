@@ -87,8 +87,9 @@ export async function run({ gm, p1, p2, p3, check, settle, repoUrl: REPO }) {
         return { title: d.title, words: d.text ?? "", caption: game.i18n.localize("DRPG.Panel.rosterCaption") };`, { timeout: 30000 });
     check("gm: the panel opens with a Polish title", panel?.title === "Panel GM-a", JSON.stringify(panel));
     // The clock line's chapter and day (Rozdział, Dzień) and the roster's caption, each in Polish, read in the panel's words.
+    // The caption is "Status graczy" since 1.2.131 (the owner, 15.12.2026: "napis zmienmy na player status").
     check("gm: the panel's body is Polish", !!panel && /Rozdział \d+ · Dzień \d+/.test(panel.words)
-        && panel.caption === "Co każdemu uczniowi zostało o tej porze dnia" && panel.words.includes(panel.caption), JSON.stringify(panel));
+        && panel.caption === "Status graczy" && panel.words.includes(panel.caption), JSON.stringify(panel));
 
     // ---- 5. back to English on one client: the setting is per browser ----------------------
     const back = await p3.eval(`await game.settings.set("${MOD}", "language", "en"); const I = await import("${REPO}/scripts/i18n.mjs"); return { lang: I.moduleLanguage(), applied: await I.applyModuleLanguage() };`);

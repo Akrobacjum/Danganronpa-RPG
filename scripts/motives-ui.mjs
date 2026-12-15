@@ -334,7 +334,8 @@ async function overviewBody() {
     </div>`;
 }
 
-/** The GM panel's tile "Motives": the overview, drawn again as the store or the Monokuma Motive changes. */
+/** The overview of every student's motives, drawn again as the store or the Monokuma Motive changes: the GM panel's tile
+ * "Motives" until 15.12.2026 (`motiveCell`'s note), the console's `game.drpg.motives.overview()` since. */
 export async function openMotivesOverview() {
     if (!game.user?.isGM) return null;
     const body = await overviewBody();
@@ -373,24 +374,47 @@ export function motiveColumn() {
     return { key: "motives", label: L("DRPG.Motives.column") };
 }
 
-/** A row's cell: "P: reported, R: open" and the button that opens the student's motives; empty for one who holds none. */
+/**
+ * A row's cell: a line a motive, "P: reported" over "R: open", a reported motive's Pass beside its line, and below them
+ * the button that opens the student's motives; empty for one who holds none.
+ *
+ * THE STUDENTS WINDOW IS WHERE A GM RULES ON A MOTIVE SINCE 15.12.2026 (the owner: "W gm panel wrzucimy motives jako
+ * kolumne w students z przyciskiem edit motives. Tam edytujemy motywy jednego ucznia"). The GM panel's Motives tile
+ * (`openMotivesOverview`, which the console keeps: api.mjs `motives.overview`) went, and with it the one table of every
+ * report waiting, so the Pass it held stands here, on the reported motive's own line - the overview's button, its
+ * attributes and its road (`ruleMotive`) unchanged. Refuse, which asks for a reason, stays on the card the report posted
+ * and on the sheet. The two states had stood on one line ("P: open, R: none") beside the button: the column 302 px wide
+ * under Stained Glass and 401 under Legacy, the widest of the table (probe 08's capture in Chromium, 1920x1080,
+ * 15.12.2026), and wholly past the window's edge. Each line is a block of its own (danganronpa.css `.drpg-motive-cell`).
+ */
 export function motiveCell(actor, students = []) {
     if (!motivesEnabled() || !actor || !holdsMotives(actor, students)) return "";
     const now = motivesOf(actor.id);
-    const short = kind => game.i18n.format(kind === "personal" ? "DRPG.Motives.cellPersonal" : "DRPG.Motives.cellRelationship", { state: stateLabel(now[kind]?.status ?? "none") });
-    return `<span class="drpg-motive-cell">${esc(short("personal"))}, ${esc(short("relationship"))}</span>
-        ${editButton(actor)}`;
+    const line = kind => {
+        const status = now[kind]?.status ?? "none";
+        const short = game.i18n.format(kind === "personal" ? "DRPG.Motives.cellPersonal" : "DRPG.Motives.cellRelationship", { state: stateLabel(status) });
+        const pass = status === "reported"
+            ? ` <button type="button" class="drpg-mini-button drpg-motive-cell-pass" data-drpg-motive-pass="${kind}" data-actor="${actor.id}"${tipAttr("DRPG.Motives.tip.pass")}>${esc(L("DRPG.Motives.pass"))}</button>`
+            : "";
+        return `<span class="drpg-motive-cell-line" data-drpg-motive-state="${status}"><span class="drpg-motive-cell-words">${esc(short)}</span>${pass}</span>`;
+    };
+    return `<span class="drpg-motive-cell">${line("personal")}${line("relationship")}</span>${editButton(actor)}`;
 }
 
-/** The column's buttons, wired once on the Students window's root (gm-students.mjs). */
+/** The column's buttons, wired once on the Students window's root (gm-students.mjs): Edit opens the student's motives,
+ * Pass rules a reported one passed, as the overview's Pass does. */
 export function wireMotiveColumn(root) {
     if (!root || root.dataset?.drpgMotivesWired) return;
     if (root.dataset) root.dataset.drpgMotivesWired = "1";
     root.addEventListener("click", event => {
-        const button = event.target?.closest?.("[data-drpg-motive-edit]");
-        if (!button) return;
-        const actor = game.actors.get(button.dataset.drpgMotiveEdit);
-        if (actor) void openStudentMotives(actor);
+        const edit = event.target?.closest?.("[data-drpg-motive-edit]");
+        const pass = edit ? null : event.target?.closest?.("[data-drpg-motive-pass]");
+        const actor = game.actors.get(edit?.dataset.drpgMotiveEdit ?? pass?.dataset.actor ?? "");
+        if (!actor) return;
+        if (edit) return void openStudentMotives(actor);
+        if (pass.disabled) return;
+        pass.disabled = true;
+        void ruleMotive(actor, pass.dataset.drpgMotivePass, true).catch(err => error("Could not pass a motive", err)).finally(() => { if (pass.isConnected) pass.disabled = false; });
     });
 }
 

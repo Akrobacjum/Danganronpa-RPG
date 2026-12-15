@@ -76,7 +76,12 @@ export const SYNC = {
      * The readiness round before the clock moves was opened, answered or ended (E37 C3; boundary.mjs): a player's
      * window opens or closes. The GM's window keeps itself live on the setting (live.mjs `keepLive`).
      */
-    ready: "ready"
+    ready: "ready",
+    /**
+     * The End of chapter's record (`chapterEnd`, chapter.mjs `chapterEndRecord`) was written: every step of an end writes
+     * it. Its own kind since 1.2.131, the trial's until then - see its row in `KIND_REFRESH`.
+     */
+    chapterEnd: "chapterEnd"
 };
 
 /**
@@ -146,9 +151,9 @@ const SETTING_KINDS = {
     overflow: SYNC.overflow,
     overflowRules: SYNC.overflow,
     readyRound: SYNC.ready,
-    // A chapter's end that stopped is a line on the GM panel and a question in the End of chapter window (E42 C2):
-    // the trial's road redraws both, as it does for the verdict that comes before it.
-    chapterEnd: SYNC.trial
+    // A chapter's end that stopped is a line on the GM panel and a question in the End of chapter window (E42 C2). Its
+    // own road since 1.2.131, the trial's until then: see `SYNC.chapterEnd`'s row.
+    chapterEnd: SYNC.chapterEnd
 };
 
 export function registerSync() {
@@ -514,6 +519,17 @@ export const KIND_REFRESH = Object.freeze({
        row and renders no sheet (81 part F, which holds the two counts 67 part M held until E37); the OBJECTION! that
        took its place is the HUD's. `trialQueue` and `trialProgress` (with `mutedDead`) both come here. */
     [SYNC.trial]: Object.freeze(["trialFloor", "hud", "voiceTile"]),
+    /* THE END OF CHAPTER'S RECORD DRAWS NO HUD (1.2.131, 15.12.2026; 65-season LC5, CORE-LC5). It came the trial's road
+       until 1.2.131, and every step of an end writes it (at least four writes, R1259), so one End of chapter drew the HUD
+       once for each burst of those writes the coalescer did not merge, besides the clock's own. Measured on the harness
+       at 78002234 with the sync bus logged: the setting's change heard 6 times on the primary, in two bursts about 125 ms
+       apart, and 2 or 3 HUD draws on each browser - one or two from this road, one from the clock's; on CI, under load,
+       LC5 failed on 78002234 and on its one re-run (renderHud 4 there), over its bound of three. The HUD reads nothing of the
+       record: hud.mjs and events.mjs never name it, and its readers are the GM panel's Next line (gm-panel.mjs
+       `nextStep`, kept live on every setting by `keepPanelFresh`) and the End of chapter window (chapter.mjs
+       `openChapterEndDialog`, which reads it when opened). So this row keeps the two the trial's road ran besides the
+       HUD - neither reads the record either, kept so that nothing but the HUD's draw changes - and drops the HUD. */
+    [SYNC.chapterEnd]: Object.freeze(["trialFloor", "voiceTile"]),
     /* Every sheet carries the rules list. The motive travels this road and its countdown is a HUD row, so this kind
        stopped being sheets-only at E14. Rules and motives change a handful of times per chapter. */
     [SYNC.rules]: Object.freeze(["sheets", "hud"]),

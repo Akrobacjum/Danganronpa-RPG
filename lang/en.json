@@ -5588,7 +5588,7 @@
       "noCharacters": "No living students in this world.",
       "moves": "Moves",
       "anyRoom": "Any room",
-      "rosterCaption": "What each student has left this time of day",
+      "rosterCaption": "Player status",
       "installTables": "Create item tables",
       "despairFlow": "Despair Flow",
       "sweepBullets": "Sweep Truth Bullets",
@@ -5602,7 +5602,6 @@
         "one": "{n} Truth Bullet swept.",
         "other": "{n} Truth Bullets swept."
       },
-      "voiceReset": "Fix voice",
       "studentsLeft": {
         "one": "{n} student still has actions",
         "other": "{n} students still have actions"
@@ -5674,9 +5673,7 @@
       "reviveFxVoice": "In voice chat they talk with the living again.",
       "reviveFxBullets": "The Truth Bullets the death destroyed do not come back.",
       "nextReadyBy": "GM {gm} is asking the players whether they are done ({kind}). Press the button to join that question.",
-      "connectedHeading": "Players",
-      "connectedTooltip": "Each player account, the student it plays, and whether it is connected now. Only GMs see this list.",
-      "plays": "plays {actor}",
+      "playerColumn": "Player",
       "noCharacter": "no student",
       "connected": "connected",
       "notConnected": "not connected",
@@ -5687,7 +5684,6 @@
         "one": "{n} card about this student waits for a GM's decision.",
         "other": "{n} cards about this student wait for a GM's decision."
       },
-      "connectionColumn": "Connection",
       "ownerConnection": "{player}, {state}",
       "grantAction": "+1 action above the maximum, until this time of day ends",
       "grantedAction": "{name} has 1 action above the maximum until this time of day ends."
@@ -6496,7 +6492,6 @@
         "dupesHint": "Intended for a corridor drawn in two pieces; a mistake otherwise."
       },
       "serverLost": "No connection to the game server. If the page does not come back by itself, press F5 once the network is back.",
-      "micColumn": "Microphone",
       "micBlock": "Block",
       "micUnblock": "Unblock",
       "micNoVoice": "No voice here: the LiveKit client is not on, so there is no microphone to block."
@@ -6665,8 +6660,6 @@
         "one": "1 student takes a motive Level Up.",
         "other": "{n} students take a motive Level Up."
       },
-      "tile": "Motives",
-      "tileOff": "The table plays without motives (Settings).",
       "overviewTitle": "Motives",
       "waiting": {
         "one": "1 student's report is waiting.",
@@ -8244,9 +8237,17 @@
       "voiceRoomsOnDone": "The voice rooms are on: everybody hears only their own room again.",
       "voiceRoomsNoLiveKit": "There is no LiveKit AV client here, so there are no voice rooms to turn.",
       "voiceRoomsOffTip": "Turns the voice rooms off: the switch Separate voice in each room in the Game settings.",
+      "voiceRoomsOnSymptom": "LiveKit cannot keep up with the rooms: voices drop or lag.",
+      "voiceRoomsOffSymptom": "The voice rooms are off: everybody is in the main room.",
+      "voiceRoomsOnDoes": "Turns the voice rooms back on: everybody hears only their own room again.",
+      "voiceReset": {
+        "symptom": "A player hears the wrong room, or cannot hear the others.",
+        "does": "Sends every connected player their voice room again, at once, and moves nobody to the main room. On another GM's browser it asks the primary GM to do it.",
+        "button": "Fix voice"
+      },
       "tile": "Repairs",
       "title": "Repairs",
-      "intro": "What to do when something is stuck. Each button runs the console's own repair (game.drpg), asks first, and says what it did; the console stays the second road.",
+      "intro": "What to do when something is stuck. Each button runs the console's own repair (game.drpg) and says what it did; the console stays the second road. Every button asks first, except Fix voice and Turn the voice rooms on.",
       "colSymptom": "When",
       "colDoes": "What the button does",
       "colPress": "Repair",

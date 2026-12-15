@@ -115,6 +115,13 @@ export async function run({ gm, gm2, p1, check, phase, settle, connect, disconne
     };
 
     phase("setup");
+    /* THE LOAD'S MIGRATION FIRST (15.12.2026, 1.2.131; as 94-dead-spectator since 13.11.2026). The primary GM's load runs
+       the data migration unawaited (migrate.mjs `runMigrationOnLoad`), and its clause `openCaseBodies` lays a body tile for
+       every student dead with none (`layOpenCaseBodies`). Read here, it was still running at the first road's kill (a
+       probe, not committed: `migrationOnLoad` pending when the kill began), so the clause and the kill's own `leaveBody`
+       could each find no tile and lay one: "kill" red in CI on fa117348 with two tiles, never here in 10 runs. Waited on
+       the module's own signal, so every road dies on a world the load has finished with. */
+    await gm.eval(`await (${imp("migrate.mjs")}).migrationOnLoad(); return true;`, { timeout: 60000 });
     const start = await gm.eval(LIST);
     const room = await gm.eval(`const M = ${imp("movement.mjs")}; return M.roomOfToken(canvas.scene.tokens.get("${CORPSE}"));`);
     check("setup: Chie's token stands in a room, and nothing on the map is hers but it", Boolean(room)

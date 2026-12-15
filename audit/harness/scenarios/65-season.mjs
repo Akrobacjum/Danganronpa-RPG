@@ -993,7 +993,12 @@ export async function run({ gm, gm2, gm0, p1, p2, p3, check, phase, settle, conn
     /* Read 21.11.2026 on the harness: hud.renderHud 2 on gm, p1 and p2 and 3 on p3, clock.refreshSheets 1 each, no
        sheet rendered - no sheet stands open in this scenario, so the audit's "three sheets open" half is not read here
        (LIVE). Held to the code's own sum, at most three clock writes in an end (chapter.mjs, trial-floor-ui.mjs), each one
-       HUD draw and one sheet pass: a fourth would be a write nobody counted. */
+       HUD draw and one sheet pass: a fourth would be a write nobody counted.
+       And there was one (15.12.2026, 1.2.131): the End of chapter's own record, written by every step of the end, came
+       the trial's road, whose row draws the HUD - 2 or 3 draws here, 4 on CI under load, red on 78002234 and its re-run.
+       The HUD reads nothing of the record, and since 1.2.131 it comes its own road without the HUD (sync.mjs
+       `SYNC.chapterEnd`), so the bound is the clock's writes again. Read after it: hud.renderHud 1 on each of the four
+       browsers, in three runs alone and three run side by side on 4 cores. */
     check("LC5: one End of chapter draws the HUD at least once and at most three times on each browser, and passes its sheets at most three times (CORE-LC5)",
         Object.keys(lc5).length === 4 && Object.values(lc5).every(r => r["hud.renderHud"] >= 1 && r["hud.renderHud"] <= 3 && r["clock.refreshSheets"] <= 3),
         J(lc5), { flow: "clock-day" });

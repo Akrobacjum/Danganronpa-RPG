@@ -427,12 +427,10 @@ export const ELEMENTS = {
     "CLEANUP.actions.eraseTrace": "erase-trace", "CLEANUP.actions.misleadingTrail": "misleading-trail",
     "CLEANUP.actions.moveBody": "move-body", "gm.whoIsAlive": "pulse", "gm.projects": "checklist", "gm.sound": "sound",
     "gm.murder": "gm-murder", "gm.investigation": "lens", "gm.trial": "scale",
-    "gm.roomSetup": "room-setup", "gm.tables": "table", "gm.voiceReset": "voice-reset",
+    "gm.roomSetup": "room-setup", "gm.tables": "table",
     "gm.seasonSetup": "wand", "gm.settings": "settings",
     "gm.failureLog": "bug", "gm.caseWindow": "case-backup",
     "gm.rules": "rules", "gm.gmTeam": "team", "gm.mastermind": "mask", "gm.seasonChecklist": "season-checklist",
-    // 2.0 line T4 (27.11.2026): Diagnostics' voice rooms switch (VOICE-03), three people in one room under a sound wave - drawn by the line, awaiting the owner's look (tools/glyphs.json).
-    "gm.voiceRooms": "voice-rooms",
     // 2.0 line T4 (27.11.2026): Diagnostics' Repairs window (PANEL-01), a wrench - drawn by the line, awaiting the owner's look.
     "gm.repairs": "repairs",
     // 2.0 line T4 (27.11.2026): the Now section's Monokuma's announcement (EXP-GM-08), a school loudspeaker on its pole -
@@ -576,7 +574,6 @@ export const SAME = [
     [["MONOCUB.abilities.bet", "F72"], "the Monocub's Ghost Bet: the inventory's row 72 is this row of the table (config.mjs MONOCUB.abilities.bet; E72 C18)"],
     [["DESPAIR_CALLS.bounty", "F75"], "the Despair Call Bounty: the inventory's row 75 is this row of the table (config.mjs DESPAIR_CALLS.bounty; E72 C16)"],
     [["gm.sound", "F9"], "the Sound panel: the GM's Sound tile opens it (sound-panel.mjs openSoundDialog), and the speaker the inventory gave it has no wearer of its own - read 11.11: --drpg-pix-speaker's one reader is the corner launcher, which wears the gear in both themes (stained-glass.css) and opens the Look dialog (look.mjs)"],
-    [["gm.voiceReset", "F12"], "Voice reset: the inventory's row is the GM's tile (batch 2 drew it once for both)"],
     [["gm.caseWindow", "F28"], "the Case window: the GM's tile and E97's launcher open one window (gm-stores.mjs openCaseWindow)"]
 ];
 
@@ -1346,9 +1343,9 @@ export const LEGACY_ICONS = {
     "gm.trial": "--drpg-pix-trial",
     "gm.roomSetup": "--drpg-pix-room-setup",
     "gm.tables": "--drpg-pix-tables",
-    "gm.voiceReset": "fa:fa-microphone-lines",
-    // 2.0 line T4: its markup's Font Awesome under Legacy, as Voice reset wears its own.
-    "gm.voiceRooms": "fa:fa-people-group", "gm.repairs": "fa:fa-screwdriver-wrench", "gm.announce": "fa:fa-bullhorn",
+    // 2.0 line T4: its markup's Font Awesome under Legacy. Voice reset and the voice rooms wore theirs until 15.12.2026,
+    // when both became rows of the Repairs window, which draws no icons.
+    "gm.repairs": "fa:fa-screwdriver-wrench", "gm.announce": "fa:fa-bullhorn",
     "gm.seasonSetup": "--drpg-pix-season-setup",
     /* E105 FT batch 2 (11.11.2026): E49 A1d's Settings tile was added to danganronpa.css's hand-masked tiles with the
        corner gear's drawing (legacy gear, the Look launcher's); one glyph per function, so under Legacy it wears its own

@@ -239,9 +239,10 @@ export function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilence
         ["notInClass", rest.filter(a => roleOf(a) === "npc"), otherRow]].filter(([, list]) => list.length);
     // One group needs no heading: the rows say it already.
     const headed = groups.length > 1;
-    // The Microphone column's cells (2.0 line T4, VOICE-04): a student's row alone, each by its own builder (`micCellHtml`).
+    // The microphone's button (2.0 line T4, VOICE-04): a student's row alone, by its own builder (`micCellHtml`), under the
+    // owners' lines in the Player cell since 15.12.2026 (`withMicIn`'s note).
     const studentIds = new Set(students.map(a => a.id));
-    const withMic = r => (r?.id && studentIds.has(r.id) ? { ...r, mic: micCell(r.id) } : { ...r, mic: "" });
+    const withMic = r => (r?.id && studentIds.has(r.id) ? withMicIn(r, micCell(r.id)) : r);
     const rows = groups.flatMap(([key, list, build]) => [...(headed ? [{ group: L(`DRPG.Panel.group.${key}`), count: list.length }] : []), ...list.map(build).map(withMic)]);
     const columns = [
         { key: "name", label: L("DRPG.Panel.character"), cls: "name" },
@@ -252,13 +253,13 @@ export function aliveTableHtml({ roster, others, stateOf, donors, isCrimeSilence
         { key: "freeMove", label: L("DRPG.Panel.freeMove") },
         { key: "hope", label: L("DRPG.Monocub.hope") }, { key: "give", label: L("DRPG.Monocub.giveHopeColumn") },
         { key: "silenced", label: L("DRPG.Monocub.silenced"), cls: "silenced", tooltip: L("DRPG.Monocub.silencedNote") },
-        { key: "levelUp", label: L("DRPG.Panel.levelUpColumn") },
-        { key: "do", label: L("DRPG.Panel.doColumn") },
-        // Line T2's three (EXP-GM-01, EXP-GM-17): after the existing columns and before line T4's Microphone and line T5's
-        // Motives, which are written after them at the merge (LINE-T2.md 4.2).
-        ...whereAndWhoColumns(L),
-        // The Microphone, a column of its own, last (2.0 line T4, VOICE-04): T2's columns go before it, T5's after it.
-        MIC_COLUMN()
+        // Their classes (15.12.2026) give the two columns of buttons one width each (components.css, the Students window).
+        { key: "levelUp", label: L("DRPG.Panel.levelUpColumn"), cls: "level-up" },
+        { key: "do", label: L("DRPG.Panel.doColumn"), cls: "do" },
+        // Line T2's three (EXP-GM-01, EXP-GM-17): after the existing columns and before line T5's Motives, which is written
+        // after them at the merge (LINE-T2.md 4.2). Line T4's Microphone stood between them until 15.12.2026; its button is
+        // in the third, Player, since (`withMicIn`).
+        ...whereAndWhoColumns(L)
     ];
     const withMotives = motivesColumnOf(columns, rows, students);
     return `<div class="drpg-alive-live">
@@ -299,13 +300,14 @@ export async function grantAboveMaximum(actor, roads = {}) {
  * from line T2, 28.11.2026; F1-blind-gm EXP-GM-01, EXP-GM-17, E-GM-02, E-GM-97). The table said a student's state and
  * budget, and the GM put the rest together from the map, the Timeline and Foundry's players list, which the module
  * hides from everybody (danganronpa.css `#players`). Three columns after the existing ones, each a student's alone (a
- * Monokuma's or an NPC's row has empty cells, as its Actions do):
+ * Monokuma's or an NPC's row has empty cells, as its Actions do; the third "Connection" until 15.12.2026, Player since,
+ * with the microphone's button under its lines, `withMicIn`):
  *   Room        the room the GM sees the student in (movement.mjs `gmPlaceOf`, the GMs' own reading of a token, the
  *               one the bridge's runs read), "-" with none;
  *   Waiting     how many cards of a player's thread wait for a GM's decision about the student - the cards the
  *               Timeline lists under "Waiting for a decision", read the one way it reads them (messenger-gm.mjs
  *               `waitingCards`, by each card's `actorId`), never counted a second way here;
- *   Connection  each player who owns the student (utils.mjs `ownerIdsOf`: a student may have co-owners, D078, E91 C6)
+ *   Player      each player who owns the student (utils.mjs `ownerIdsOf`: a student may have co-owners, D078, E91 C6)
  *               and whether that account is connected, `data-drpg-connected` "yes" or "no" on each, one line an
  *               owner in name order; "-" for a student no player owns.
  * The window redraws on a token's change, a thread's card posted, edited or deleted, and a user connecting or leaving
@@ -318,7 +320,7 @@ function whereAndWhoColumns(L) {
     return [
         { key: "room", label: L("DRPG.Panel.roomColumn") },
         { key: "waiting", label: L("DRPG.Panel.waitingColumn"), num: true, tooltip: L("DRPG.Panel.waitingColumnTooltip") },
-        { key: "connection", label: L("DRPG.Panel.connectionColumn") }
+        { key: "connection", label: L("DRPG.Panel.playerColumn"), cls: "player" }
     ];
 }
 
@@ -363,16 +365,27 @@ function whereAndWhoCells(actor, { placeOf, waitingFor, ownersOf }) {
  * THE MICROPHONE COLUMN (2.0 line T4, VOICE-04, 27.11.2026; LINE-T4.md): a GM blocked or unblocked a player's microphone
  * only from the voice tile's list "Who you hear", which holds only who is in the GM's own channel, so a player in another
  * room could not be reached - a trial's block left behind included (voice.mjs `restoreTrialBlock`, `trialMuteLeft`). The
- * column's cell is a button for the row's player account (`micCellHtml`): Block or Unblock as Foundry answers now
- * (`canBroadcastAudio`), `aria-pressed` its block, greyed with its reason where the module holds the microphone
+ * column's cell (the Player cell's foot since 15.12.2026, `withMicIn`) is a button for the row's player account
+ * (`micCellHtml`): Block or Unblock as Foundry answers now (`canBroadcastAudio`), `aria-pressed` its block, greyed with its reason where the module holds the microphone
  * (`moduleHoldsMic`, its own line), where this Foundry has no microphone permission, or with no LiveKit client; empty
  * for a student no player account plays, and on a Monokuma's, a Spectator's or an NPC's row. A press is voice-tile.mjs
  * `toggleBlock`, every check of it asked again; the cells follow a user's change in place (`wireMicCells`), the window
  * not drawn again. The block is the user document's permission, which every client holds already (voice-tile.mjs's
- * header): nothing new is told to anybody. Each part its own function and column object, so T2's and T5's columns stand
- * beside it without touching it.
+ * header): nothing new is told to anybody. Each part its own function, so T2's and T5's columns stand beside it without
+ * touching it.
  */
-const MIC_COLUMN = () => ({ key: "mic", label: game.i18n.localize("DRPG.Voice.micColumn"), cls: "mic" });
+/*
+ * THE BUTTON UNDER THE PLAYER'S LINES (15.12.2026; the owner: "Poprawmy wyglad/czytelnosc tabeli students (przesuwajace
+ * sie przyciski, zbyt waskie kolumny itd)"). Connection and Microphone were two columns about the one account, 202 and
+ * 122 px under Stained Glass, 295 and 139 under Legacy; with them the table stood 1933 px (Stained Glass) and 2112 px
+ * (Legacy) in a body of 1366, so everything after Waiting - the Motives column whole - stood past the window's edge
+ * (probe 08's capture in Chromium, 1920x1080 and 2560x1440 alike: the window held at 1400 px). One column, Player, the
+ * owners' lines and under them the microphone's button. `wireMicCells` finds the button wherever it stands in the row.
+ */
+function withMicIn(row, mic) {
+    if (!mic) return row;
+    return { ...row, connection: `${row.connection ?? ""}<div class="drpg-alive-mic-slot">${mic}</div>` };
+}
 
 /** The player account a student's row names, or null: the user whose character it is. */
 function micUserOf(actorId, { users = game.users } = {}) {
@@ -748,6 +761,11 @@ export async function openWhoIsAliveDialog(options = {}) {
         classes: ["drpg-panel", "drpg-window-alive"],
         // On the kit's frame, as wide as its widest table (ui-kit.mjs `fitKitWidth`; utils.mjs `tableDialog` until E21 C2a).
         fit: true,
+        /* THE MATRIX'S CEILING (15.12.2026; `withMicIn`'s note): the module's 1400 px held a table of sixteen columns
+           behind the body's edge, which clips (components.css, `.drpg-kit-body`), so the Motives column was never seen.
+           1800 px, as the project manager's matrix (ui-kit.mjs WINDOW_WIDTHS `matrix`), and 94 % of a smaller screen; a
+           table wider still scrolls sideways in its own box (components.css `.drpg-window-alive .drpg-data-table-box`). */
+        width: "matrix",
         body: `<form>${table()}</form>`,
         footer: {
             primary: {
