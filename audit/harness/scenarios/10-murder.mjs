@@ -465,6 +465,16 @@ export async function run({ gm, gm2, p1, p2, p3, check, phase, settle, repoUrl, 
     const promptTitle = await gm.eval(`return game.i18n.localize("DRPG.Chapter.pendingTitle");`);
     const dialogMarks = { gm: await gm.eval(`return globalThis.__dialogLog.length;`), gm2: await gm2.eval(`return globalThis.__dialogLog.length;`) };
     const cardsBefore = await gm.eval(`return game.messages.size;`);
+    /* The primary's window held open 1.2 s, as a GM at a table reads it before pressing anything (15.12.2026, 1.2.131).
+       Auto-answered, it wrote "Not yet" on the row within milliseconds, and gm2 then received the row already answered
+       and, by MURDER-05's rule (a store's change asks only what nobody has answered yet), was rightly not asked: F3 red
+       in CI on 979cdc55 and here 2 runs of 23, each with gm2's ask reading the row with the primary's answer 2 ms old,
+       where a green run read it unanswered and gm2's own answer came 13 ms later (a probe in askPendingBodies, not
+       committed). What F3 measures is the window at every full GM, so the primary's answer waits; any other window on
+       the primary meanwhile is handed back and closed, as the ballot's answer does below. */
+    await gm.eval(`globalThis.__dialogAnswers.push(async function holdBody(cfg) {
+        if (!(cfg.classes ?? []).includes("drpg-body-pending")) { globalThis.__dialogAnswers.unshift(holdBody); return null; }
+        await new Promise(r => setTimeout(r, 1200)); return null; }); return true;`);
     const f3Before = await findRead();
     const f3 = await gm.eval(`${FIND_GM} await walk("${ids.botan}", bodyRoom); await new Promise(r => setTimeout(r, 600));
         const raw = key => { try { return JSON.stringify(game.settings.get("${MOD}", key) ?? {}); } catch { return "{}"; } };
@@ -476,6 +486,8 @@ export async function run({ gm, gm2, p1, p2, p3, check, phase, settle, repoUrl, 
     const f3d = findDelta(await findRead(), f3Before);
     const f3gm2 = await gm2.eval(`const C = await import("${repoUrl}/scripts/chapter.mjs");
         return { pending: (C.pendingBodyDiscoveries?.() ?? []).map(r => [r.room, r.victimId]), asked: globalThis.__dialogLog.slice(${dialogMarks.gm2}).map(d => d.title) };`);
+    // The held answer taken back if no body window used it, so no later window of the primary meets it.
+    await gm.eval(`await new Promise(r => setTimeout(r, 1200)); const q = globalThis.__dialogAnswers; const at = q.findIndex(f => f?.name === "holdBody"); if (at >= 0) q.splice(at, 1); return true;`, { timeout: 30000 });
     check("F3: Botan, the second witness - p2 hears the sound and is told, p1 hears nothing again, p3 elsewhere receives no packet; the discovery is pending on both GMs and stored, nobody gathered and no card; the primary and gm2, both full Gamemasters, were asked once each (2.0 line T1 MURDER-05: the window at every full GM, the first answer closing the rest)",
         f3d.p2.played === 1 && toldAlone(f3d.p2.notes) === 1 && f3d.p1.played === 0
             && f3d.p3.packets.length === 0 && f3d.p3.played === 0 && f3d.p3.notes.length === 0
