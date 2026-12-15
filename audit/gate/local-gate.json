@@ -5,7 +5,7 @@
     "id": "danganronpa-rpg",
     "version": "1.2.131"
   },
-  "commit": "69fe40f8c2ff7672a6ec90133fead0fc291e30b2",
+  "commit": "c11358853ecb18cc150237a9291352a83cdd7447",
   "bound": {
     "scripts": "4d50bc52c21a7b68077e32690ee8db263ca6a034",
     "styles": "28525a32643983fa05c58e046b777e856aaf4fb2",
@@ -25,8 +25,8 @@
     "audit/harness/scenarios/83-roll-integrity.mjs": "34abed6aeb225c69f7d9805b512539334066368b",
     "audit/harness/scenarios/84-viewports.mjs": "728b2c2ae9533e178568cb1acaaf8fe11817e083"
   },
-  "startedAt": "2026-12-15T09:42:51.525Z",
-  "finishedAt": "2026-12-15T09:43:01.289Z",
+  "startedAt": "2026-12-15T09:44:51.240Z",
+  "finishedAt": "2026-12-15T09:45:00.263Z",
   "host": {
     "node": "v22.23.5",
     "platform": "linux-x64",
@@ -123,11 +123,11 @@
       "id": "press-live-region",
       "layer": "press",
       "status": "passed",
-      "ranAt": "2026-12-15T09:43:01.216Z",
+      "ranAt": "2026-12-15T09:45:00.203Z",
       "evidence": [
         {
           "path": "audit/gate/evidence/press-live-region.json",
-          "sha256": "92fc51022045ab5aa0ea287199f8ee01da26bbdec2230cc52ed472922ff079e6",
+          "sha256": "441c6f027d8f832768c8e6abca122b08cd65a3c34478f724c8ca45fbb1d73813",
           "bytes": 2135
         }
       ]
@@ -140,6 +140,6 @@
     "notRun": 8
   },
   "verdict": "incomplete",
-  "digest": "sha256:78a7e516bff045f58d71956c7b8dce240ca77c0434a3d5e6e51771f75c0e46ea",
+  "digest": "sha256:e1c15a4f35cad5d62b158683646408847c9bda2b4bcc7f6b028464be6c24231e",
   "hmac": null
 }
