@@ -488,6 +488,9 @@ export const WINDOWS = [
     { id: "give", module: "gm-items.mjs", before: STUDENT, call: "m.gmGiveItemDialog(student)" },
     { id: "bullet", module: "gm-items.mjs", before: STUDENT, call: "m.giveTruthBulletDialog(student)" },
     { id: "students", module: "gm-students.mjs", call: "m.openWhoIsAliveDialog()" },
+    // The Repairs window (2.0 line T4, PANEL-01), with the two voice rows it holds since 15.12.2026 (the owner: "fix voice i
+    // everyone in one voice room do zakladki fix"): the table that cut every button (the audit of 1.2.130, UX-01).
+    { id: "repairs", module: "repair-window.mjs", call: "m.openRepairs()" },
     { id: "projects", module: "projects-ui.mjs", call: "m.openProjectManager()" },
     { id: "sound-player", client: "p1", module: "sound-panel.mjs", call: "m.openSoundDialog()" },
     { id: "look-player", client: "p1", module: "look.mjs", call: "m.openLookDialog()" },

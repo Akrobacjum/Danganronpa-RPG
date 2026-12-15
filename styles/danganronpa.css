@@ -19206,7 +19206,7 @@ body.drpg-high-contrast #token-hud.drpg-token-hud :is(.control-icon, .palette.pa
 .drpg-motives {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.75rem;
     margin-bottom: 0.75rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--drpg-line-strong);
@@ -19220,37 +19220,73 @@ body.drpg-high-contrast #token-hud.drpg-token-hud :is(.control-icon, .palette.pa
 .drpg-motive > p {
     margin: 0;
 }
-/* The Students window's cell: the two states on one line, the button after them. */
-.drpg-motive-cell {
-    white-space: nowrap;
-    margin-right: 0.25rem;
+/* THE TAB'S TYPE, MONOKUMA LEGACY (15.12.2026; the owner: "Poprawmy czytelnosc motywow w karcie postaci (aktualnie
+   wszystkie fonty maja 1 rozmiar). Trzymaj sie tego co juz mamy ustalone w stylach wizualnych motywu"). Read before on
+   the sheet stand-in (audit/style-harness.html `?sheet=parts`, the section's markup put on the Personal tab, Chromium
+   1920x1080): the title, a motive's words and its state lines all 16 px, a heading 13.28 px, every one in the ink of
+   the page around it. Each part on the rung the sheet already gives its kind: the title a section header as the sheet's
+   others ("Section headers become solid Bone", above: the Bone bar, Ink capitals at the floor), a motive's name the
+   label rung (13 px) in Bone capitals, its words the body rung (16 px), its state and report lines a step down in the dimmed
+   ink of something secondary (13 px). After, the same reading: 11 px on the bar, 13, 16 and 13; the blocks 0.75rem apart
+   (0.5 before) in both themes. Stained Glass has its own (stained-glass.css, the same note). */
+body:not(.drpg-theme-stained-glass) .application.sheet.actor .drpg-motives > h4 {
+    margin: 0;
+    padding: 3px 7px;
+    border-radius: 2px;
+    background: var(--drpg-bone);
+    color: var(--drpg-ink);
+    font-size: var(--drpg-text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
+body:not(.drpg-theme-stained-glass) .application.sheet.actor .drpg-motive > h5 {
+    color: var(--drpg-bone);
+    font-size: var(--drpg-text-sm);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+body:not(.drpg-theme-stained-glass) .application.sheet.actor .drpg-motive > h5 .notes,
+body:not(.drpg-theme-stained-glass) .application.sheet.actor .drpg-motive > p.notes {
+    color: var(--drpg-dim);
+    font-size: var(--drpg-text-sm);
+    letter-spacing: normal;
+    text-transform: none;
+}
+body:not(.drpg-theme-stained-glass) .application.sheet.actor .drpg-motive > p:not(.notes) {
+    color: var(--drpg-bone);
+    font-size: var(--drpg-text-base);
+    line-height: 1.35;
+}
+/* The Students window's cell: a line a motive, a reported one's Pass beside it, and the Edit button under them (two
+   states on one line beside the button until 15.12.2026: motives-ui.mjs `motiveCell`'s note). */
+.drpg-motive-cell {
+    display: block;
+    margin-bottom: 4px;
+}
+.drpg-motive-cell-line {
+    display: block;
+    white-space: nowrap;
+}
+.drpg-motive-cell-line + .drpg-motive-cell-line { margin-top: 2px; }
+.drpg-motive-cell-line[data-drpg-motive-state="none"] { color: var(--drpg-kit-help-ink); }
 /* The Monokuma Motive passed: one card, a row per student with the Hope that landed. */
 .drpg-motive-hope {
     margin: 0.25rem 0 0;
     padding-left: 1.25rem;
 }
 
-/* 2.0 line T2c (split from line T2), EXP-GM-01, 28.11.2026: who is connected, in the GM panel's standing block under the
-   primary's line (gm-panel.mjs `connectedListHtml`) and in the Students window's Connection column (gm-students.mjs
-   `whereAndWhoCells`). One line a player's account; an account not connected reads in the dimmed ink of something
-   unavailable, its words saying so as well, so the state changes the look and never the layout (the owner's rule of
-   10.11). Nothing here reaches a player: both are a GM's windows, and Foundry's own list stays hidden as before. */
-.drpg-gmp-connected h4 {
-    margin: 0.25em 0 0.1em;
+/* 2.0 line T2c (split from line T2), EXP-GM-01, 28.11.2026: who is connected, in the GM panel's roster, "Player status"
+   (gm-panel.mjs `playerCellHtml`; a list of its own under the primary's line until 15.12.2026) and in the Students
+   window's Player column (gm-students.mjs `whereAndWhoCells`). One line a player's account: its name, then the state in
+   the help line's ink; an account not connected reads in the dimmed ink of something unavailable, its words saying so as
+   well, so the state changes the look and never the layout (the owner's rule of 10.11). Nothing here reaches a player:
+   both are a GM's windows, and Foundry's own list stays hidden as before. */
+.drpg-gmp-roster td.drpg-data-col-player {
+    white-space: nowrap;
 }
-.drpg-gmp-connected ul {
-    list-style: none;
-    margin: 0 0 0.4em;
-    padding: 0;
+.drpg-gmp-player-state {
+    color: var(--drpg-kit-help-ink);
 }
-.drpg-gmp-connected li {
-    margin: 0;
-    padding: 0;
-}
-.drpg-gmp-connected-name {
-    font-weight: bold;
-}
-:is(.drpg-gmp-connected li, .drpg-window-alive span)[data-drpg-connected="no"] {
+:is(.drpg-gmp-player, .drpg-window-alive span)[data-drpg-connected="no"] {
     color: var(--drpg-dim);
 }

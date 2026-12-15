@@ -23,7 +23,7 @@ import { studentActors, actingStudents } from "./monokuma.mjs";
 import { error, plural, esc, primaryGmId, isPrimaryGm, hiddenByGm } from "./utils.mjs";
 import { keepLive, alreadyOpen, RAISED } from "./live.mjs";
 import { launcher, drpgWindow, box, dataTable, tipAttr, tipText, WINDOW_HELP } from "./ui-kit.mjs";
-import { SETTINGS, bodyDiscovery, bodyFoundSinceTrial, seasonEpoch, getSetting } from "./settings.mjs";
+import { SETTINGS, bodyDiscovery, bodyFoundSinceTrial, seasonEpoch } from "./settings.mjs";
 import { bodiesToDiscover, announcedIn, chapterEndStopped, pendingBodyDiscoveries } from "./chapter.mjs";
 import { flagsHeldNow } from "./sheet-audit.mjs";
 import { roomOfToken } from "./movement.mjs";
@@ -33,7 +33,7 @@ import { firstOutstandingStep } from "./season-setup.mjs";
 import { roundOf, readyRecord } from "./boundary.mjs";
 import { trialNextStep, trialStepView, trialStepText } from "./trial-floor.mjs";
 import { openWhoIsAliveDialog } from "./gm-students.mjs";
-import { voiceRoomsLabelKey, voiceRoomsRefusal, toggleVoiceRooms, openRepairs } from "./repair-window.mjs";
+import { openRepairs } from "./repair-window.mjs";
 import { copyImpossible } from "./case-copy.mjs";
 
 export { openWhoIsAliveDialog, applyAliveStates } from "./gm-students.mjs";
@@ -168,8 +168,9 @@ export function injectLauncher() {
 /*
  * WHAT OPENS, AND WHEN.
  * --------------------------------------------------------------------------
- * The panel is thirteen tiles long (PANEL_SECTIONS: 3 + 3 + 4 + 3, counted 21.11.2026; "thirty" until the audit's
- * D 156, 1.2.122) and a GM uses a few of them in any given
+ * The panel is fourteen tiles long (PANEL_SECTIONS: 4 + 3 + 4 + 3, counted 15.12.2026, when Motives, Fix voice and
+ * Everybody in one voice room left it; seventeen before, which this line still called "thirteen" - the audit of
+ * 1.2.130, CD-39; "thirty" until the audit's D 156, 1.2.122) and a GM uses a few of them in any given
  * minute. Which five is not a mystery - it is written on the clock. So each
  * section declares the phases it belongs to, and the panel opens with those
  * expanded and everything else folded away.
@@ -235,12 +236,16 @@ const PANEL_SECTIONS = [
             //   Listen in on a voice room - removed outright (Dawid, 13.09):
             //     LiveKit shows the listener's tile to the room, so it never
             //     was a way to listen unseen. The voice reset it also carried
-            //     is a tile under Diagnostics since E49 A2 (its own note there).
+            //     was a tile under Diagnostics from E49 A2 and is a row of the
+            //     Repairs window since 15.12.2026 (the note in Diagnostics).
             // MONOKUMA'S ANNOUNCEMENT (2.0 line T4, EXP-GM-08, 27.11.2026): to the school, a room or a student, in a window
             // of its own (announce.mjs, read by import() as the Sound tile reads music.mjs).
-            { key: "announce", icon: "fa-bullhorn", labelKey: "DRPG.Announce.tile", run: () => import("./announce.mjs").then(m => m.openAnnounce()) },
-            // The players' motives (2.0 line T5, D2-23): its own function, below.
-            motivesTile()
+            { key: "announce", icon: "fa-bullhorn", labelKey: "DRPG.Announce.tile", run: () => import("./announce.mjs").then(m => m.openAnnounce()) }
+            // MOTIVES IS NO TILE SINCE 15.12.2026 (the owner: "W gm panel wrzucimy motives jako kolumne w students z
+            // przyciskiem edit motives. Tam edytujemy motywy jednego ucznia"). The 2.0 line T5's tile opened an overview
+            // (motives-ui.mjs `openMotivesOverview`, still the console's `game.drpg.motives.overview()`); a student's two
+            // motives are edited, and a report passed, from that student's cell of the Students window's Motives column
+            // (motives-ui.mjs `motiveCell`), and the Monokuma Motive in Killing game rules, as before.
         ]
     },
     {
@@ -336,30 +341,10 @@ const PANEL_SECTIONS = [
             // What has gone wrong since this page loaded. See `openFailureLog`.
             { key: "failureLog", icon: "fa-bug", labelKey: "DRPG.Failures.title",
               run: () => openFailureLog() },
-            // "Re-send everybody's voice room" - the one button the removed eavesdrop
-            // window also carried, kept as its own tile. A resync since E19 C4
-            // (voice.mjs `resetAllVoice`), no longer everybody to the main room.
-            // Here since E49 A2 (the owner, 10.11.2026: "Re-send everybody's voice room wrzucmy do diagnostics"): it
-            // repairs a voice room that went wrong, which is what this section is for; it was in Between sessions.
-            // DRAWN DISABLED ON A GM WHO IS NOT THE PRIMARY (1.2.122 line ITEMS; the audit's CTRL-85), with the words its
-            // refusal said, as the Settings tile is drawn for a GM who may not: only the primary re-sends the rooms.
-            { key: "voiceReset", icon: "fa-microphone-lines", labelKey: "DRPG.Panel.voiceReset",
-              // And live on a second full GM, whose press is sent to the primary (E128, voice.mjs `resetVoiceFromHere`).
-              disabled: () => !isPrimaryGm() && game.user?.role !== CONST.USER_ROLES.GAMEMASTER,
-              disabledReason: () => game.i18n.format("DRPG.Voice.resetRefused.primary", { name: game.users.get(primaryGmId())?.name ?? "?" }),
-              run: async () => {
-                  const { resetVoiceFromHere } = await import("./voice.mjs");
-                  const { avclientActive } = await import("./voice-client.mjs");
-                  const n = await resetVoiceFromHere();
-                  // A second GM's refusal is said already: the primary's relayed reason (voice.mjs `resetVoiceFromHere`, 2.0 line
-                  // T3 VOICE-09), or the bridge's (E128); below is this browser's own.
-                  if (n === null && !isPrimaryGm()) return null;
-                  if (n !== null) return ui.notifications.info(plural("DRPG.Voice.resetDone", { n }));
-                  const name = game.users.get(primaryGmId())?.name ?? "";
-                  ui.notifications.warn(avclientActive()
-                      ? game.i18n.format("DRPG.Voice.resetRefused.primary", { name })
-                      : game.i18n.localize("DRPG.Voice.resetRefused.livekit"));
-              } },
+            // FIX VOICE IS A ROW OF REPAIRS SINCE 15.12.2026 (the owner: "W gm panel wrzucmy fix voice i everyone in one
+            // voice room do zakladki fix"): the tile "Re-send everybody's voice room" (E49 A2 put it here; a resync since
+            // E19 C4, voice.mjs `resetAllVoice`) is the Repairs window's first row (repair-window.mjs `VOICE_REPAIRS`),
+            // greyed there as it was here for an Assistant GM off the primary, and live on a second full GM (E128).
             // THE CASE (E04; one tile since E47-C3, the owner's 27.09: "Back up the case and Restore the case become one
             // tile in the Diagnostics section, opening one window with both actions and the last copy's age"): what
             // lives only in GM browsers - the answer keys, the traces, the cast, the Mastermind - to one file and back.
@@ -383,17 +368,8 @@ const PANEL_SECTIONS = [
             // in. `game.drpg.resetAllActions()` is still there for a GM who
             // genuinely needs to repair a botched advance.
             //
-            // 2.0 LINE T4'S TILES, TOGETHER AT THE END (27.11.2026; docs/dev/v2/LINE-T4.md). EVERYBODY IN ONE VOICE ROOM
-            // (VOICE-03): the way out when LiveKit cannot keep up with the rooms, named by what a press does now (its
-            // words follow `voiceEnabled`), asked first before the rooms go; the setting's own `onChange` does the rest.
-            // repair-window.mjs's header says more.
-            // Its label a getter, read each time `tileHtml` draws it; written with defineProperty, as R22 reads a getter's
-            // name as a call.
-            Object.defineProperty({ key: "voiceRooms", icon: "fa-people-group",
-                disabled: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) !== null,
-                disabledReason: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) ?? "",
-                run: () => toggleVoiceRooms({ refusal: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) }) },
-            "labelKey", { get: () => voiceRoomsLabelKey(), enumerable: true }),
+            // EVERYBODY IN ONE VOICE ROOM (2.0 line T4, VOICE-03, 27.11.2026) is the Repairs window's second row since
+            // 15.12.2026, with Fix voice: its words follow `voiceEnabled` there (repair-window.mjs `voiceRowWords`).
             // REPAIRS (PANEL-01): the console's repair tools in a window of their own, each the function it was, asked
             // first; "Refill everyone's actions" among them, last and with this comment's warning beside it.
             { key: "repairs", icon: "fa-screwdriver-wrench", labelKey: "DRPG.Repair.tile", run: () => openRepairs() }
@@ -514,21 +490,6 @@ const EXTRA_ACTIONS = {
    again after each tile pressed in them. The sections as they stood when the tile was pressed are kept here, read by the
    next panel's first build and then dropped; the redraws inside one window keep theirs as before (live.mjs `capture`). */
 let keptFolds = null;
-
-/**
- * THE PANEL'S TILE "MOTIVES" (2.0 line T5, D2-23 and D2-24; SPEC-MOTIVES.md "Interfejs": "Panel GM-a, Students: cele
- * kazdego ucznia, ich stan i przycisk zaliczenia"). Opens the overview (motives-ui.mjs `openMotivesOverview`): the
- * Monokuma Motive, the reports waiting, every student's two motives. Greyed while the table plays without motives (the
- * world setting `motivesEnabled`, D2-24 #1), with the reason.
- */
-function motivesTile() {
-    return {
-        key: "motives", icon: "fa-bullseye", labelKey: "DRPG.Motives.tile",
-        disabled: () => getSetting(SETTINGS.motivesEnabled) === false,
-        disabledReason: "DRPG.Motives.tileOff",
-        run: () => import("./motives-ui.mjs").then(m => m.openMotivesOverview())
-    };
-}
 
 export function buildSections() {
     // The clock decides what opens. See the note on PANEL_SECTIONS.
@@ -704,7 +665,7 @@ export async function openGmPanel() {
  * Two regions rather than one, deliberately. They change on different clocks:
  * the suggestion line moves whenever anybody spends anything, the tiles only
  * when the world opens or closes a door. Rebuilding the tiles on every actor
- * update would be thirteen tiles redrawn each time a player marks a Stress.
+ * update would be every tile redrawn each time a player marks a Stress.
  *
  * The inputs to both answers are flags on an actor (actions left, the free Move, dead or a Monocub), this module's
  * world settings (the clock, the incident, the Eclipse, the trial's floor and progress) and, on a GM, four GM stores
@@ -733,15 +694,14 @@ function keepPanelFresh(dialog) {
     });
 
     /* THE TILES WAKE ON THEIR OWN KEYS (E44 C2b, 04.11.2026; audit S10-58). Without `settings` every write of a
-       module setting redrew the thirteen tiles, a player's action among them. What the tiles print is the clock (the
+       module setting redrew the tiles, a player's action among them. What the tiles print is the clock (the
        phase opens a section, `clock.eclipse` shuts the murder tile: `isEclipse`), the incident (since E47-C3 it keeps
-       the murder tile live in an Eclipse and marks it current: `murderState`), the case's backup mark (the case
-       tile's age, `backupAge`) and, since the 2.0 line T4 (VOICE-03, 27.11.2026), the voice rooms' switch (the voice
-       rooms tile's words, `voiceEnabled`) and, since the 2.0 line T5 (D2-24 #1), the motives' switch (the Motives tile
-       drawn off while the table plays without motives, `motivesTile`: `motivesEnabled`), read by `buildSections` and
-       nothing else, in every state; R1317 builds the region with `game.settings.get` counted and holds the reads to this
-       list. (R1317 reads the call's `watch` within 900 characters of its `keepLive(`, comments counted as blanks: the
-       sentence on `motivesEnabled` stands here, not beside the list, since the assembly of the 2.0 lines.)
+       the murder tile live in an Eclipse and marks it current: `murderState`) and the case's backup mark (the case
+       tile's age, `backupAge`), read by `buildSections` and nothing else, in every state; R1317 builds the region with
+       `game.settings.get` counted and holds the reads to this list. The voice rooms' switch (`voiceEnabled`, 2.0 line
+       T4) and the motives' (`motivesEnabled`, 2.0 line T5) were on it while their tiles stood here; both tiles left on
+       15.12.2026 (the voice rooms to the Repairs window, the motives to the Students window's column). (R1317 reads the
+       call's `watch` within 900 characters of its `keepLive(`, comments counted as blanks.)
        The standing block above keeps no list, deliberately: `nextStep` reads a different setting on each of its
        branches (the incident, the readiness round, a stopped chapter's end, the trial's progress and floor, the
        body's hold), and one build reads only the branch the world is on - a list measured from it would leave the
@@ -750,11 +710,11 @@ function keepPanelFresh(dialog) {
         region: ".drpg-gmp-sections",
         build: () => buildSections(),
         /* And Foundry's permission table (1.2.122 line ITEMS; the audit's REFR-47: the Settings tile is drawn disabled for
-           a GM who may not modify settings, and a grant while the panel stood left it so) and a GM connecting or leaving
-           (the voice reset is drawn disabled off the primary, CTRL-85), and the primary moving at a GM's `bridge.gmReady`
-           or a role written (`drpgPrimaryChanged`, 2.0 line T2, PRIM-02). Neither is a key of the module, which R1317
-           holds `settings` to. */
-        watch: { settings: [SETTINGS.clock, SETTINGS.murderState, SETTINGS.caseMark, SETTINGS.voiceEnabled, SETTINGS.motivesEnabled], settingKeys: ["core.permissions"], hooks: ["userConnected", "drpgPrimaryChanged"] }
+           a GM who may not modify settings, and a grant while the panel stood left it so), not a key of the module, which
+           R1317 holds `settings` to. A GM connecting or leaving and the primary moving (`drpgPrimaryChanged`) were heard
+           here for the voice reset, drawn disabled off the primary (CTRL-85); it is a row of Repairs since 15.12.2026,
+           and no tile reads the primary now. */
+        watch: { settings: [SETTINGS.clock, SETTINGS.murderState, SETTINGS.caseMark], settingKeys: ["core.permissions"] }
     });
 }
 
@@ -1253,7 +1213,6 @@ function buildPanelContent() {
     return `<div class="drpg-gmp-standing">
                 ${caseLine}
                 ${primaryLineHtml()}
-                ${connectedListHtml()}
                 ${PANEL_ROSTER ? rosterTableHtml() : ""}
                 <h3>${foundry.utils.escapeHTML(campaignName(clock))}</h3>
                 <p class="drpg-gmp-clockline"><strong>${clockSummary(clock)}</strong>
@@ -1287,31 +1246,48 @@ export function primaryLineHtml({ id = primaryGmId(), me = game.user?.id, users 
 }
 
 /**
- * WHO IS CONNECTED, UNDER THE PRIMARY'S LINE (2.0 line T2c, EXP-GM-01, split from line T2, 28.11.2026; F1-blind-gm
- * EXP-GM-01, E-GM-97; F3 S2 J1 red on both GMs). The module hides Foundry's players list from everybody, GMs too
- * (danganronpa.css, `#players`), and said its own windows stood in for it - none showed a connection, but the readiness
- * round's window and a vote's list of addressees. One line a player's account, never a GM's: the account's name, the
- * character it plays (its assigned character, else the first student it owns, else `DRPG.Panel.noCharacter`) and
- * `DRPG.Panel.connected` "connected" or `DRPG.Panel.notConnected` "not connected", with `data-drpg-connected` "yes" or
- * "no" on the line - the same line in both states, so a connection changes its look and never the panel's layout (the
- * owner's rule of 10.11). The panel is a GM's window, so nothing changes for a player: Foundry's list stays hidden there
- * as before. The standing block redraws on `userConnected` (`keepPanelFresh`). No player account: nothing is drawn.
- * Exported for R9060 and E132 T2c EXP-GM-01; `users` is the suite's stand-in.
+ * WHO PLAYS, AND WHETHER THEY ARE CONNECTED: THE ROSTER'S PLAYER COLUMN (2.0 line T2c, EXP-GM-01, 28.11.2026; in the
+ * roster since 15.12.2026, the owner: "Connected z gm panels wrzucmy w tabele 'what each students has left' ... a napis
+ * zmienmy na 'player status'"). The module hides Foundry's players list from everybody, GMs too (danganronpa.css,
+ * `#players`). Until 15.12 this was a list of its own under the primary's line ("Players": an account, the student it
+ * plays, connected or not), and the roster under it named the same students a second time. Now the roster says it, in a
+ * column of its own: each player account that owns the row's student (utils.mjs `ownerIdsOf`'s test, co-owners too, in
+ * name order), its name with `data-drpg-connected` "yes" or "no" and `data-drpg-user`, and `DRPG.Panel.connected` or
+ * `DRPG.Panel.notConnected` - the same words in both states, so a connection changes the look and never the layout (the
+ * owner's rule of 10.11); "-" for a student no player owns. Never a GM's account. The standing block redraws on
+ * `userConnected` and on an actor's write, which an ownership change is (`keepPanelFresh`). Nothing reaches a player:
+ * the panel is a GM's window.
  */
-export function connectedListHtml({ users = game.users } = {}) {
+export function playerCellHtml(owners = []) {
     const L = key => game.i18n.localize(key);
-    const players = [...(users ?? [])].filter(u => u && !u.isGM).sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
-    if (!players.length) return "";
-    const playing = user => user.character?.name
-        ?? studentActors().find(a => a.testUserPermission?.(user, "OWNER"))?.name ?? L("DRPG.Panel.noCharacter");
-    const rows = players.map(user => {
+    const sorted = [...owners].filter(u => u && !u.isGM).sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
+    if (!sorted.length) return "-";
+    return sorted.map(user => {
         const on = Boolean(user.active);
-        return `<li data-drpg-connected="${on ? "yes" : "no"}" data-drpg-user="${esc(user.id)}">`
-            + `<span class="drpg-gmp-connected-name">${esc(user.name ?? "?")}</span> `
-            + `<span class="drpg-gmp-connected-character">${esc(game.i18n.format("DRPG.Panel.plays", { actor: playing(user) }))}</span> `
-            + `<span class="drpg-gmp-connected-state">${esc(L(on ? "DRPG.Panel.connected" : "DRPG.Panel.notConnected"))}</span></li>`;
-    }).join("");
-    return `<div class="drpg-gmp-connected"${tipAttr("DRPG.Panel.connectedTooltip")}><h4>${esc(L("DRPG.Panel.connectedHeading"))}</h4><ul>${rows}</ul></div>`;
+        return `<span class="drpg-gmp-player" data-drpg-connected="${on ? "yes" : "no"}" data-drpg-user="${esc(user.id)}">`
+            + `<span class="drpg-gmp-player-name">${esc(user.name ?? "?")}</span> `
+            + `<span class="drpg-gmp-player-state">${esc(L(on ? "DRPG.Panel.connected" : "DRPG.Panel.notConnected"))}</span></span>`;
+    }).join("<br>");
+}
+
+/**
+ * The player accounts the roster's rows do not name (15.12.2026, with the column above): a player whose student does not
+ * act this time of day - dead, not yet found, or none assigned - was a line of the old list and keeps a row, after the
+ * students', dimmed: the student it plays (its assigned character, else the first student it owns, else
+ * `DRPG.Panel.noCharacter`), "-" for the actions and the moves, and its own Player cell. `users` and `students` are the
+ * suite's stand-ins (R9060).
+ */
+export function unlistedPlayerRows(roster, { users = game.users, students = studentActors } = {}) {
+    const named = new Set();
+    for (const a of roster) for (const u of users ?? []) if (u && !u.isGM && a?.testUserPermission?.(u, "OWNER")) named.add(u.id);
+    const playing = user => user.character?.name ?? students().find(a => a.testUserPermission?.(user, "OWNER"))?.name ?? null;
+    return [...(users ?? [])].filter(u => u && !u.isGM && !named.has(u.id))
+        .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")))
+        .map(user => {
+            const actor = playing(user);
+            return { player: user.id, name: actor ? esc(actor) : `<span class="notes">${esc(game.i18n.localize("DRPG.Panel.noCharacter"))}</span>`,
+                actions: "-", moves: "-", owners: playerCellHtml([user]), spent: true };
+        });
 }
 
 /**
@@ -1382,11 +1358,12 @@ export const PANEL_ROSTER = true;
  *     `eclipseAllowanceFor`: 2, fewer under a darkening, plus a room action's extra crossings), or "Any room" where the
  *     Eclipse places freely (the Night Eclipse: `null`). The actions are the coming time of day's, refilled as the
  *     Eclipse opened (eclipse.mjs `startEclipse`), and the Free Move is not spent in the dark.
- * The same three columns in every state (the owner's rule of 10.11: a state changes look, never layout); a student with
+ * The same four columns in every state (three until 15.12.2026, when the Player column came in: `playerCellHtml`) (the owner's rule of 10.11: a state changes look, never layout); a student with
  * nothing left is dimmed (`data-drpg-spent`). The roster is `actingStudents`' (the living cast and a Monocub), as before.
  * `crossings` is the Eclipse's reading, a parameter for R8810's stand-ins. Exported for R8810 and the tier-2 reading.
  */
-export function rosterTableHtml(roster = actingStudents(), { eclipse = isEclipse(), crossings = a => [eclipseMovesLeft(a), eclipseAllowanceFor(a)] } = {}) {
+export function rosterTableHtml(roster = actingStudents(), { eclipse = isEclipse(), crossings = a => [eclipseMovesLeft(a), eclipseAllowanceFor(a)],
+    users = game.users, students = studentActors } = {}) {
     const L = key => game.i18n.localize(key);
     const tip = text => `data-tooltip="${esc(text)}" aria-label="${esc(text)}"`;
     const rows = roster.map(a => {
@@ -1408,18 +1385,24 @@ export function rosterTableHtml(roster = actingStudents(), { eclipse = isEclipse
             moves = `<span data-drpg-free-move="${free ? "yes" : "no"}" ${tip(said)}>${free ? 1 : 0} / 1</span>`
                 + (sprint ? ` <span class="drpg-gmp-roster-extra" data-drpg-sprint="${sprint}" ${tip(plural("DRPG.Actions.sprintBanked", { n: sprint }))}>+${sprint}</span>` : "");
         }
-        return { name: `${esc(a.name)}${cub}`, actions, moves, id: a.id, spent: left === 0 && !burst };
+        const owners = [...(users ?? [])].filter(u => u && !u.isGM && a.testUserPermission?.(u, "OWNER"));
+        return { name: `${esc(a.name)}${cub}`, actions, moves, owners: playerCellHtml(owners), id: a.id, spent: left === 0 && !burst };
     });
+    // The players no row names, after the students (`unlistedPlayerRows`).
+    rows.push(...unlistedPlayerRows(roster, { users, students }));
     return `<div class="drpg-gmp-roster" data-drpg-eclipse="${eclipse ? "yes" : "no"}">${dataTable({
         columns: [
             { key: "name", label: L("DRPG.Panel.character") },
             { key: "actions", label: L("DRPG.Actions.label"), num: true },
-            { key: "moves", label: L("DRPG.Panel.moves"), num: true }
+            { key: "moves", label: L("DRPG.Panel.moves"), num: true },
+            { key: "owners", label: L("DRPG.Panel.playerColumn"), cls: "player" }
         ],
         rows,
         empty: "DRPG.Panel.noCharacters",
+        // "Player status" since 15.12.2026 (the owner), "What each student has left this time of day" before: the table
+        // says who plays and whether they are here as well.
         caption: L("DRPG.Panel.rosterCaption"),
-        rowAttrs: r => ({ "data-drpg-actor": r.id, "data-drpg-spent": r.spent })
+        rowAttrs: r => ({ "data-drpg-actor": r.id ?? null, "data-drpg-player": r.player ?? null, "data-drpg-spent": r.spent })
     })}</div>`;
 }
 

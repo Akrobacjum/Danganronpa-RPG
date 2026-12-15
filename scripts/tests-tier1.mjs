@@ -28067,7 +28067,7 @@ const INVARIANTS = [
             return [keys(voice.resetDone), "notActive" in voice, keys(voice.resetRefused), String(voice.resetRefused?.primary ?? "").includes("{name}"),
                 /main voice room|głównego pokoju/.test(JSON.stringify(voice.resetDone ?? {}))];
         });
-        const label = [en.DRPG?.Panel?.voiceReset, pl.DRPG?.Panel?.voiceReset !== "Zresetuj wszystkie pokoje głosowe"];
+        const label = [en.DRPG?.Repair?.voiceReset?.button, pl.DRPG?.Repair?.voiceReset?.button !== "Zresetuj wszystkie pokoje głosowe"];
         const sources = await moduleSources();
         const api = stripComments(sources.get("api.mjs") ?? ""), voice = stripComments(sources.get("voice.mjs") ?? "");
         must(api.length && voice.length, "api.mjs or voice.mjs is not among the module's sources - this would measure nothing");
@@ -56556,10 +56556,10 @@ const INVARIANTS = [
         const heads = [T("DRPG.Panel.character"), T("DRPG.Panel.openColumn"), T("DRPG.Panel.roleColumn"), T("DRPG.Panel.stateColumn"), T("DRPG.Actions.label"), T("DRPG.Panel.freeMove"),
             T("DRPG.Monocub.hope"), T("DRPG.Monocub.giveHopeColumn"), T("DRPG.Monocub.silenced"),
             T("DRPG.Panel.levelUpColumn"), T("DRPG.Panel.doColumn"),
-            // Line T2c's three after them (EXP-GM-01, EXP-GM-17, 28.11.2026; R9061, R9062).
-            T("DRPG.Panel.roomColumn"), T("DRPG.Panel.waitingColumn"), T("DRPG.Panel.connectionColumn"),
-            // The Microphone, last (2.0 line T4, VOICE-04, 27.11.2026; R9252): a column every row has, empty but a student's.
-            T("DRPG.Voice.micColumn"),
+            // Line T2c's three after them (EXP-GM-01, EXP-GM-17, 28.11.2026; R9061, R9062). The third "Connection" until
+            // 15.12.2026, Player since, with the Microphone's button under its lines (2.0 line T4, VOICE-04; R9252), which
+            // was a column of its own between it and Motives (gm-students.mjs `withMicIn`).
+            T("DRPG.Panel.roomColumn"), T("DRPG.Panel.waitingColumn"), T("DRPG.Panel.playerColumn"),
             // 2.0 line T5 (D2-23): the Motives column last, while the table plays with motives (motives-ui.mjs `motiveColumn`).
             ...(game.settings.get(MODULE_ID, SETTINGS.motivesEnabled) !== false ? [T("DRPG.Motives.column")] : [])];
         const shown = [["students", students], ["monokumas", kumas], ["notInClass", npcs]].filter(([, list]) => list.length);
@@ -56900,14 +56900,16 @@ const INVARIANTS = [
         }), stableJson({
             // E49 A2 moved three tiles and took one out (R3345 holds the four moves): the order as it stands after them.
             // The 2.0 line T4 (27.11.2026): Monokuma's announcement last in Now (EXP-GM-08, R9254).
-            // 2.0 line T5 (D2-23): "motives", the players' motives' overview, last of the standing tiles.
-            tiles: [["now", ["whoIsAlive", "projects", "sound", "announce", "motives"]], ["case", ["murder", "investigation", "trial"]],
+            // 2.0 line T5 (D2-23): "motives", the players' motives' overview, last of the standing tiles - until 15.12.2026, when
+            // it left the panel for the Students window's Motives column (the owner: "motives jako kolumne w students").
+            tiles: [["now", ["whoIsAlive", "projects", "sound", "announce"]], ["case", ["murder", "investigation", "trial"]],
                 // E49 A1d: Reset the season into Season setup, Settings in its place (R3532). E49 A1e: Edit campaign, Despair Flow,
                 // Killing game rules and The Mastermind into Season setup (R3582).
                 ["between", ["roomSetup", "tables", "seasonSetup", "settings"]],
                 // The 2.0 line T4 (27.11.2026): its tiles together at the end of Diagnostics, voice rooms (VOICE-03, R9251)
-                // and Repairs (PANEL-01, R9249).
-                ["fixes", ["failureLog", "voiceReset", "caseWindow", "voiceRooms", "repairs"]]],
+                // and Repairs (PANEL-01, R9249). 15.12.2026: Fix voice and the voice rooms are rows of Repairs since (the
+                // owner: "fix voice i everyone in one voice room do zakladki fix").
+                ["fixes", ["failureLog", "caseWindow", "repairs"]]],
             caseTile: ["fixes", en["DRPG.Case.tile"] === undefined ? "?" : game.i18n.localize("DRPG.Case.tile"), age],
             diag: [0, 2], en: [], pl: [], keys: [[false, false], [false, false]]
         }), "{tiles: every section's tiles in order; caseTile: [its section, label, second line]; diag: [diagnostics.mjs's \"(Back up the case)\", its lines naming "
@@ -70585,7 +70587,7 @@ const INVARIANTS = [
             JSON.stringify({ en: [true, false], pl: [true, false], did: true, lifted: true }),
             "{en, pl: [the words name the Students window, the words still name the list or the channel]; did: toggleBlock wrote; lifted: what it wrote takes the player's own block off}");
     }],
-    ["R9251 - Diagnostics turns the voice rooms off and on (2.0 line T4, VOICE-03): repair-window.mjs names the tile by what a press will do - Everybody in one voice room while the rooms are on, Turn the voice rooms on while they are off - asks before it turns them off, Cancel writing nothing, writes `voiceEnabled` at once when it turns them on, and refuses with its reason a GM who may not write the settings or a world with no LiveKit; gm-panel.mjs draws the tile in Diagnostics after The case, the line's tiles together at the end, under the setting's state", async () => {
+    ["R9251 - the Repairs window turns the voice rooms off and on (2.0 line T4, VOICE-03): repair-window.mjs names the tile by what a press will do - Everybody in one voice room while the rooms are on, Turn the voice rooms on while they are off - asks before it turns them off, Cancel writing nothing, writes `voiceEnabled` at once when it turns them on, and refuses with its reason a GM who may not write the settings or a world with no LiveKit; the Repairs window draws it as its second row, under the setting's state, and the GM panel no longer as a tile (15.12.2026)", async () => {
         /*
          * VOICE-03 (docs/dev/v2/F1-infra.md): "Voice in each room" stood in the Game settings window alone, and the GM
          * handbook's "When voice goes wrong" did not name it. Every reading here is the functions' with stand-ins handed
@@ -70613,16 +70615,18 @@ const INVARIANTS = [
             reasons: [R.voiceRoomsRefusal({ mayModify: () => false, liveKit: () => true }), R.voiceRoomsRefusal({ mayModify: () => true, liveKit: () => false }),
                 R.voiceRoomsRefusal({ mayModify: () => true, liveKit: () => true })]
         };
-        // The tile as the panel draws it, under the world's own setting.
+        // The row as the Repairs window draws it, under the world's own setting (15.12.2026: a row of Repairs, no longer a
+        // tile of Diagnostics - the owner: "fix voice i everyone in one voice room do zakladki fix"), and the panel without it.
         const P = await import("./gm-panel.mjs");
+        const panel = document.createElement("div");
+        panel.innerHTML = P.buildSections();
+        must(panel.querySelector('details[data-drpg-key="fixes"] [data-drpg-run="repairs"]'), "Diagnostics has no Repairs tile - this would measure nothing");
         const box = document.createElement("div");
-        box.innerHTML = P.buildSections();
-        const fixes = [...box.querySelectorAll('details[data-drpg-key="fixes"] [data-drpg-run]')].map(b => b.dataset.drpgRun);
-        const tile = box.querySelector('[data-drpg-run="voiceRooms"]');
-        const base = fixes.indexOf("caseWindow");
-        must(base >= 0, "Diagnostics has no The case tile - the line's tiles stand after it, so this would measure nothing");
-        read.tile = [fixes[base + 1] ?? null, tile?.querySelector("span")?.textContent === L(R.voiceRoomsLabelKey(R.voiceRoomsOn())),
-            tile?.disabled === (R.voiceRoomsRefusal() !== null)];
+        box.innerHTML = R.repairsHtml(new Map([["voiceRooms", { refusal: R.voiceRoomsRefusal(), choices: null }]]));
+        const rows = [...box.querySelectorAll("[data-drpg-repair]")].map(b => b.dataset.drpgRepair);
+        const tile = box.querySelector('[data-drpg-repair="voiceRooms"]');
+        read.tile = [rows.slice(0, 2), tile?.textContent === L(R.voiceRoomsLabelKey(R.voiceRoomsOn())),
+            tile?.disabled === (R.voiceRoomsRefusal() !== null), Boolean(panel.querySelector('[data-drpg-run="voiceRooms"], [data-drpg-run="voiceReset"]'))];
         const asked = [L("DRPG.Repair.voiceRoomsOff"), L("DRPG.Repair.voiceRoomsOffYes"), true, true];
         equal(JSON.stringify(read), JSON.stringify({
             labels: [L("DRPG.Repair.voiceRoomsOff"), L("DRPG.Repair.voiceRoomsOn")],
@@ -70631,8 +70635,8 @@ const INVARIANTS = [
             on: { did: true, asked: [], wrote: [true], told: [L("DRPG.Repair.voiceRoomsOnDone")] },
             refused: { did: null, asked: [], wrote: [], told: [] },
             reasons: [L("DRPG.SettingsWindow.mayNot"), L("DRPG.Repair.voiceRoomsNoLiveKit"), null],
-            tile: ["voiceRooms", true, true]
-        }), "{labels: [rooms on, rooms off]; each press: [answered, asked [title, yes, a body, a tip], wrote, told] - off and Yes, off and Cancel, on, refused; reasons: [no settings right, no LiveKit, neither]; tile: [the tile after the base's last (The case), its words by the state, greyed as the refusal says]}");
+            tile: [["voiceReset", "voiceRooms"], true, true, false]
+        }), "{labels: [rooms on, rooms off]; each press: [answered, asked [title, yes, a body, a tip], wrote, told] - off and Yes, off and Cancel, on, refused; reasons: [no settings right, no LiveKit, neither]; tile: [the Repairs window's first two rows, the switch's words by the state, greyed as the refusal says, a voice tile still in the GM panel]}");
     }],
     ["R9248 - a repair runs its console function only on Yes (2.0 line T4, PANEL-01): repair-window.mjs `runRepair` asks first for every row of `REPAIRS`, a Cancel and a closed question calling nothing, a Yes calling the row's `game.drpg` function once with its arguments - the pick of a row that picks, `{ drop: true }` for the dropped end, `{ force: true }` for the migration - and telling the GM what it answered; `repairState` greys a primary's row off the primary and a pick with nothing to pick, with the reason; the window's table hands a press its row and its pick, and a greyed button hands nothing", async () => {
         /*
@@ -70710,7 +70714,8 @@ const INVARIANTS = [
             noPick: null,
             states: { music: F("DRPG.Repair.primaryOnly", { name: "R9248 Kenji" }), musicHere: null, noneHidden: L("DRPG.Repair.unhide.noneHidden"),
                 hidden: { refusal: null, choices: [{ value: "R9248A", label: "R9248 Aiko" }] }, noStore: L("DRPG.Repair.reclaim.noneChanged") },
-            table: { buttons: Object.keys(want), greyed: [["music", "R9248 no"]], warned: true, pressed: [["fog", null], ["unhide", "R9248B"]] }
+            // 15.12.2026: the two voice rows stand first (R9251, R9353); not in `states`, so open.
+            table: { buttons: ["voiceReset", "voiceRooms", ...Object.keys(want)], greyed: [["music", "R9248 no"]], warned: true, pressed: [["fog", null], ["unhide", "R9248B"]] }
         }), "{keys: the rows in order; rows: each row's [Cancel, closed, Yes]: [answered, asked as its button with its effect, the console calls with their arguments, told]; noPick: a picking row with no pick; states: a primary's row off and on the primary, no one hidden, one hidden, no store changed; table: [its buttons, the greyed ones with their reason, the actions' warning drawn, what three presses handed on]}");
     }],
     ["R9249 - every repair is a console function, and Repairs is Diagnostics' last tile (2.0 line T4, PANEL-01): each row of repair-window.mjs `REPAIRS` names a function `game.drpg` holds (the object as it stands, not its source); gm-panel.mjs draws the tile `repairs`, Repairs in both languages, last in Diagnostics", async () => {
@@ -70729,6 +70734,47 @@ const INVARIANTS = [
             label: box.querySelector('[data-drpg-run="repairs"] span')?.textContent ?? null }),
         JSON.stringify({ missing: [], last: "repairs", words: ["Repairs", "Naprawy"], label: game.i18n.localize("DRPG.Repair.tile") }),
         "{missing: the rows' functions game.drpg does not hold; last: Diagnostics' last tile; words: the tile's [en, pl]; label: the drawn tile's words}");
+    }],
+    ["R9353 - Fix voice is the Repairs window's first row (15.12.2026; the owner: \"fix voice i everyone in one voice room do zakladki fix\"): repair-window.mjs `runVoiceRepair` runs the reset once and says how many rooms it sent, says the primary's or LiveKit's refusal on the primary when nothing was sent, says nothing more on a second GM (the reset said it), runs nothing on an Assistant GM who is not the primary, and hands the switch to its own road; `voiceRowWords` names the switch by the state; the panel draws neither tile", async () => {
+        /* The old tile's logic (gm-panel.mjs `voiceReset`, until 15.12.2026), moved with its row. Every reading goes through
+           the function's parameters - the reset, the switch, the notice, LiveKit's state, the primary and the role - so
+           nothing is sent and no setting written. Red before the move: no runVoiceRepair. */
+        must(game.user.isGM, "the voice rows are a GM's");
+        const R = await import("./repair-window.mjs");
+        must(typeof R.runVoiceRepair === "function" && typeof R.voiceRowWords === "function" && typeof R.voiceResetRefusal === "function",
+            "repair-window.mjs has no runVoiceRepair, voiceRowWords or voiceResetRefusal - the voice rows are not there");
+        const { plural, primaryGmId } = await import("./utils.mjs");
+        const L = key => game.i18n.localize(key);
+        const GM = CONST.USER_ROLES.GAMEMASTER, AGM = CONST.USER_ROLES.ASSISTANT;
+        const press = async (key, { n = 2, primary = true, role = GM, liveKit = true } = {}) => {
+            const resets = [], toggles = [], told = [];
+            const did = await R.runVoiceRepair(key, { primary, role, reset: async () => { resets.push(1); return n; },
+                toggle: async () => { toggles.push(1); return "R9353 toggled"; }, notify: (text, level = "info") => told.push([text, level]), liveKit: async () => liveKit });
+            return { did, resets: resets.length, toggles: toggles.length, told };
+        };
+        const read = {
+            done: await press("voiceReset"),
+            none: await press("voiceReset", { n: null }),
+            noLiveKit: await press("voiceReset", { n: null, liveKit: false }),
+            second: await press("voiceReset", { n: null, primary: false }),
+            assistant: await press("voiceReset", { primary: false, role: AGM }),
+            rooms: await press("voiceRooms"),
+            other: await press("R9353 nothing"),
+            words: [R.voiceRowWords("voiceRooms", { on: true }).button, R.voiceRowWords("voiceRooms", { on: false }).button, R.voiceRowWords("voiceReset").button],
+            refusals: [R.voiceResetRefusal({ primary: true, role: AGM }), R.voiceResetRefusal({ primary: false, role: GM }),
+                R.voiceResetRefusal({ primary: false, role: AGM, primaryName: "R9353 Kenji" })]
+        };
+        equal(JSON.stringify(read), JSON.stringify({
+            done: { did: 2, resets: 1, toggles: 0, told: [[plural("DRPG.Voice.resetDone", { n: 2 }), "info"]] },
+            none: { did: null, resets: 1, toggles: 0, told: [[game.i18n.format("DRPG.Voice.resetRefused.primary", { name: game.users.get(primaryGmId())?.name ?? "" }), "warn"]] },
+            noLiveKit: { did: null, resets: 1, toggles: 0, told: [[L("DRPG.Voice.resetRefused.livekit"), "warn"]] },
+            second: { did: null, resets: 1, toggles: 0, told: [] },
+            assistant: { did: null, resets: 0, toggles: 0, told: [] },
+            rooms: { did: "R9353 toggled", resets: 0, toggles: 1, told: [] },
+            other: { did: null, resets: 0, toggles: 0, told: [] },
+            words: [L("DRPG.Repair.voiceRoomsOff"), L("DRPG.Repair.voiceRoomsOn"), L("DRPG.Repair.voiceReset.button")],
+            refusals: [null, null, game.i18n.format("DRPG.Voice.resetRefused.primary", { name: "R9353 Kenji" })]
+        }), "{each press: [answered, resets run, switches run, told [text, level]] - done, nothing sent on the primary with LiveKit, without LiveKit, a second full GM, an Assistant GM, the switch, an unknown key; words: [switch on, off, Fix voice]; refusals: [an Assistant on the primary, a second full GM, an Assistant off the primary]}");
     }],
     ["R9223 - the host's refusal of the case's copy is told once and stops the tries (2.0 line T4, FORGE-01): case-copy.mjs `writeServerCopy`, on The Forge with an upload refused in the Forge's words, answers \"host\" both times, warns once with `DRPG.Case.copy.refused.host` that stays and logs one warning and no error, and `scheduleCopy` plans nothing after; the same refusal off The Forge, and any other error, is \"failed\" and an error as before; `hostRefusal` takes a 401 or 403 on The Forge alone", async () => {
         /*
@@ -74012,37 +74058,50 @@ const INVARIANTS = [
         equal(stableJson(read), stableJson([0, 1]), "[told after the copy's key, after the Monokuma Motive's key too]");
     }],
     // T2c gm-tools-messenger (split from T2)
-    ["R9060 - the GM panel lists who is connected: gm-panel.mjs `connectedListHtml` draws one line a player account (never a GM's), sorted by name, with `data-drpg-connected` \"yes\" or \"no\", the account's name, the student it plays (`DRPG.Panel.plays`; its assigned character, else `DRPG.Panel.noCharacter`) and `DRPG.Panel.connected` or `DRPG.Panel.notConnected`; nothing with no player account; `buildPanelContent` draws it under the primary's line in the standing block, which wakes on `userConnected` (2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
+    ["R9060 - the GM panel says who is connected, in its roster: gm-panel.mjs `rosterTableHtml`, captioned `DRPG.Panel.rosterCaption` \"Player status\", draws a Player column whose cell names each player account that owns the row's student (never a GM's), sorted by name, with `data-drpg-connected` \"yes\" or \"no\" and `DRPG.Panel.connected` or `DRPG.Panel.notConnected`, \"-\" for a student no player owns; a player no row names gets a dimmed row of its own (`unlistedPlayerRows`: the student it plays, else `DRPG.Panel.noCharacter`); no list of its own stands under the primary's line, and the standing block wakes on `userConnected` (2.0 line T2c, EXP-GM-01, 28.11.2026; in the roster since 15.12.2026, the owner: \"Connected z gm panels wrzucmy w tabele ... a napis zmienmy na 'player status'\")", async () => {
         /* F1-blind-gm EXP-GM-01 (F3 S2 J1 red on both GMs): the module hides Foundry's players list from everybody and no
-           window of its own said who was connected. Drawn from stand-in users (two players, one connected and holding an
-           assigned character, one not and holding none, and a GM), then with none but the GM; the standing block's order
-           and its wake read in the source (tier 1 opens no window). Red at 0d3d4f2: no `connectedListHtml`. */
+           window of its own said who was connected. 28.11.2026 drew a list under the primary's line; 15.12.2026 folds it
+           into the roster. Drawn from stand-ins (no world is written): two students, one owned by a connected player and
+           one by nobody; a player not connected who owns no acting student and holds an assigned character; one who holds
+           none; and a GM who owns everything. The standing block's parts and its wake read in the source (tier 1 opens no
+           window). Red at a8f89461: no Player column, the list under the primary's line. */
         const P = await import("./gm-panel.mjs");
-        const list = typeof P.connectedListHtml === "function" ? P.connectedListHtml : () => "";
         const users = [
             { id: "R9060GmGmGmGmGm1", name: "R9060 GM", isGM: true, active: true },
             { id: "R9060Zed00000001", name: "R9060 Zed", isGM: false, active: false, character: null },
-            { id: "R9060Ann00000001", name: "R9060 <i>Ann</i>", isGM: false, active: true, character: { name: "R9060 Aoi" } }
+            { id: "R9060Ann00000001", name: "R9060 <i>Ann</i>", isGM: false, active: true, character: null },
+            { id: "R9060Bea00000001", name: "R9060 Bea", isGM: false, active: false, character: { name: "R9060 Dead" } }
         ];
+        const owns = owner => ({ testUserPermission: u => u.isGM || u.id === owner });
+        const stand = (id, name, owner) => ({ id, name, system: { resources: { actions: { value: 1, max: 3 } } }, getFlag: () => undefined, ...owns(owner) });
+        const roster = [stand("R9060Aoi0000001", "R9060 Aoi", "R9060Ann00000001"), stand("R9060Kai0000001", "R9060 Kai", null)];
         const drawn = html => {
             const root = document.createElement("div");
             root.innerHTML = html;
-            return [...root.querySelectorAll(".drpg-gmp-connected li")].map(li => [li.dataset.drpgConnected ?? null, li.dataset.drpgUser ?? null,
-                li.textContent.replace(/\s+/g, " ").trim(), Boolean(li.querySelector("i"))]);
+            const heads = [...root.querySelectorAll("thead th")].map(th => th.textContent.trim());
+            const at = heads.indexOf(game.i18n.localize("DRPG.Panel.playerColumn"));
+            return { caption: root.querySelector("caption")?.textContent.trim() ?? null, player: at,
+                rows: [...root.querySelectorAll("tbody tr")].map(tr => [tr.dataset.drpgActor ?? tr.dataset.drpgPlayer ?? null, tr.cells[0]?.textContent.trim() ?? null,
+                    [...tr.cells[at]?.querySelectorAll("[data-drpg-user]") ?? []].map(el => [el.dataset.drpgUser, el.dataset.drpgConnected, el.textContent.replace(/\s+/g, " ").trim()]),
+                    tr.cells[at]?.textContent.trim() ?? null, tr.hasAttribute("data-drpg-spent"), Boolean(tr.cells[at]?.querySelector("i"))]) };
         };
         const L = key => game.i18n.localize(key);
-        const plays = actor => game.i18n.format("DRPG.Panel.plays", { actor });
         const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-panel.mjs`).then(lfText));
         const content = fnSource(src, "buildPanelContent");
         const fresh = bodyOf(fnSource(src, "keepPanelFresh"), 'region: ".drpg-gmp-standing"', { until: "\n    });" });
-        equal(stableJson({ two: drawn(list({ users })), none: list({ users: [users[0]] }),
-            under: /\$\{primaryLineHtml\(\)\}\s*\$\{connectedListHtml\(\)\}/.test(content), wakes: /"userConnected"/.test(fresh) }),
-        stableJson({ two: [
-            ["yes", "R9060Ann00000001", `R9060 <i>Ann</i> ${plays("R9060 Aoi")} ${L("DRPG.Panel.connected")}`, false],
-            ["no", "R9060Zed00000001", `R9060 Zed ${plays(L("DRPG.Panel.noCharacter"))} ${L("DRPG.Panel.notConnected")}`, false]
-        ], none: "", under: true, wakes: true }),
-        "{two: the lines drawn for two players and a GM [connected, user, words, a tag of a name drawn]; none: a GM alone; under: the list stands under the primary's line; wakes: the standing block redraws on userConnected}");
-        ok(["DRPG.Panel.connected", "DRPG.Panel.notConnected", "DRPG.Panel.connectedHeading", "DRPG.Panel.noCharacter"].every(k => L(k) !== k), "the list's keys have words");
+        const table = typeof P.rosterTableHtml === "function" ? drawn(P.rosterTableHtml(roster, { eclipse: false, users, students: () => [] })) : null;
+        const ann = `R9060 <i>Ann</i> ${L("DRPG.Panel.connected")}`;
+        equal(stableJson({ table, none: typeof P.playerCellHtml === "function" ? P.playerCellHtml([users[0]]) : null,
+            list: /connectedListHtml|drpg-gmp-connected/.test(src), under: /\$\{primaryLineHtml\(\)\}\s*\$\{PANEL_ROSTER \? rosterTableHtml\(\)/.test(content),
+            wakes: /"userConnected"/.test(fresh) }),
+        stableJson({ table: { caption: L("DRPG.Panel.rosterCaption"), player: 3, rows: [
+            ["R9060Aoi0000001", "R9060 Aoi", [["R9060Ann00000001", "yes", ann]], ann, false, false],
+            ["R9060Kai0000001", "R9060 Kai", [], "-", false, false],
+            ["R9060Bea00000001", "R9060 Dead", [["R9060Bea00000001", "no", `R9060 Bea ${L("DRPG.Panel.notConnected")}`]], `R9060 Bea ${L("DRPG.Panel.notConnected")}`, true, false],
+            ["R9060Zed00000001", L("DRPG.Panel.noCharacter"), [["R9060Zed00000001", "no", `R9060 Zed ${L("DRPG.Panel.notConnected")}`]], `R9060 Zed ${L("DRPG.Panel.notConnected")}`, true, false]
+        ] }, none: "-", list: false, under: true, wakes: true }),
+        "{table: the roster drawn for two students and three players and a GM - its caption, the Player column's place, each row [actor or player, first cell, the Player cell's marks [user, connected, words], its words, dimmed, a tag of a name drawn]; none: a GM's cell; list: the old list's name in the source; under: the roster stands under the primary's line; wakes: the standing block redraws on userConnected}");
+        ok(["DRPG.Panel.connected", "DRPG.Panel.notConnected", "DRPG.Panel.playerColumn", "DRPG.Panel.noCharacter", "DRPG.Panel.rosterCaption"].every(k => L(k) !== k), "the column's keys have words");
     }],
     ["R9061 - the Students window says whether each student's player is connected: gm-students.mjs `aliveTableHtml` draws, after its existing columns, Room, Waiting and Connection, and a student's Connection cell names each player who owns it (`ownerIdsOf`, co-owners too), in name order, with `DRPG.Panel.connected` or `DRPG.Panel.notConnected` and `data-drpg-connected` \"yes\" or \"no\" on each, \"-\" for a student no player owns; a Monokuma's or an NPC's row has the three cells empty; the window reads `ownerIdsOf` and wakes on `userConnected` (2.0 line T2c, EXP-GM-01, 28.11.2026)", async () => {
         /* F1-blind-gm EXP-GM-01, E-GM-97: the window had no connection column. Its table drawn for one living student of
@@ -74062,7 +74121,7 @@ const INVARIANTS = [
             root.innerHTML = table({ ...base, roster: () => [student], others: () => [], ownersOf: () => owners });
             const heads = [...root.querySelectorAll("thead th")].map(th => th.textContent.trim());
             const row = root.querySelector(`tr[data-actor="${student.id}"]`);
-            const cell = row?.children[heads.indexOf(game.i18n.localize("DRPG.Panel.connectionColumn"))];
+            const cell = row?.children[heads.indexOf(game.i18n.localize("DRPG.Panel.playerColumn"))];
             const marks = [...(cell?.querySelectorAll("[data-drpg-connected]") ?? [])].map(el => [el.dataset.drpgUser, el.dataset.drpgConnected, el.textContent.trim()]);
             // The three right after Do, where the assembly of the 2.0 lines puts them: T4's Microphone and T5's Motives follow (LINE-T2.md 4.2).
             const at = heads.indexOf(game.i18n.localize("DRPG.Panel.doColumn"));
@@ -74072,7 +74131,8 @@ const INVARIANTS = [
         const fmt = (user, state) => game.i18n.format("DRPG.Panel.ownerConnection", { player: user.name, state: L(state) });
         const src = stripComments(await fetch(`/modules/${MODULE_ID}/scripts/gm-students.mjs`).then(lfText));
         const open = fnSource(src, "openWhoIsAliveDialog");
-        const heads = [L("DRPG.Panel.roomColumn"), L("DRPG.Panel.waitingColumn"), L("DRPG.Panel.connectionColumn")];
+        // The third "Connection" until 15.12.2026, Player since (the microphone's button under its lines, `withMicIn`).
+        const heads = [L("DRPG.Panel.roomColumn"), L("DRPG.Panel.waitingColumn"), L("DRPG.Panel.playerColumn")];
         equal(stableJson({ on: read([on]), off: read([off]), none: read([]), co: read([on, co]),
             npc: /const otherRow = a => \(\{[^\n]*\.\.\.WHERE_AND_WHO_EMPTY \}\);/.test(fnSource(src, "aliveTableHtml")) && /room: "", waiting: "", connection: ""/.test(src),
             reads: /ownersOf: a => ownerIdsOf\(a\)\.map\(id => game\.users\.get\(id\)\)/.test(open), wakes: /"userConnected"/.test(bodyOf(open, "keepLive(dialog", { until: "after: wireAll" })) }),

@@ -1848,6 +1848,39 @@ body.drpg-theme-stained-glass .application.sheet.actor .drpg-bullet-sort-label {
     color: var(--drpg-sg-bone-dim);
     opacity: 1;
 }
+/* THE PERSONAL TAB'S MOTIVES ON THE LADDER (15.12.2026; the owner: "Poprawmy czytelnosc motywow w karcie postaci
+   (aktualnie wszystkie fonty maja 1 rozmiar). Trzymaj sie tego co juz mamy ustalone w stylach wizualnych motywu"). Read
+   before on the sheet stand-in (audit/style-harness.html `?sheet=parts`, the section's markup put on the Personal tab,
+   Chromium 1920x1080): the title 21 px, a motive's name 17.43 px - under the floor, the browser's own h5 - its state
+   lines 21 and its words 24.15, all VT323 with no capitals, no tracking and no rule. Each now on the rung the ladder
+   gives its role, in the dress the sheet already wears: the title on the title rung as the sheet's section titles (the
+   inventory's, above: quiet capitals over a hairline in the seam's colour), a motive's name a label at the floor in
+   Bone capitals, its words the prose rung (THE PROSE RUNG, unchanged), its state and report lines the floor in the
+   dimmed Bone of the theme's secondary lines. After, the same reading: 28.35, 21 in capitals, 24.15 and 21 dimmed.
+   Legacy's are danganronpa.css's (the same note). */
+body.drpg-theme-stained-glass .application.sheet.actor section[data-application-part] .drpg-motives > h4 {
+    margin: 0;
+    padding: 2px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--drpg-glass-accent) 35%, transparent);
+    color: var(--drpg-sg-bone);
+    font-size: var(--drpg-sg-title);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+body.drpg-theme-stained-glass .application.sheet.actor section[data-application-part] .drpg-motive > h5 {
+    color: var(--drpg-sg-bone);
+    font-size: var(--drpg-sg-floor);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+body.drpg-theme-stained-glass .application.sheet.actor section[data-application-part] :is(.drpg-motive > h5 .notes, .drpg-motive > p.notes) {
+    color: var(--drpg-sg-bone-dim);
+    letter-spacing: normal;
+    text-transform: none;
+}
+body.drpg-theme-stained-glass .application.sheet.actor section[data-application-part] .drpg-motive > p:not(.notes) { color: var(--drpg-sg-bone); }
 body.drpg-theme-stained-glass .application.sheet.actor .drpg-bullet-sort-button {
     --drpg-line-strong: var(--brush-edge, color-mix(in srgb, var(--brush) 55%, transparent));
 }

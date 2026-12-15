@@ -15,6 +15,11 @@
  * reason, for a GM who may not write the game's settings (Foundry's SETTINGS_MODIFY, as the Settings tile) and with no
  * LiveKit AV client, where there are no voice rooms to turn.
  *
+ * BOTH VOICE TILES ARE ROWS OF THE WINDOW SINCE 15.12.2026 (the owner: "W gm panel wrzucmy fix voice i everyone in one
+ * voice room do zakladki fix"): Fix voice and the switch above stood in Diagnostics beside Repairs; they are the window's
+ * first two rows now (`VOICE_REPAIRS`, `runVoiceRepair`), each the press its tile was, and Diagnostics keeps the Debug
+ * log, The case and Repairs. Their two acts do not ask first, as their tiles did not, but turning the rooms off.
+ *
  * THE REPAIRS WINDOW (PANEL-01). The console's repair tools (api.mjs) were a console's alone, and the GM handbook's 20.3
  * named them in one line. The Diagnostics tile Repairs opens a window of the kit with one row a repair: the symptom,
  * what the press does - read off the function it calls - and the press, which asks first and tells the GM what the
@@ -93,6 +98,62 @@ export async function toggleVoiceRooms({ on = voiceRoomsOn(), set = value => gam
 }
 
 /**
+ * WHETHER THIS GM MAY WRITE THE WORLD'S SETTINGS (Foundry's SETTINGS_MODIFY; settings-window.mjs `mayModifyWorld`'s rule):
+ * the voice rooms' switch is a world setting. Here since 15.12.2026, with the row; gm-panel.mjs keeps its own for the
+ * Settings tile.
+ */
+function mayModifySettings(user = game.user) {
+    try { return typeof user?.can === "function" ? Boolean(user.can("SETTINGS_MODIFY")) : Boolean(user?.isGM); } catch { return false; }
+}
+
+/**
+ * THE TWO VOICE ROWS (15.12.2026; the header's paragraph). `voiceReset` is the old tile "Fix voice": voice.mjs
+ * `resetVoiceFromHere`, a resync of every connected account's room (`resetAllVoice`) on the primary, asked of it from a
+ * second full GM (E128); greyed on an Assistant GM who is not the primary, with the words its refusal says. `voiceRooms`
+ * is the switch of VOICE-03 above, its words by the state (`voiceRoomsLabelKey`).
+ */
+export const VOICE_REPAIRS = Object.freeze(["voiceReset", "voiceRooms"]);
+
+/** Why Fix voice stands greyed on this browser, or null: only the primary and a second full GM (E128) may press it. */
+export function voiceResetRefusal({ primary = isPrimaryGm(), role = game.user?.role, primaryName = game.users?.get(primaryGmId() ?? "")?.name ?? "?" } = {}) {
+    if (primary || role === CONST.USER_ROLES.GAMEMASTER) return null;
+    return game.i18n.format("DRPG.Voice.resetRefused.primary", { name: primaryName });
+}
+
+/** A voice row's words: its symptom, what a press does and its button, by the rooms' state for the switch. */
+export function voiceRowWords(key, { on = voiceRoomsOn() } = {}) {
+    const L = k => game.i18n.localize(k);
+    if (key === "voiceReset") return { symptom: L("DRPG.Repair.voiceReset.symptom"), does: L("DRPG.Repair.voiceReset.does"), button: L("DRPG.Repair.voiceReset.button") };
+    return { symptom: L(on ? "DRPG.Repair.voiceRoomsOnSymptom" : "DRPG.Repair.voiceRoomsOffSymptom"),
+        does: L(on ? "DRPG.Repair.voiceRoomsOffAsk" : "DRPG.Repair.voiceRoomsOnDoes"), button: L(voiceRoomsLabelKey(on)) };
+}
+
+/**
+ * A voice row's press, the tile's own: Fix voice says how many rooms were sent, or why nothing was; the switch is
+ * `toggleVoiceRooms`. Answers what the road answered. `reset`, `toggle`, `notify`, `liveKit`, `primary` and `role` are
+ * the suite's (R9353).
+ */
+export async function runVoiceRepair(key, { reset = async () => (await import("./voice.mjs")).resetVoiceFromHere(),
+    toggle = () => toggleVoiceRooms({ refusal: () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() }) }),
+    notify = (text, level = "info") => ui.notifications[level](text),
+    liveKit = async () => (await import("./voice-client.mjs")).avclientActive(), primary = isPrimaryGm(), role = game.user?.role } = {}) {
+    if (!game.user?.isGM) return null;
+    if (key === "voiceRooms") return toggle();
+    if (key !== "voiceReset" || voiceResetRefusal({ primary, role })) return null;
+    const n = await reset();
+    // A second GM's refusal is said already: the primary's relayed reason (voice.mjs `resetVoiceFromHere`, 2.0 line T3
+    // VOICE-09), or the bridge's (E128); below is this browser's own.
+    if (n === null && !primary) return null;
+    if (n !== null) {
+        notify(plural("DRPG.Voice.resetDone", { n }));
+        return n;
+    }
+    const name = game.users.get(primaryGmId())?.name ?? "";
+    notify(await liveKit() ? game.i18n.format("DRPG.Voice.resetRefused.primary", { name }) : game.i18n.localize("DRPG.Voice.resetRefused.livekit"), "warn");
+    return null;
+}
+
+/**
  * THE REPAIRS (PANEL-01). The console's repair tools, one row each: the symptom, what the press does - read off the
  * function it calls: what it writes, for whom, and what it does not take back - and the press. Every row is a function
  * `game.drpg` already had (`call`, with `args`); nothing here is new logic. A row whose function works on the primary
@@ -146,9 +207,20 @@ export function repairState(row, { primary = isPrimaryGm(), primaryName = game.u
     return { refusal: null, choices: null };
 }
 
-/** The window's table: a row's symptom, what its press does (with the actions' warning), its pick and its button. */
-export function repairsHtml(states = new Map()) {
+/**
+ * The window's table: a row's symptom, what its press does (with the actions' warning), its pick and its button - the
+ * two voice rows first (`VOICE_REPAIRS`), each greyed with the reason its `states` row gives. Inside the live region
+ * `.drpg-repairs-live`, which a voice press draws again (the switch's words follow the state).
+ */
+export function repairsHtml(states = new Map(), { on = voiceRoomsOn() } = {}) {
     const L = key => game.i18n.localize(key);
+    const pressHtml = (key, label, tip, refusal) => `<button type="button" class="drpg-repair-button" data-drpg-repair="${key}" data-tooltip="${esc(tip)}"${
+        refusal ? ` disabled title="${esc(refusal)}" aria-describedby="drpg-repair-why-${key}"` : ""}>${esc(label)}</button>${
+        refusal ? `<span class="drpg-kit-sr" id="drpg-repair-why-${key}">${esc(refusal)}</span>` : ""}`;
+    const voice = VOICE_REPAIRS.map(key => {
+        const words = voiceRowWords(key, { on });
+        return { symptom: esc(words.symptom), does: esc(words.does), press: pressHtml(key, words.button, words.does, states.get(key)?.refusal ?? null) };
+    });
     const rows = REPAIRS.map(row => {
         const { refusal = null, choices = null } = states.get(row.key) ?? {};
         const does = L(`DRPG.Repair.${row.key}.does`);
@@ -156,19 +228,22 @@ export function repairsHtml(states = new Map()) {
             ? `<select data-drpg-repair-pick="${row.key}" aria-label="${esc(L(`DRPG.Repair.${row.key}.pick`))}" data-tooltip="${esc(L(`DRPG.Repair.${row.key}.pick`))}">${
                 choices.map(c => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}</select>`
             : "";
-        const why = refusal ? ` disabled title="${esc(refusal)}" aria-describedby="drpg-repair-why-${row.key}"` : "";
         return {
             symptom: esc(L(`DRPG.Repair.${row.key}.symptom`)),
             does: `${esc(does)}${row.warn ? `<br><strong>${esc(L(`DRPG.Repair.${row.key}.warn`))}</strong>` : ""}`,
-            press: `${pick}<button type="button" class="drpg-repair-button" data-drpg-repair="${row.key}" data-tooltip="${esc(does)}"${why}>${
-                esc(L(`DRPG.Repair.${row.key}.button`))}</button>${refusal ? `<span class="drpg-kit-sr" id="drpg-repair-why-${row.key}">${esc(refusal)}</span>` : ""}`
+            press: `${pick}${pressHtml(row.key, L(`DRPG.Repair.${row.key}.button`), does, refusal)}`
         };
     });
-    return `<p class="drpg-help">${esc(L("DRPG.Repair.intro"))}</p>${dataTable({
-        columns: [{ key: "symptom", label: L("DRPG.Repair.colSymptom") }, { key: "does", label: L("DRPG.Repair.colDoes") },
-            { key: "press", label: L("DRPG.Repair.colPress"), act: true }],
-        rows
-    })}`;
+    /* THE COLUMNS' WIDTHS (15.12.2026; the audit of 1.2.130, UX-01). The kit's panel cells keep a line whole
+       (danganronpa.css, `.drpg-panel` th and td), so the symptom and the effect each stood on one line: the table
+       3166 px wide (Stained Glass) and 4739 px (Legacy) in a window of 578 and 544, its buttons all past the body's
+       edge, 0 of 11 in view (Chromium, the window as probe 08 draws it, 1920x1080). The two text columns now wrap
+       (`cls`: components.css `.drpg-window-repairs`), and the window takes the kit's width for a table of text. */
+    return `<div class="drpg-repairs-live"><p class="drpg-help">${esc(L("DRPG.Repair.intro"))}</p>${dataTable({
+        columns: [{ key: "symptom", label: L("DRPG.Repair.colSymptom"), cls: "repair-text" }, { key: "does", label: L("DRPG.Repair.colDoes"), cls: "repair-text" },
+            { key: "press", label: L("DRPG.Repair.colPress"), act: true, cls: "repair-press" }],
+        rows: [...voice, ...rows]
+    })}</div>`;
 }
 
 /**
@@ -241,13 +316,27 @@ export async function openRepairs() {
     }).map(handle => handle.name);
     const hidden = hiddenUnderWay();
     const states = new Map(REPAIRS.map(row => [row.key, repairState(row, { primary, hidden, stores })]));
+    states.set("voiceReset", { refusal: voiceResetRefusal({ primary }), choices: null });
+    const roomsRefusal = () => voiceRoomsRefusal({ mayModify: () => mayModifySettings() });
+    states.set("voiceRooms", { refusal: roomsRefusal(), choices: null });
     return drpgWindow({
         classes: ["drpg-panel", "drpg-window-repairs"],
         title: game.i18n.localize("DRPG.Repair.title"),
+        // The kit's width for a table of text (ui-kit.mjs WINDOW_WIDTHS `tables`, 58rem): the text columns wrap inside it
+        // (`repairsHtml`'s note).
+        width: "tables",
         body: repairsHtml(states),
         footer: { close: { role: "close", action: "close" } },
         render: (event, dialog) => wireRepairs(dialog.element, {
-            press: (key, pick) => runRepair(key, { pick, choices: states.get(key)?.choices ?? null })
+            press: async (key, pick) => {
+                if (!VOICE_REPAIRS.includes(key)) return runRepair(key, { pick, choices: states.get(key)?.choices ?? null });
+                const answer = await runVoiceRepair(key);
+                // The switch's words follow the state it just wrote: the table drawn again in place.
+                states.set("voiceRooms", { refusal: roomsRefusal(), choices: null });
+                const live = dialog.element?.querySelector(".drpg-repairs-live");
+                if (live) live.outerHTML = repairsHtml(states);
+                return answer;
+            }
         }),
         rejectClose: false
     });

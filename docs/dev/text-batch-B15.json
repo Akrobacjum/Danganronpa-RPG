@@ -13365,7 +13365,7 @@
       "owner": null
     },
     {
-      "key": "DRPG.Panel.voiceReset",
+      "key": "DRPG.Repair.voiceReset.button",
       "group": "window",
       "surface": "button",
       "screen": "season-setup",
@@ -13376,9 +13376,9 @@
       "pilot": null,
       "facts": [
         {
-          "fact": "The Diagnostics tile runs voice.mjs resetAllVoice and says how many it resent (DRPG.Voice.resetDone), or why it was refused.",
-          "file": "scripts/gm-panel.mjs",
-          "fn": "PANEL_SECTIONS",
+          "fact": "The Repairs window's first row runs voice.mjs resetVoiceFromHere and says how many it resent (DRPG.Voice.resetDone), or why it was refused; the Diagnostics tile until 15.12.2026, key DRPG.Panel.voiceReset.",
+          "file": "scripts/repair-window.mjs",
+          "fn": "runVoiceRepair",
           "note": null
         }
       ],

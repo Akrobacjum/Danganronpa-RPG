@@ -24151,7 +24151,7 @@ const REGRESSIONS = [
             + "actionWindow; a block ui-columns.mjs does not export; what it imports; an opener that opens a window of its own or builds none; who asks columns: false; "
             + "Dynamic: askForRequest opens actionWindow on columns, performDynamic asks columns]");
     }],
-    ["R3345 - the GM panel's four moves (scripts/gm-panel.mjs `PANEL_SECTIONS`, `studentsLeftHtml`; gm-students.mjs `aliveTableHtml`; gm-campaign.mjs `openClockDialog`; E49 A2; the owner's 10.11 [12], [16] and Q6): every tile key in exactly one section; Killing game rules in Between sessions, Re-send everybody's voice room in Diagnostics, no End the chapter tile; the standing block one students line and no table; Students' Actions and Free Move columns; End the chapter apart at the foot of Edit campaign, asked before chapter.mjs's end", async () => {
+    ["R3345 - the GM panel's four moves (scripts/gm-panel.mjs `PANEL_SECTIONS`, `studentsLeftHtml`; gm-students.mjs `aliveTableHtml`; gm-campaign.mjs `openClockDialog`; E49 A2; the owner's 10.11 [12], [16] and Q6): every tile key in exactly one section; Killing game rules in Between sessions, no Fix voice tile (a row of Repairs since 15.12.2026, R9353), no End the chapter tile; the standing block one students line and no table; Students' Actions and Free Move columns; End the chapter apart at the foot of Edit campaign, asked before chapter.mjs's end", async () => {
         /*
          * E49 A2, 10.11.2026. The owner's [12]: "tabela uczniow [...] do zakladki students [...] Re-send everybody's voice
          * room wrzucmy do diagnostics. Killing game rules wrzucmy do between sessions. End the chapter wrzucmy do edit
@@ -24191,7 +24191,9 @@ const REGRESSIONS = [
                 /drpgConfirm\(/.test(ask) && /role: "destructive"/.test(ask) && /if \(yes !== true\) return null;/.test(ask), /openChapterEndDialog\(\)/.test(clock)]
         }), JSON.stringify({
             // E49 A1e: Killing game rules left Between sessions for Season setup's row of windows (R3582).
-            twice: [], moved: { rules: [], voiceReset: ["fixes"], chapterEndTile: [] },
+            // 15.12.2026 (changed on purpose): Fix voice left Diagnostics for a row of the Repairs window (the owner: "fix voice i
+            // everyone in one voice room do zakladki fix"; repair-window.mjs `VOICE_REPAIRS`, R9251).
+            twice: [], moved: { rules: [], voiceReset: [], chapterEndTile: [] },
             // E101 (changed on purpose): the line's door to Students went, the Now section's Students tile is the door (R4054).
             standing: [false, true], line: [true, false, true, true], columns: [true, true, true], end: [true, true, true, true, true]
         }), "{twice: tile keys in more than one place; moved: the sections holding each of the four; standing: [a table in the standing block, the students line in it]; "
